@@ -17302,12 +17302,13 @@ void main() {
       const _ufoHaloCache = new Map();
       function ufoNeonMat(color) { return new wi({ color }); }
       function ufoHaloMat(color, o = .2) {
-        const key = color + '_' + o.toFixed(3);
+        const qo = Math.max(.05, Math.round(o * 20) / 20);
+        const key = color + '_' + qo.toFixed(2);
         let m = _ufoHaloCache.get(key);
         if (!m) {
           m = new rt({
             transparent: true, blending: 2, depthWrite: false, fog: false,
-            uniforms: { uCol: { value: new Me(color) }, uOp: { value: Math.min(.85, o * 2.2) } },
+            uniforms: { uCol: { value: new Me(color) }, uOp: { value: Math.min(.85, qo * 2.2) } },
             vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
             fragmentShader: 'uniform vec3 uCol; uniform float uOp; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(max(0.0, dot(normalize(vN), normalize(vV))), 2.4); gl_FragColor = vec4(uCol, uOp * f); }'
           });
@@ -17990,7 +17991,7 @@ void main() {
         O.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && o.geometry.index && o.visible && o.material && !Array.isArray(o.material)) meshes.push(o); });
         const dyn = new Set(dynRoots.filter(Boolean));
         for (const b of spNeonPulse) dyn.add(b);
-        const protectedMats = new Set([spNoMat, spVacMat].filter(Boolean));
+        const protectedMats = new Set([spNoMat, spVacMat, spBreakerLedMat].filter(Boolean));
         const snaps = [], saved = Nn.position.clone();
         const spots = [[22, -17], [-62, -13], [-32, -9], [98, -12]];
         for (const sp of spots) for (const t of [.7, 2.2]) {
@@ -19560,7 +19561,7 @@ void main() {
           yellow: sm.yellow, pink: sm.pink, rock: new Lm({ color: 0x5b4a6c, emissive: 0x140d1c }), rockLt: new Lm({ color: 0x7a6890, emissive: 0x1a1226 }),
           railC: new wi({ color: 0x4df3ff }), railP: new wi({ color: 0xff4fd8 }), railA: new wi({ color: 0xffd24d }), bulbW: new wi({ color: 0xffe9c0 }), bulbO: new wi({ color: 0xffa24a })
         };
-        const stMat = k => stMats[k] || (k.startsWith('bulb') ? new wi({ color: +k.slice(4) }) : k.startsWith('halo') ? ufoHaloMat(+k.slice(4), .18) : sm.dark);
+        const stMat = k => stMats[k] || (k.startsWith('bulb') ? new wi({ color: +k.slice(4) }) : k.startsWith('cry') ? new ji({ color: +k.slice(3), emissive: +k.slice(3), emissiveIntensity: .38, roughness: .22, metalness: .15 }) : k.startsWith('halo') ? ufoHaloMat(+k.slice(4), .18) : sm.dark);
         const spFree = (x, z, m = 1.2) => {
           const y = spH(x, z);
           for (let i = mcStart; i < Mc.length; i++) {
@@ -19571,7 +19572,7 @@ void main() {
           return true;
         };
         const box = (x, z, hx, hz, h = 1.2, y = spH(x, z)) => Dt(SP.ax + x - hx, SP.az + z - hz, SP.ax + x + hx, SP.az + z + hz, SP.py + y, SP.py + y + h);
-        const lampCols = [0xffd24d, 0xff5fb8, 0x6ffcff, 0xffebd0, 0xc06bff];
+        const lampCols = [0xffd24d, 0xff5fb8, 0x6ffcff, 0xc06bff];
         let lampN = 0;
         function lamp(x, z, c, lh = 5.8) {
           if (!spFree(x, z, .7)) return;
@@ -19829,14 +19830,14 @@ void main() {
         }
         const rg = [rockGeo(rnd), rockGeo(rnd), rockGeo(rnd)];
         for (const [x, z] of boulderSpots) { const s = 1.1 + rnd() * 2.6; stb(rnd() < .3 ? 'rockLt' : 'rock').add(rg[(rnd() * 3) | 0], x, spH(x, z) + s * .12, z, rnd() * .4, rnd() * 6.3, rnd() * .4, s * 1.3, s, s * 1.1); }
-        const cryCols = [0x9d72d6, 0x6edbf5, 0xba88ea, 0xb8d9ea];
+        const cryCols = [0x9d72d6, 0x6edbf5, 0xba88ea];
         const cryAt = (cx, cz, n, spread = 3, hMul = 1) => {
-          const c = cryCols[(rnd() * 4) | 0];
+          const c = cryCols[(rnd() * 3) | 0];
           for (let j = 0; j < n; j++) {
-            const x = cx + (rnd() - .5) * spread * 2, z = cz + (rnd() - .5) * spread * 2, h = (3 + rnd() * 8) * hMul, w = .5 + rnd() * 1.0;
-            stb('bulb' + c).add(ufoLatheGeo([[0, 0], [w, 0], [w, h * .75], [0, h]], 6), x, spH(x, z) - .3, z, (rnd() - .5) * .35, rnd() * 3, (rnd() - .5) * .35);
+            const x = cx + (rnd() - .5) * spread * 2, z = cz + (rnd() - .5) * spread * 2, h = (1.3 + rnd() * 2.8) * hMul, w = .36 + rnd() * .48;
+            stb('cry' + c).add(ufoLatheGeo([[0, 0], [w, 0], [w * .85, h * .75], [0, h]], 6), x, spH(x, z) - .2, z, (rnd() - .5) * .35, rnd() * 3, (rnd() - .5) * .35);
           }
-          stb('halo' + c).add(new lr(3.4 * hMul + spread * .4, 8, 6), cx, spH(cx, cz) + 3.2 * hMul, cz); spGlow(cx, cz, 10 + spread, c, .4);
+          spGlow(cx, cz, 8 + spread, c, .35);
         };
         for (const [x, z, n, s] of [[-18, -96, 5, 4], [2, -100, 4, 3], [52, -100, 5, 3], [-26, -50, 3, 2], [26, -45, 3, 2], [-140, 44, 6, 4], [-104, 56, 5, 3], [-128, 56, 4, 3], [112, -52, 3, 2], [-136, 4, 3, 2], [140, -8, 2, 1.4], [-2, 29, 2, 2], [60, 30, 2, 2]]) cryAt(x, z, n, s, 1);
         // ---- the radio mast and its Power Yard ----
@@ -20033,9 +20034,16 @@ void main() {
           col(0xffa24d, 14, 30, 112, 12, -39);
           Dt(SP.ax + 109, SP.az - 44, SP.ax + 115, SP.az - 40, SP.py + py, SP.py + py + 3.2);
           const tr = new xi(); tr.position.set(88, py, -38); O.add(tr);
-          ufoBox(tr, 3.2, 2.4, 2.2, sm.teal, 0, 1.2, 0);
-          for (let k = -1; k <= 1; k++) { ufoAdd(tr, ufoLatheGeo([[0, 0], [.18, 0], [.12, .5], [.16, .9], [.08, 1.1], [0, 1.2]], 8), sm.cream, k * .9, 2.4, 0); ufoBall(tr, .1, new wi({ color: 0x6ffcff }), k * .9, 3.7, 0); }
-          ufoSign(tr, 'T-6', 1.2, .6, '#ffd24d', 0, 1.3, 1.16, 0, '');
+          ufoBox(tr, 3.6, .24, 2.6, sm.dark, 0, .12, 0);
+          ufoBox(tr, 3.2, 2.3, 2.2, sm.teal, 0, 1.35, 0);
+          for (let f = -3; f <= 3; f++) {
+            ufoBox(tr, .14, 1.9, .08, sm.dark, f * .38, 1.35, -1.14);
+            ufoBox(tr, .08, 1.9, .14, sm.dark, -1.64, 1.35, f * .26);
+            ufoBox(tr, .08, 1.9, .14, sm.dark, 1.64, 1.35, f * .26);
+          }
+          ufoBox(tr, 3.4, .16, 2.4, sm.dark, 0, 2.52, 0);
+          for (let k = -1; k <= 1; k++) { ufoAdd(tr, ufoLatheGeo([[0, 0], [.18, 0], [.12, .5], [.16, .9], [.08, 1.1], [0, 1.2]], 8), sm.cream, k * .9, 2.6, 0); ufoBall(tr, .1, new wi({ color: 0x6ffcff }), k * .9, 3.9, 0); }
+          ufoSign(tr, 'T-6', 1.2, .6, '#ffd24d', 0, 1.4, 1.16, 0, '');
           spGlow(88, -38, 9, 0x6ffcff, .35, py); Dt(SP.ax + 86.4, SP.az - 39.1, SP.ax + 89.6, SP.az - 36.9, SP.py + py, SP.py + py + 2.4);
           crate(106, -36, .3, 3); barrel(95, -34, 'orange'); barrel(96.2, -35.2, 'orange'); crate(70, -50, .8, 2); barrel(72, -40, 'plum');
           ufoSign(O, 'AUTHORISED STAFF', 3.0, 1.0, '#ffd24d', 114, spH(114, -34) + 1.8, -33.6, 1.1, '(OR ROUGHLY)');
@@ -20191,25 +20199,30 @@ void main() {
         const hhEyeWhiteGeo = new lr(1, 6, 4);
         const hhPupilGeo = new lr(1, 4, 3);
         const hhEarGeo = new lr(1, 5, 4);
+        const hhBodyMats = new Map();
+        const hhScleraMat = new wi({ color: 0xffebd0 });
         for (let i = 0; i < hopHopData.length; i++) {
           const d = hopHopData[i];
           const hg = new xi(); d.y0 = spH(d.x, d.z); hg.position.set(d.x, d.y0, d.z); O.add(hg);
-          const bodyMat = new ji({ color: d.col, roughness: .85 });
-          const bodyM = new dt(new lr(d.scale, 8, 6), bodyMat);
-          bodyM.position.y = d.scale; hg.add(bodyM);
-          const earBatch = ufoBatch();
-          earBatch.add(hhEarGeo, -d.scale * .52, d.scale * 1.85, 0, 0, 0, .25, d.scale * .22, d.scale * .42, d.scale * .18);
-          earBatch.add(hhEarGeo, d.scale * .52, d.scale * 1.85, 0, 0, 0, -.25, d.scale * .22, d.scale * .42, d.scale * .18);
-          earBatch.build(hg, bodyMat);
-          const scleraBatch = ufoBatch(), pupilBatch = ufoBatch();
-          scleraBatch.add(hhEyeWhiteGeo, -d.scale * .36, d.scale * 1.25, d.scale * .76, 0, 0, 0, d.scale * .26, d.scale * .28, d.scale * .18);
-          scleraBatch.add(hhEyeWhiteGeo, d.scale * .36, d.scale * 1.25, d.scale * .76, 0, 0, 0, d.scale * .26, d.scale * .28, d.scale * .18);
+          let bodyMat = hhBodyMats.get(d.col);
+          if (!bodyMat) { bodyMat = new ji({ color: d.col, roughness: .85 }); hhBodyMats.set(d.col, bodyMat); }
+          const bodyBatch = ufoBatch();
+          bodyBatch.add(new lr(d.scale, 8, 6), 0, d.scale, 0);
+          bodyBatch.add(hhEarGeo, -d.scale * .52, d.scale * 1.85, 0, 0, 0, .25, d.scale * .22, d.scale * .42, d.scale * .18);
+          bodyBatch.add(hhEarGeo, d.scale * .52, d.scale * 1.85, 0, 0, 0, -.25, d.scale * .22, d.scale * .42, d.scale * .18);
+          bodyBatch.build(hg, bodyMat);
+          if (i < 8) {
+            const scleraBatch = ufoBatch();
+            scleraBatch.add(hhEyeWhiteGeo, -d.scale * .36, d.scale * 1.25, d.scale * .76, 0, 0, 0, d.scale * .26, d.scale * .28, d.scale * .18);
+            scleraBatch.add(hhEyeWhiteGeo, d.scale * .36, d.scale * 1.25, d.scale * .76, 0, 0, 0, d.scale * .26, d.scale * .28, d.scale * .18);
+            scleraBatch.build(hg, hhScleraMat);
+          }
+          const pupilBatch = ufoBatch();
           pupilBatch.add(hhPupilGeo, -d.scale * .36, d.scale * 1.25, d.scale * .88, 0, 0, 0, d.scale * .14, d.scale * .16, d.scale * .12);
           pupilBatch.add(hhPupilGeo, d.scale * .36, d.scale * 1.25, d.scale * .88, 0, 0, 0, d.scale * .14, d.scale * .16, d.scale * .12);
-          scleraBatch.build(hg, new wi({ color: 0xffebd0 }));
           pupilBatch.build(hg, sm.dark);
           let qGlyph = null;
-          if (i < 6) { qGlyph = spMakeGlyph('?', '#ffd24d'); qGlyph.position.set(0, d.scale * 3.1, 0); qGlyph.scale.setScalar(.7); hg.add(qGlyph); spAllGlyphs.push(qGlyph); }
+          if (i < 5) { qGlyph = spMakeGlyph('?', '#ffd24d'); qGlyph.position.set(0, d.scale * 3.1, 0); qGlyph.scale.setScalar(.7); hg.add(qGlyph); spAllGlyphs.push(qGlyph); }
           hopHopCritters.push({
             group: hg, baseX: d.x, baseZ: d.z, y0: d.y0, x: d.x, z: d.z,
             hopPhase: i * .6, hopSpeed: 2.2 + (i % 3) * .4, radius: d.scale, glyph: qGlyph
@@ -20374,7 +20387,7 @@ void main() {
           }
         };
 
-        spGroup.userData.batch = spBatchStatic(O, [pumpBotG, cookG, clerkG, lizardG, mothPoints, ...hopHopCritters.map(h => h.group), ...skyJellies.map(j => j.group)]);
+        spGroup.userData.batch = spBatchStatic(O, [pumpBotG, cookG, clerkG, lizardG, mothPoints, spBreakerLever, ...hopHopCritters.map(h => h.group), ...skyJellies.map(j => j.group)]);
         spBuildGround(O, lights, mcStart);
         spLights.push({ position: new P(SP.ax, SP.py, SP.az), range: 520, cull: 1100, lights, space: 'only' });
       }
