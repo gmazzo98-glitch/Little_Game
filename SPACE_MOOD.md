@@ -114,9 +114,9 @@ Tier **A** are hero models (modelled to the Quality bar). Tier **B** are support
 | 5 | **THE EVENT HORIZON** lounge | A | Round dome bar with a swirling black-hole disc above the door, martini-glass neon | Violet, mustard | The black hole is a shader that slowly swirls and bends a ring of lights; a tiny patio with stools and a candle |
 | 6 | **PLANET POP** | A | A house-sized gumball machine whose glass globe holds dozens of little planets, on a red-and-cream stand | Candy mixed (this is the one place the palette is allowed to go loud) | Planets bob gently when you are near; a coin slot; a hop-hop sitting inside the exit chute |
 | 7 | **ZORP'S USED ROCKETS** | A | A lot of four tin rockets on stilts with price tags, a trailer office, and an **inflatable tube-dancer** | Mustard, red, mint | The tube-dancer flails slowly (vertex shader). Prices change weekly: one is marked down with a SOLD sticker |
-| 8 | **Greenhouse dome** (GERTRUDE'S) | B | Geodesic glass dome with glowing alien plants | Lime and mint (living colour) | Plants sway; spore lights drift; a small hand-painted FRESH AIR sign |
-| 9 | **PAR SEC mini golf** | B | Three-hole course with a ringed-planet windmill | Pink, cyan, lime | The windmill turns slowly; a ball is stuck in a crater |
-| 10 | **Observation deck** "SEE YOUR HOUSE" | B | A big brass telescope on a pedestal, coin box, bench | Brass, cream, pink | Aimed at Earth; the sign says 25¢ · NO REFUNDS ON CLOUDS |
+| 8 | **Greenhouse dome** (GERTRUDE'S) | B | Walk-in geodesic glass dome (north airlock doorway) with glowing alien flora | Lime and mint (living colour) | Plants sway; circular spore motes drift; glowing mushroom clusters inside |
+| 9 | **PAR SEC mini golf** | B | Three-hole course on Terrace B with a ringed-planet windmill | Pink, cyan, lime | The windmill turns slowly; Wishing Pond beside it ripples when tossed a coin |
+| 10 | **Observation deck** "SEE YOUR HOUSE" | B | Semicircular south-facing balcony on the Crest with brass telescope, coin box, bench | Brass, cream, pink | Real camera-aiming telescopes (Earth, cratered Moon, Sky Whale, Deep Space); 25¢ · NO REFUNDS ON CLOUDS |
 | 11 | **Gate arch**, **sputnik lamp posts**, **mailboxes**, **bus stop with no bus** | B/C | Starburst arch; lamp posts with a small sphere and spikes | Pink, mustard | The bus stop timetable lists only "SOMETIME" |
 | 12 | **Props** | C | Benches, bins, planters, crates, stacked drums, cable runs, cones, a vending ghost (keep), a tyre swing | Per zone | Placed in hand-made clusters, never on a grid |
 
@@ -155,7 +155,7 @@ The outpost is inhabited by non-humans. They are silent, small and a bit absurd.
 - **Moths** circling the brightest signs: a handful of tiny points per sign, orbiting.
 - **The sky whale** *(optional)*: once in a long while a huge soft-glowing whale drifts across the far sky, in the nebula, very slowly, and is gone. Never closer than a few kilometres. One at a time. It is wonder, not a ship.
 
-**Interaction** is minimal and optional: ring the bell (existing), refuel (existing), look through the telescope (zoom to Earth for a few seconds), maybe nudge a hop-hop. A small plain glyph bubble (a "?", "!", "zzz", a star) is the only "speech". No text dialogue, no voices, no shop currency, no quest.
+**Interaction** is minimal and optional: ring the bell (wakes the clerk and blinks NO VACANCY), refuel (Pumpkin waves and wipes), order a cosmic taco, consult Madame Zoltara's fortune card, turn the Planet Pop crank, toss a wish in the Wishing Pond, cycle the Power Yard transformer, sit on boardwalk/plaza/patio/terrace benches, or look through the four coin telescopes (smoothly aiming and zooming at Earth, the Moon, the Sky Whale, or Deep Space). Small billboarded glyph bubbles (`?`, `!`, `Z`, `★`) are the only "speech". All resident/Hop-Hop/moth updates gate cleanly inside 150 m. No text dialogue, no voices, no shop currency, no quest.
 
 **Life rules.**
 
@@ -193,7 +193,7 @@ The brief asks for "good quality models". The bar for tier A:
 - **Surface richness without lights.** Vertex-colour gradients and baked ambient occlusion at contact edges; canvas trim sheets (panel lines, rivets, stripes, grime, stickers, tape); emissive maps for windows with variation (some off, some with curtains or silhouettes); decals for stickers and re-lettering. Textured or vertex-coloured parts use the standard material; the game's own stripped Lambert ignores maps and vertex colours.
 - **A story at 3 m.** At least fifteen distinct small parts per hero (vents, hose reels, hinges, rivets, hand-lettered tags, tape, dents, a forgotten cup).
 - **Share and merge.** Reuse materials; merge static parts per building per material into one mesh so draw calls drop. Instance anything repeated.
-- Ceilings: hero ≤ 12,000 triangles, supporting ≤ 4,000, prop instance ≤ 600. **Re-locked for the hill-town rebuild (2026-11-08m):** total spGroup ≤ 230,000 triangles (213,306 measured: the terrain mesh alone is about 42,000), static meshes merged by material signature so the group stays ≤ 300 meshes (269 measured, from 711 before merging), texture memory ≤ 24 MB (14.66 MB measured: the 2048 deck texture was removed), lights strictly constant (the rebuild adds none). Terrain is generated at load; build time on an Intel Iris Xe laptop was 0.75–1.5 s inside the existing shader warm-up, before the first frame.
+- Ceilings: hero ≤ 12,000 triangles, supporting ≤ 4,000, prop instance ≤ 600. **Re-verified on the 2026-11-29 overhaul:** `spGroup` holds **226,478** triangles (`<= 230,000`), **298** meshes after `spBatchStatic` (`<= 300`, merging 562 candidates into 41 batches alongside Fresnel halos), and **18.35 MB** textures (`<= 24 MB`, including split 1024×1024 lower/upper baked light & AO maps), with constant lights unchanged (`39 Pn`, `2 ts`).
 
 ### The ground and the rock
 
@@ -215,8 +215,8 @@ The saucer's voice is **alien but gentle**: low, slow, a little strange, never b
 | Cabin, parked | The drone at idle level | None beyond the bed |
 | Cabin, flying | The drone, pitch and filter leaning with speed | None |
 | Open space outside | Nothing | None |
-| Deck, on foot | Boots on tarmac; transformer hum near Orbit Gas | One soft knock or tick every 40 s on average |
-| Strip, near a building (≤ 25 m) | Soft neon buzz, laundromat drum, greenhouse bubbling, a window-fan whir; each fades in with distance | Creature pips and clinks at most once per 20 s on average, soft, none beyond 40 m |
+| Deck, on foot | Surface-aware footsteps (`spPavingKind`: boardwalk timber, Terrace B moss, Cove sand, asphalt, sidewalk, or deck stone); transformer hum near Orbit Gas / Power Yard | One soft knock or tick every 40 s on average |
+| Strip & terraces (3D distance) | Soft neon buzz, laundromat drum, greenhouse bubbling, window-fan whir, Wishing Pond shimmer, Observatory clockwork; each attenuates in 3D | Creature pips and clinks at most once per 20 s on average, soft, none beyond 40 m |
 | Under cover | Hum closer | Same |
 
 Sounds are procedural, soft, with nothing above about 3 kHz outside the cabin. **No music, no voices, no speech-like babble.** The existing car radio, motel radio and jukebox are untouched. Wind and insects stay muted in space. Mute and tab hiding keep working.
