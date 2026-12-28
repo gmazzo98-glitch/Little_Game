@@ -63,6 +63,8 @@
     body.touch-ui #settings-open-btn { display: none !important; }
     body.touch-ui #hud { left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); bottom: auto; text-align: center; font-size: 13px; }
     #touch-ui { position: fixed; inset: 0; z-index: 9; pointer-events: none; display: none; font-family: "Courier New", monospace; }
+    #touch-steer { position: absolute; left: calc(18px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); display: none; gap: 14px; }
+    #touch-ui #touch-steer button { width: 104px; height: 104px; font-size: 40px; border-radius: 22px; }
     #touch-ui button, #touch-stick { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
     #touch-ui button { min-width: 62px; min-height: 50px; padding: 6px 10px; border-radius: 14px; border: 1px solid rgba(255,214,150,.55); background: rgba(24,16,28,.62); color: #ffe1b0; font: bold 12px "Courier New", monospace; letter-spacing: 1px; }
     #touch-ui button.on { background: rgba(190,90,60,.85); }
@@ -23240,7 +23242,7 @@ void main() {
       const sendKey = (code, type) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
       const touchRoot = document.createElement('div');
       touchRoot.id = 'touch-ui';
-      touchRoot.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-actions"></div><button id="touch-menu-btn" type="button">MENU</button><div id="touch-rotate">Turn the tablet sideways for a wider view</div><div id="touch-menu"></div>';
+      touchRoot.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-steer"></div><div id="touch-actions"></div><button id="touch-menu-btn" type="button">MENU</button><div id="touch-rotate">Turn the tablet sideways for a wider view</div><div id="touch-menu"></div>';
       document.body.appendChild(touchRoot);
       const stick = touchRoot.querySelector('#touch-stick'), knob = touchRoot.querySelector('#touch-knob');
       const actionBox = touchRoot.querySelector('#touch-actions'), menu = touchRoot.querySelector('#touch-menu');
@@ -23278,6 +23280,7 @@ void main() {
         });
         for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, up);
         b.addEventListener('click', event => event.stopPropagation());
+        b.release = up;                     // a pedal that leaves the screen must not stay pressed
         box.appendChild(b);
         return b;
       }
@@ -23291,7 +23294,7 @@ void main() {
             ['EXIT', 'KeyF'], ['LIGHTS', 'KeyL'], ['CHART', 'KeyR']);
         } else if (seated) {
           // only what a driver cannot reach by touching the thing itself (knobs, horn ring, door and shifter are tappable)
-          list.push(['BRAKE', 'Space', { big: true }], ['GEAR', 'KeyV'], ['GET OUT', 'KeyF']);
+          list.push(['GAS', 'KeyW', { big: true }], ['BRAKE', 'Space', { big: true }], ['REVERSE', 'KeyS'], ['GEAR', 'KeyV'], ['GET OUT', 'KeyF']);
           if (glovebox.engaged || roadMap.visible) list.push(['MAP', 'KeyR']);
           list.push(['TRIP', 'KeyY']);
         } else {
@@ -23301,6 +23304,11 @@ void main() {
         if (heldPump || carriedCargo) list.push(['PUT DOWN', 'KeyG']);
         return list;
       }
+      // in the coupe the stick gives way to two steering buttons
+      const steer = touchRoot.querySelector('#touch-steer');
+      makeButton(steer, '\u25C0', 'KeyA').setAttribute('aria-label', 'Steer left');
+      makeButton(steer, '\u25B6', 'KeyD').setAttribute('aria-label', 'Steer right');
+      const releaseButtons = () => { for (const b of [...steer.children, ...actionBox.children]) b.release(); };
       for (const [label, code, run] of [['CAMERA', 'KeyP'], ['ALBUM', 'KeyL'], ['WARP', 'Backquote'], ['REST', 'KeyT'], ['SOUND', 'KeyM'], ['SETTINGS', 'KeyO'],
         ['TITLE', null, () => setActive(true, false)]]) makeButton(menu, label, code, { menu: true, run });
       touchRoot.querySelector('#touch-menu-btn').addEventListener('pointerdown', event => { event.preventDefault(); menu.classList.toggle('open'); });
@@ -23310,12 +23318,16 @@ void main() {
         const show = active && !modal;
         if (touchRoot.style.display !== (show ? 'block' : 'none')) {
           touchRoot.style.display = show ? 'block' : 'none';
-          if (!show) { releaseStick(); menu.classList.remove('open'); }
+          if (!show) { releaseStick(); releaseButtons(); menu.classList.remove('open'); }
         }
         if (!show) return;
         crosshair.style.display = 'none';
         const list = touchButtons(), sig = list.map(b => b[0]).join('|');
-        stick.style.display = roadMap.visible ? 'none' : 'block';
+        const driving = seated && !ufo.flying;
+        if (driving && stickId !== null) releaseStick();
+        stick.style.display = roadMap.visible || driving ? 'none' : 'block';
+        const steerShow = driving && !roadMap.visible && !polaroidMode ? 'flex' : 'none';
+        if (steer.style.display !== steerShow) { if (steerShow === 'none') for (const b of steer.children) b.release(); steer.style.display = steerShow; }
         if (sig === touchSig) return;
         touchSig = sig;
         // keep buttons that stay on screen, so a held BRAKE or UP survives when USE appears
@@ -23324,7 +23336,7 @@ void main() {
           const b = old.get(label) || makeButton(actionBox, label, code, opts || {});
           old.delete(label); actionBox.appendChild(b);
         }
-        for (const b of old.values()) b.remove();
+        for (const b of old.values()) { b.release(); b.remove(); }
       }
       function enterTouch() {
         touchUI = true;
