@@ -19483,6 +19483,7 @@ void main() {
       };
       SP.py = SP.ay + SP.cut;
       const spSun = new P(.52, .58, -.42).normalize();
+      const spKey = new P(-.55, .6, .58).normalize();     // the town's key light: from the front left, the Earth side
       var ufoPlateau = { x: SP.ax, z: SP.az, y: SP.py, r2: 200 * 200 };
 
       function ufoSmooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
@@ -19506,7 +19507,15 @@ void main() {
           const a = j + i * n, b = a + n, c = b + 1, d = a + 1;
           idx.push(a, b, d, c, d, b);
         }
-        return ufoGeo(pos, idx);
+        const g = ufoGeo(pos, idx);
+        if (Math.abs(a1 - a0 - Math.PI * 2) < 1e-4) {      // a full turn: the first and last columns are one edge
+          const nr = g.attributes.normal, v = new P();
+          for (let j = 0; j < n; j++) {
+            const k = seg * n + j; v.set(nr.getX(j) + nr.getX(k), nr.getY(j) + nr.getY(k), nr.getZ(j) + nr.getZ(k)).normalize();
+            nr.setXYZ(j, v.x, v.y, v.z); nr.setXYZ(k, v.x, v.y, v.z);
+          }
+        }
+        return g;
       }
       // A round tube along a polyline (closed loops for rings and outlines).
       function ufoTubeGeo(pts, r, rad = 6, closed = false) {
@@ -20379,13 +20388,16 @@ void main() {
     return a*a*2.6 + b*b*.8 + col*.7 + led*.45*gNear*smoothstep(.45,.7,n3(p*vec3(.11,.3,.11)+31.)) + (n3(q*1.7)*.22 + n3(q*5.)*.07)*gNear;
   }
   vec3 rockCol(vec3 p, vec3 n){
-    float warp = n3(p*.022)*22. + n3(p*.09)*3.;
+    float warp = n3(p*.022)*30. + n3(p*.09)*6. + n3(p*.31)*1.6;
     float s = p.y*.19 + warp*.14;
     float band = floor(s), f = fract(s);
     float r1 = h21(vec2(band,3.1)), r2 = h21(vec2(band+1.,3.1));
     float layer = mix(r1, r2, smoothstep(.7,1.,f));
-    vec3 c = mix(vec3(.155,.118,.165), vec3(.335,.225,.215), layer);
-    c = mix(c, vec3(.165,.175,.26), smoothstep(.40,.72,n3(p*.028+7.))*.8);
+    vec3 c = mix(vec3(.066,.052,.108), vec3(.27,.155,.145), smoothstep(.12,.9,layer));
+    float seamB = smoothstep(.0,.05,f) * (1.-smoothstep(.09,.15,f)); float pick = step(.55, h21(vec2(band,9.3)));
+    c = mix(c, vec3(.44,.30,.26), seamB*pick*.55*smoothstep(.35,.65,n3(p*vec3(.12,.05,.12)+5.)));
+    c *= 1. - .34*(1.-smoothstep(.0,.07,1.-f)) * step(.35, r2);
+    c = mix(c, vec3(.11,.135,.25), smoothstep(.45,.74,n3(p*.028+7.))*.75);
     c = mix(c, vec3(.42,.29,.22), smoothstep(.62,.80,n3(p*.045+vec3(0.,p.y*.03,0.)+19.))*.6);
     c *= .74 + .5*n3(p*.21) ;
     c *= mix(1., .82 + .36*n3(p*1.3+n3(p*.4)*2.), gNear);
@@ -20407,7 +20419,7 @@ void main() {
     else if (k==2){ float fine = vn(wp*19.)*vn(wp*43.+11.); c = vec3(.13,.135,.18)*(.86+.3*vn(wp*2.2)+.16*vn(wp*.37)) + (fine-.25)*.045*(1.-smoothstep(.02,.12,fwidth(wp.x))); float ey=abs(abs(lp.y)-(a.w-.45)); c = mix(c, vec3(.78,.76,.82), lnA(ey,.07)*.85); float dash=step(.5,fract(lp.x/6.)); c = mix(c, vec3(.95,.66,.2), lnA(lp.y,.09)*dash); c *= .88+.18*vn(vec2(lp.x*.35,lp.y*2.)); }
     else if (k==3){ vec2 g=fract(wp/1.5); float seam=min(min(g.x,1.-g.x),min(g.y,1.-g.y)); vec2 id=floor(wp/1.5); c = mix(vec3(.30,.285,.34),vec3(.40,.37,.42),h21(id))*(.85+.3*vn(wp*4.)); c *= .62+.38*smoothstep(0.,.045,seam); }
     else if (k==4){ float u=lp.y/.32; float id=floor(u); float jx=floor((lp.x+h21(vec2(id,2.))*3.)/3.2); float r=h21(vec2(id,jx)); c = mix(vec3(.25,.19,.15),vec3(.38,.29,.21),r)*(.85+.3*vn(vec2(lp.x*1.4,u*7.))); float gap=min(fract(u),1.-fract(u)); c *= .45+.55*smoothstep(0.,.07,gap); float jj=fract((lp.x+h21(vec2(id,2.))*3.)/3.2); c *= .5+.5*smoothstep(0.,.012,min(jj,1.-jj)*3.2); }
-    else if (k==5){ float r=length(lp); float ang=atan(lp.y,lp.x); float sec=floor(ang/6.2832*28.+28.); c = mix(vec3(.62,.55,.45), vec3(.28,.50,.50), mod(sec+floor(r/2.5),2.)); c *= .88+.18*vn(wp*3.); c *= .55+.45*smoothstep(0.,.05,min(fract(r/2.5),1.-fract(r/2.5))*2.5);
+    else if (k==5){ float r=length(lp); float ang=atan(lp.y,lp.x); float sec=floor(ang/6.2832*28.+28.); c = mix(vec3(.36,.31,.29), vec3(.14,.29,.33), mod(sec+floor(r/2.5),2.)); c *= .88+.18*vn(wp*3.); c *= .55+.45*smoothstep(0.,.05,min(fract(r/2.5),1.-fract(r/2.5))*2.5);
       for (int i=0;i<6;i++){ float rr=2.6+float(i)*1.9; float ring=lnA(r-rr,.06); em += vec3(.1,.55,.6)*ring*.55; float ph = uTime*(.22/(1.+float(i)*.6)) + float(i)*1.9; vec2 pp = vec2(cos(ph),sin(ph))*rr; float d=length(lp-pp); vec3 pc = i==2?vec3(.2,.5,1.):(i==4?vec3(1.,.55,.25):vec3(.9,.8,.5)); em += pc*smoothstep(.55,.2,d)*1.1; }
       em += vec3(1.,.8,.4)*smoothstep(1.2,.3,r)*.9; }
     else if (k==6){ float r=length(lp); c = vec3(.21,.25,.31)*(.85+.3*vn(wp*1.1)); vec2 g=abs(fract(wp/3.)-.5); c*=1.-.3*(lnA(g.x-.5+.03,.0)+lnA(g.y-.5+.03,.0)); float rim=smoothstep(2.4,.8,depth); float hz=step(.5,fract((lp.x+lp.y)/1.6)); c = mix(c, mix(vec3(.9,.7,.1),vec3(.08,.08,.1),hz), rim*.85);
@@ -20416,7 +20428,7 @@ void main() {
     else if (k==7){ vec2 q=wp/1.3; vec2 r2=vec2(1.,1.732); vec2 h=r2*.5; vec2 ga=mod(q,r2)-h, gb=mod(q-h,r2)-h; vec2 gv=dot(ga,ga)<dot(gb,gb)?ga:gb; float hd=max(abs(gv.x)*1.732*.5+abs(gv.y)*.5,abs(gv.y)); vec2 id=floor(q-gv); c = mix(vec3(.28,.22,.34),vec3(.4,.3,.44),h21(id))*(.85+.2*vn(wp*5.)); c *= .55+.45*smoothstep(.0,.06,.5-hd); }
     else if (k==8){ float m1=vn(wp*.85), m2=vn(wp*2.9); c = mix(vec3(.07,.20,.16),vec3(.17,.36,.24),m1*.7+m2*.3); c += vec3(.02,.05,.04)*vn(wp*8.); vec2 fc=fract(wp*1.65)-.5; float fid=h21(floor(wp*1.65)); float flw=step(.86,fid)*smoothstep(.12,.04,length(fc)); c = mix(c, mix(vec3(.88,.45,.66),vec3(.95,.82,.40),step(.5,h21(floor(wp*1.65)+3.))), flw*.85); float vein=smoothstep(.76,.93,vn(wp*.65+2.1)); em += vec3(.22,.78,.48)*vein*.14; }
     else if (k==9){ c = mix(vec3(.36,.29,.24),vec3(.48,.39,.31),vn(wp*1.6)) * (.86+.22*vn(wp*7.)); c *= .86+.24*vn(wp*.4); }
-    else if (k==10){ c = vec3(.25,.26,.30)*(.86+.24*vn(wp*1.7)); float oil=smoothstep(.66,.78,vn(wp*.45+4.)); c = mix(c, vec3(.10,.10,.13), oil*.55); vec2 g=abs(fract(wp/4.)-.5); c*=1.-.28*(lnA(g.x-.5+.02,.0)+lnA(g.y-.5+.02,.0)); float edge=smoothstep(1.4,.5,depth); float hz=step(.5,fract((wp.x+wp.y)/1.4)); c = mix(c, mix(vec3(.9,.75,.1),vec3(.08),hz), edge*.8); }
+    else if (k==10){ c = vec3(.25,.26,.30)*(.86+.24*vn(wp*1.7)); float oil=smoothstep(.66,.78,vn(wp*.45+4.)); c = mix(c, vec3(.13,.12,.16), oil*.3); vec2 g=abs(fract(wp/4.)-.5); c*=1.-.28*(lnA(g.x-.5+.02,.0)+lnA(g.y-.5+.02,.0)); float edge=smoothstep(1.4,.5,depth); float hz=step(.5,fract((wp.x+wp.y)/1.4)); c = mix(c, mix(vec3(.9,.75,.1),vec3(.08),hz), edge*.8); }
     else if (k==11){ float stripe=step(.5,fract(lp.x/1.0)); c = mix(vec3(.10,.10,.14), vec3(.82,.8,.86), stripe*.9); }
     else if (k==12){ vec2 g=fract(wp/1.6); float seam=min(min(g.x,1.-g.x),min(g.y,1.-g.y)); vec2 id=floor(wp/1.6);
       vec2 cp = lp - vec2(0., 0.); float r = length(cp), an = atan(cp.y, cp.x);
@@ -20434,6 +20446,35 @@ void main() {
       em += vec3(.6,.75,1.) * step(.86, h21(sid+3.)) * smoothstep(.07,.02,length(sf)) * chart * .9;
       float ed=smoothstep(.9,.2,depth); c = mix(c, vec3(.55,.42,.26), ed*.7); }
     else { vec2 g=fract(wp/3.); float seam=min(min(g.x,1.-g.x),min(g.y,1.-g.y)); vec2 id=floor(wp/3.); c = mix(vec3(.30,.28,.36),vec3(.40,.34,.40),h21(id))*(.85+.3*vn(wp*2.)); c*= .6+.4*smoothstep(0.,.04,seam); float ed=smoothstep(.9,.2,depth); em += vec3(.4,.9,1.)*ed*.18; }
+    return c;
+  }
+  vec3 weather(int k, vec3 c, vec2 lp, float depth, vec2 wp){
+    float fine = 1. - smoothstep(.03, .14, fwidth(wp.x));
+    // broad patches of repair and wear break up any repeat
+    float big = vn(wp*.085+2.7), mid = vn(wp*.31+11.);
+    c *= .80 + .26*big + .16*mid;
+    if (k != 8 && k != 9 && k != 5) {
+      vec2 pid = floor(wp/vec2(3.7,2.9)); float patchy = step(.9, h21(pid+17.)) * step(.12, fract(wp.x/3.7)) * step(fract(wp.x/3.7), .86) * step(.18, fract(wp.y/2.9)) * step(fract(wp.y/2.9), .8);
+      c = mix(c, c*vec3(.66,.64,.72), patchy);
+      float cr = abs(vn(wp*.55 + vec2(vn(wp*1.9), vn(wp*1.9+5.))*1.3) - .5);
+      c *= 1. - .5*(1.-smoothstep(.006, .006+fwidth(cr), cr)) * smoothstep(.55,.75,vn(wp*.13+31.)) * fine;
+      float spot = vn(wp*.9+41.); c *= 1. - .10*smoothstep(.72,.86,spot)*smoothstep(.4,.6,vn(wp*3.3));
+    } else {
+      float tuft = vn(wp*2.4)*vn(wp*7.1+3.);
+      c *= .74 + .9*tuft;
+      if (k == 8) c *= 1. + .14*(step(.5, fract((wp.x+wp.y*.35)/3.2))-.5);
+    }
+    c += (h21(floor(wp*23.))-.5) * .05 * fine;
+    // red dust drifts in from the terrace edges, ragged
+    float drift = 1. - smoothstep(.2, 2.6, depth + (vn(wp*.8)-.5)*2.2 + (vn(wp*3.)-.5)*.7);
+    c = mix(c, vec3(.27,.19,.20)*(.8+.4*vn(wp*6.)), drift*(k == 2 || k == 11 ? .25 : .8));
+    // a dressed stone kerb where a paved apron ends
+    if (k == 1 || k == 3 || k == 5 || k == 10 || k == 12) {
+      float kb = 1. - smoothstep(.30, .34, depth);
+      float joint = step(.04, fract((abs(lp.x) + abs(lp.y))/1.1));
+      c = mix(c, vec3(.45,.41,.46)*(.78+.3*vn(wp*5.))*(.5+.5*joint), kb*.9);
+      c *= 1. - .4*(1.-smoothstep(.0,.07,abs(depth-.37)));
+    }
     return c;
   }
   void main(){
@@ -20457,7 +20498,7 @@ void main() {
       for (int i=0;i<NZ;i++){ vec4 a=uZa[i]; vec4 b=uZb[i]; if (b.x<.5) continue; vec2 lp = p.xz - a.xy; float sd;
         if (a.w < 0.) sd = length(lp) - a.z; else { vec2 q = abs(lp) - a.zw + b.y; sd = length(max(q,0.)) + min(max(q.x,q.y),0.) - b.y; }
         if (sd < 0.) { kind = int(b.x+.5); lpk = lp; ak = a; dk = -sd; } }
-      if (kind > 0 && Ng.y > .955) { base = paving(kind, lpk, ak, dk, p.xz, em); N = Ng; }
+      if (kind > 0 && Ng.y > .955) { base = weather(kind, paving(kind, lpk, ak, dk, p.xz, em), lpk, dk, p.xz); N = Ng; }
       for (int i=0;i<NS;i++){ vec4 s=uSg[i]; if (uSw[i]<.1) continue; vec2 v=s.zw-s.xy; float L=length(v); vec2 u=v/L; vec2 d=p.xz-s.xy; float t=dot(d,u); float o=dot(d,vec2(-u.y,u.x));
         if (t>-.5 && t<L+.5 && abs(o)<uSw[i]*.5+.35 && Ng.y>.7) {
           N = Ng; float inside=step(abs(o),uSw[i]*.5); float tr=fract(t/.42); vec3 sc=mix(vec3(.34,.31,.38),vec3(.47,.42,.46),h21(vec2(floor(t/.42),float(i)+1.)))*(.9+.2*vn(p.xz*6.));
@@ -20465,9 +20506,11 @@ void main() {
           vec3 sc2 = mix(sc, vec3(.12,.1,.16), edge*.8); em += vec3(.2,.8,.9)*smoothstep(uSw[i]*.5-.12,uSw[i]*.5-.02,abs(o))*inside*.5;
           base = mix(base, sc2, inside*.96 + (1.-inside)*.4); } }
     }
-    vec3 amb = mix(vec3(.065,.05,.10), vec3(.17,.15,.27), N.y*.5+.5);
+    vec3 amb = mix(vec3(.06,.047,.10), vec3(.15,.14,.28), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
-    vec3 col = base*(amb + vec3(1.,.90,.80)*sd*(Ng.y > .97 ? .5 : .78));
+    float sh = spShadow(vW, Ng), oc = spOcc(vW, Ng);
+    vec3 col = base*(amb*(1.-.62*oc) + vec3(.84,.74,.84)*sd*sh*(Ng.y > .97 ? .50 : .52));
+    if (uBody < .5) { float rim = pow(1. - clamp(dot(N, normalize(cameraPosition - vW)), 0., 1.), 3.) * (1.-smoothstep(.8,.97,Ng.y)); col += vec3(.035,.065,.19)*rim*(1.-.6*oc); }
     if (uBody < .5) {
       vec2 uv = (p.xz-uLMr.xy)*uLMr.zw;
       if (uv.x>0. && uv.x<1. && uv.y>0. && uv.y<1.) {
@@ -20475,7 +20518,7 @@ void main() {
         vec2 tuv = vec2(uv.x, clamp(uv.y, 0.004, 0.996) * 0.5 + tier * 0.5);
         vec3 L = texture2D(uLM, tuv).rgb; L = L/(1.+L*1.7); float ao = texture2D(uAO, tuv).r;
         float onFloor = smoothstep(.45, .85, Ng.y); ao *= onFloor; L *= .25 + .75*onFloor;
-        col *= 1.-.72*ao; col += base*L*.95 + L*.03; em *= 1.-.5*ao;
+        col *= 1.-.55*ao; col += base*L*2.3*(1.-.45*oc) + L*.085; em *= 1.-.5*ao;
       }
     }
     col += em;
@@ -20492,11 +20535,11 @@ void main() {
         return new rt({
           fog: false, extensions: { derivatives: true },
           uniforms: {
-            uSun: { value: spSun.clone() }, uLM: { value: maps ? maps.lm : null }, uAO: { value: maps ? maps.ao : null },
+            ...spSunU, uSun: { value: (body ? spSun : spKey).clone() }, uLM: { value: maps ? maps.lm : null }, uAO: { value: maps ? maps.ao : null },
             uLMr: { value: maps ? maps.r : [0, 0, 1, 1] }, uTime: spShaderTime, uBody: { value: body ? 1 : 0 },
             uOff: { value: body ? new P(0, SP.cut, 0) : new P(0, 0, 0) }, uZa: { value: za }, uZb: { value: zb }, uSg: { value: sg }, uSw: { value: sw }
           },
-          vertexShader: SP_GROUND_VS, fragmentShader: SP_GROUND_FS
+          vertexShader: SP_GROUND_VS, fragmentShader: SP_GROUND_FS.replace('void main(){\n    vec3 N = normalize(vN);', SP_SUN_GLSL + '\n  void main(){\n    vec3 N = normalize(vN);')
         });
       }
       // Bake neon pools and contact shadows into two tier-separated canvases (lower y < 4.5 top, upper y >= 4.5 bottom).
@@ -20634,15 +20677,104 @@ void main() {
                    mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fbm(vec3 p, int oct){ float s=0., a=.5, t=0.; for(int k=0;k<8;k++){ if(k>=oct) break; s+=a*n3(p); t+=a; p=p*2.03+vec3(7.13,3.71,5.29); a*=.5; } return s/t; }
 `;
+      // ---- baked sun: one shadow map and one height map, rendered once when the outpost is built ----
+      const spSunU = {
+        uShM: { value: null }, uHtM: { value: null }, uShO: { value: new P() }, uShR: { value: new P() }, uShU: { value: new P() }, uShF: { value: new P() },
+        uShK: { value: new P(1, 1, 1) }, uHtK: { value: [0, 0, 1, 1] }, uHtY: { value: [0, 1] }, uSunOn: { value: 0 }
+      };
+      const SP_SUN_GLSL = `
+  uniform sampler2D uShM; uniform sampler2D uHtM; uniform vec3 uShO; uniform vec3 uShR; uniform vec3 uShU; uniform vec3 uShF; uniform vec3 uShK;
+  uniform vec4 uHtK; uniform vec2 uHtY; uniform float uSunOn;
+  float spUnpack(vec4 v){ return dot(v, vec4(1., 1./255., 1./65025., 1./16581375.)); }
+  float spShadow(vec3 w, vec3 n){
+    if (uSunOn < .5) return 1.;
+    vec3 q = w + n*.07 - uShO;
+    vec2 uv = vec2(dot(q,uShR)/uShK.x, dot(q,uShU)/uShK.y)*.5 + .5;
+    if (uv.x <= 0. || uv.x >= 1. || uv.y <= 0. || uv.y >= 1.) return 1.;
+    float d = dot(q,uShF)/uShK.z + .5 - .12/uShK.z;
+    vec2 px = vec2(1./4096.);
+    float a = fract(52.9829*fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))))*6.283;
+    float lit = 0.;
+    for (int i=0;i<10;i++){ float r = sqrt((float(i)+.5)/10.)*2.4, t = a + float(i)*2.39996;
+      lit += step(d, spUnpack(texture2D(uShM, uv + vec2(cos(t),sin(t))*r*px))); }
+    return lit/10.;
+  }
+  float spOcc(vec3 w, vec3 n){
+    if (uSunOn < .5) return 0.;
+    vec2 q = w.xz + n.xz*.45; float side = length(n.xz), occ = 0.;
+    for (int i=0;i<14;i++){
+      float f = (float(i)+.5)/14., r = .18 + 2.3*f*f, t = float(i)*2.39996 + .7;
+      vec2 o = vec2(cos(t),sin(t));
+      if (side > .5 && dot(o, n.xz) < 0.) o = -o;
+      vec2 uv = (q + o*r - uHtK.xy)*uHtK.zw;
+      float h = uHtY.x + (1.-spUnpack(texture2D(uHtM, uv)))*uHtY.y;
+      float up = h - (w.y + .12);
+      occ += smoothstep(.02, .5, up) * (1. - smoothstep(3.0, 6.5, up)) * (1. - .55*f);
+    }
+    return clamp(occ/14.*1.9, 0., 1.);
+  }
+`;
+      function spBakeSun() {
+        const root = spGroup, ground = spGroup.userData.ground;
+        const casters = [], hidden = [], swapped = [];
+        root.updateMatrixWorld(true);
+        root.traverse(o => {
+          if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+          const m = o.material;
+          const solid = o === ground || (o.isMesh && !o.isInstancedMesh && m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent);
+          if (solid) casters.push(o); else if (o.visible) { o.visible = false; hidden.push(o); }
+        });
+        const depth = new rt({
+          side: 2,
+          uniforms: { uO: { value: new P() }, uR: { value: new P() }, uU: { value: new P() }, uF: { value: new P() }, uK: { value: new P(1, 1, 1) } },
+          vertexShader: 'uniform vec3 uO, uR, uU, uF, uK; varying float vD; void main(){ vec3 q = (modelMatrix*vec4(position,1.)).xyz - uO; vD = dot(q,uF)/uK.z + .5; gl_Position = vec4(dot(q,uR)/uK.x, dot(q,uU)/uK.y, vD*2.-1., 1.); }',
+          fragmentShader: 'varying float vD; void main(){ vec4 v = fract(clamp(vD,0.,.999999)*vec4(1.,255.,65025.,16581375.)); v -= v.yzww*vec4(1./255.,1./255.,1./255.,0.); gl_FragColor = v; }'
+        });
+        const culled = [];
+        for (const o of casters) { swapped.push(o.material); o.material = depth; culled.push(o.frustumCulled); o.frustumCulled = false; }
+        const wasVisible = root.visible; root.visible = true;
+        const clear = new Me(); mn.getClearColor(clear); const clearA = mn.getClearAlpha(), prev = mn.getRenderTarget();
+        mn.setClearColor(0xffffff, 1);
+        const pass = (w, h, o, r, u, f, k) => {
+          const t = new wt(w, h, { depthBuffer: true, minFilter: 1003, magFilter: 1003 });
+          depth.uniforms.uO.value.copy(o); depth.uniforms.uR.value.copy(r); depth.uniforms.uU.value.copy(u); depth.uniforms.uF.value.copy(f); depth.uniforms.uK.value.copy(k);
+          mn.setRenderTarget(t); mn.clear(); mn.render(root, Nn);
+          return t.texture;
+        };
+        const x0 = SPT.fx0, x1 = SPT.fx1, z0 = SPT.fz0, z1 = SPT.fz1, y0 = -22, y1 = 48;
+        // sun: an orthographic box wrapped tightly round the town, seen from the sun
+        const f = spKey.clone().negate(), r = f.clone().cross(new P(0, 1, 0)).normalize(), u = r.clone().cross(f).normalize();
+        const c = new P(SP.ax + (x0 + x1) / 2, SP.py + (y0 + y1) / 2, SP.az + (z0 + z1) / 2), k = new P(0, 0, 0);
+        for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) {
+          const q = new P(SP.ax + x, SP.py + y, SP.az + z).sub(c);
+          k.x = Math.max(k.x, Math.abs(q.dot(r))); k.y = Math.max(k.y, Math.abs(q.dot(u))); k.z = Math.max(k.z, Math.abs(q.dot(f)) * 2);
+        }
+        spSunU.uShM.value = pass(4096, 4096, c, r, u, f, k);
+        spSunU.uShO.value.copy(c); spSunU.uShR.value.copy(r); spSunU.uShU.value.copy(u); spSunU.uShF.value.copy(f); spSunU.uShK.value.copy(k);
+        // height: straight down, the highest surface wins
+        spSunU.uHtM.value = pass(2048, 1024, new P(SP.ax + (x0 + x1) / 2, SP.py + (y0 + y1) / 2, SP.az + (z0 + z1) / 2),
+          new P(1, 0, 0), new P(0, 0, 1), new P(0, -1, 0), new P((x1 - x0) / 2, (z1 - z0) / 2, y1 - y0));
+        spSunU.uHtK.value = [SP.ax + x0, SP.az + z0, 1 / (x1 - x0), 1 / (z1 - z0)];
+        spSunU.uHtY.value = [SP.py + y0, y1 - y0];
+        spSunU.uSunOn.value = 1;
+        mn.setRenderTarget(prev); mn.setClearColor(clear, clearA);
+        root.visible = wasVisible;
+        casters.forEach((o, i) => { o.material = swapped[i]; o.frustumCulled = culled[i]; });
+        for (const o of hidden) o.visible = true;
+        depth.dispose();
+      }
+
       // Vertex bake for the town: contact shading near the ground and under overhangs, plus the colour that
       // neighbouring neon throws onto walls. Costs no lights and nothing per frame.
       function spBakeHook(shader) {
+        Object.assign(shader.uniforms, spSunU);
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nattribute vec4 aBake; varying vec4 vBake; varying vec3 vSpW;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = aBake; vSpW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', `#include <common>
       varying vec4 vBake; varying vec3 vSpW;
+      ${SP_SUN_GLSL}
       float spH3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
       float spN3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
         return mix(mix(mix(spH3(i),spH3(i+vec3(1,0,0)),f.x),mix(spH3(i+vec3(0,1,0)),spH3(i+vec3(1,1,0)),f.x),f.y),
@@ -20671,11 +20803,27 @@ void main() {
         float streak = smoothstep(.55, .9, spN3(vec3(pv.x*7., pv.y*.7, 1.))) * spN3(vec3(pv*1.3, 5.));
         float k = 1. + wall * near * (tone*.13 - seam*.34 + lip*.28 + rivet*.34 - streak*.28);
         wear *= k;
-        reflectedLight.indirectDiffuse *= vBake.a * wear;
-        reflectedLight.directDiffuse *= mix(1., vBake.a, .6) * wear;
-        totalEmissiveRadiance *= mix(1., vBake.a, .3);
-        totalEmissiveRadiance += diffuseColor.rgb * vBake.rgb * wear;
+        vec3 nS = normalize(inverseTransformDirection(normal, viewMatrix));
+        float sh = spShadow(vSpW, nS), oc = spOcc(vSpW, nS);
+        float ao = vBake.a * (1. - .72*oc);
+        reflectedLight.indirectDiffuse *= ao * wear;
+        reflectedLight.directDiffuse *= mix(.10, .78, sh) * mix(1., ao, .5) * wear * vec3(.9, .86, 1.05);
+        reflectedLight.directSpecular *= mix(.1, .9, sh);
+        // painted surfaces keep only a little of their old self-glow; true lights keep all of it
+        float lum = dot(totalEmissiveRadiance, vec3(.299, .587, .114));
+        totalEmissiveRadiance *= mix(.34, 1., smoothstep(.1, .34, lum)) * mix(1., ao, .6);
+        totalEmissiveRadiance += diffuseColor.rgb * vBake.rgb * wear * 2.1 * (1. - .4*oc);
         float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+        {
+          vec3 Vw = normalize(cameraPosition - vSpW), Rw = reflect(-Vw, nS);
+          vec3 env = mix(vec3(.05,.035,.11), vec3(.55,.22,.45), exp(-pow((Rw.y-.12)*3.2, 2.)));
+          env = mix(env, vec3(.045,.075,.21), smoothstep(.35,.9,Rw.y));
+          env += vec3(.20,.55,.62) * pow(max(0., sin(Rw.x*4.+Rw.z*2.)), 8.) * step(0., Rw.y) * .5;
+          env += vec3(1.,.9,.8) * pow(max(dot(Rw, vec3(-.548,.598,.578)),0.), 40.) * sh * 1.4;
+          float gloss = clamp(1. - roughnessFactor, 0., 1.);
+          float F = mix(.04, .5, metalnessFactor) + .7*rim;
+          reflectedLight.indirectSpecular += env * F * gloss * gloss * 2.2 * ao;
+        }
         reflectedLight.indirectSpecular += vec3(.055, .085, .24) * rim * vBake.a;
       }`);
       }
@@ -20999,6 +21147,7 @@ void main() {
         spBuildOutpost(spGroup, rnd);
         spGroup.userData.baked = spBakeLight(spGroup, new Set([spNoMat, spVacMat, spBreakerLedMat, spWishMat, ...Object.values(spGroup.userData).filter(v => v && v.isMaterial)].filter(Boolean)));
         spBeacons(spGroup);
+        spBakeSun();
         spBuildSkyWhale(spGroup);
         spGroup.userData.buildMs = performance.now() - spT0;
         localLightGroups.push(...spLights);
@@ -21401,6 +21550,11 @@ void main() {
         function kitFlush() {
           for (const [mat, list] of kitParts) { const m = new dt(ufoMerge(list.map(p => ({ geo: p.geo, matrix: kitResolve(p.parent, p.local) }))), mat); O.add(m); }
           if (!kitGlass.length) return;
+          for (const g of kitGlass) {
+            const m = kitResolve(g.parent, g.local), at = new P().setFromMatrixPosition(m), fwd = new P(0, 0, 1).transformDirection(m);
+            const gx = at.x + fwd.x * 1.6, gz = at.z + fwd.z * 1.6;
+            spGlow(gx, gz, 2.2 + g.w * .75, [0xffa860, 0xbfd4ff, 0xff6ab8, 0x66f0e0, 0xb070ff][g.style] || 0xffa860, .62);
+          }
           const pos = [], uv = [], tan = [], nor = [], info = [], idx = [];
           kitGlass.forEach((g, i) => {
             const m = kitResolve(g.parent, g.local), { w, h } = g;
@@ -21582,12 +21736,29 @@ void main() {
         const G = new xi(); G.position.set(-40, 0, 48); O.add(G);
 
         // 1. Googie Boomerang Canopy (sweeping prow upward to the east)
-        const cDeck = ufoBox(G, 25.5, .65, 13.2, sm.plum, 0, 7.5, 0);
-        cDeck.rotation.z = .088;
-        const prow = ufoBox(G, 3.2, .65, 12.8, sm.plum, 12.8, 8.95, 0);
-        prow.rotation.z = .22;
-        const cFascia = ufoBox(G, 25.8, .18, 13.5, sm.mint, 0, 7.5, 0);
-        cFascia.rotation.z = .088;
+        {
+          const X = [-12.9, -9, -4.5, 0, 4.5, 9, 11.4, 13.2, 14.6, 15.8];
+          const sec = x => {
+            const tip = Math.max(0, x - 9) / 6.8;
+            const yc = 7.5 + x * .088 + tip * tip * 1.25, th = .65 - .45 * tip, hw = 6.6 * (1 - .62 * tip * tip * tip);
+            return { x, lo: yc - th / 2, hi: yc + th / 2, hw };
+          };
+          const strip = (mat, fa, fb) => {
+            const pos = [], idx = [];
+            X.forEach(x => { const q = sec(x); pos.push(...fa(q), ...fb(q)); });
+            for (let i = 0; i < X.length - 1; i++) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+            kit(mat, G, ufoGeo(pos, idx));
+          };
+          const plum2 = sm.plum.clone(); plum2.side = 2; const mint2 = sm.mint.clone(); mint2.side = 2;
+          strip(plum2, q => [q.x, q.hi, -q.hw], q => [q.x, q.hi, q.hw]);
+          strip(plum2, q => [q.x, q.lo, q.hw], q => [q.x, q.lo, -q.hw]);
+          for (const d of [-1, 1]) {
+            strip(mint2, q => [q.x, q.lo - .04, d * (q.hw + .12)], q => [q.x, q.hi + .04, d * (q.hw + .12)]);
+            strip(plum2, q => [q.x, q.hi + .04, d * (q.hw + .12)], q => [q.x, q.hi + .04, d * q.hw]);
+            strip(plum2, q => [q.x, q.lo - .04, d * q.hw], q => [q.x, q.lo - .04, d * (q.hw + .12)]);
+          }
+          for (const x of [X[0], X[X.length - 1]]) { const q = sec(x); kit(mint2, G, ufoGeo([x, q.lo, -q.hw - .12, x, q.lo, q.hw + .12, x, q.hi, -q.hw - .12, x, q.hi, q.hw + .12], [0, 1, 2, 1, 3, 2])); }
+        }
         // Batched recessed troffers
         const trofferBatch = ufoBatch();
         for (const cx of [-7, 0, 7]) {
@@ -21609,13 +21780,13 @@ void main() {
 
         // Neon perimeter ribbons
         const neonTop = [
-          [-12.8, 6.7, -6.7], [11.2, 8.8, -6.7], [13.8, 9.5, -5.2], [14.2, 9.6, 0], [13.8, 9.5, 5.2],
-          [11.2, 8.8, 6.7], [-12.8, 6.7, 6.7], [-13.2, 6.6, 0], [-12.8, 6.7, -6.7]
+          [-13, 6.7, -6.8], [0, 7.85, -6.8], [9, 8.62, -6.8], [13.2, 9.5, -5.5], [15.9, 10.16, -2.7], [15.9, 10.16, 2.7], [13.2, 9.5, 5.5],
+          [9, 8.62, 6.8], [0, 7.85, 6.8], [-13, 6.7, 6.8], [-13, 6.7, -6.8]
         ];
         ufoNeon(G, neonTop, 0xff4fd8, .13, true);
         const neonBot = [
-          [-12.8, 6.0, -6.7], [11.2, 8.1, -6.7], [13.8, 8.8, -5.2], [14.2, 8.9, 0], [13.8, 8.8, 5.2],
-          [11.2, 8.1, 6.7], [-12.8, 6.0, 6.7], [-13.2, 5.9, 0], [-12.8, 6.0, -6.7]
+          [-13, 5.98, -6.8], [0, 7.12, -6.8], [9, 7.95, -6.8], [13.2, 9.02, -5.5], [15.9, 9.92, -2.7], [15.9, 9.92, 2.7], [13.2, 9.02, 5.5],
+          [9, 7.95, 6.8], [0, 7.12, 6.8], [-13, 5.98, 6.8], [-13, 5.98, -6.8]
         ];
         ufoNeon(G, neonBot, 0x4df3ff, .10, true);
 
@@ -21871,9 +22042,27 @@ void main() {
         ufoBox(tacoStand, .08, 1.2, .08, sm.dark, -.8, .6, 0);
         ufoBox(tacoStand, .08, 1.2, .08, sm.dark, .8, .6, 0);
         const tacoRot = new xi(); tacoRot.position.set(0, 1.4, 0); tacoStand.add(tacoRot);
-        ufoAdd(tacoRot, ufoLatheGeo([[0, 0], [1.4, 0], [1.5, .35], [1.2, 1.1], [0, 1.2]], 14, 0, Math.PI), sm.orange).rotation.x = Math.PI / 2;
-        ufoBox(tacoRot, 1.8, .22, .5, new wi({ color: 0x58ffa6 }), 0, .25, 0);
-        ufoBox(tacoRot, 1.6, .18, .4, new wi({ color: 0xff3b5c }), 0, .35, 0);
+        {
+          const shell = new ji({ color: 0xf2b33d, roughness: .6, emissive: 0x6a3c06, emissiveIntensity: .9, side: 2 });
+          const half = (z, tilt) => {
+            const pos = [0, 0, 0], idx = [];
+            for (let i = 0; i <= 28; i++) { const t = i / 28 * Math.PI; pos.push(-Math.cos(t) * 1.55, Math.sin(t) * 1.3, 0); }
+            for (let i = 1; i <= 28; i++) idx.push(0, i + 1, i);
+            const m = ufoAdd(tacoRot, ufoGeo(pos, idx), shell, 0, -.1, z); m.rotation.x = tilt;
+            const rim = []; for (let i = 0; i <= 28; i++) { const t = i / 28 * Math.PI; rim.push([-Math.cos(t) * 1.55, Math.sin(t) * 1.3, 0]); }
+            ufoAdd(m, ufoTubeGeo(rim, .08, 8), shell);
+          };
+          half(.3, .16); half(-.3, -.16);
+          const lettuce = new ji({ color: 0x6cd85a, roughness: .7, emissive: 0x1f5a18, emissiveIntensity: .9 });
+          for (let i = 0; i <= 16; i++) {
+            const t = .12 + i / 16 * (Math.PI - .24), x = -Math.cos(t) * 1.5, y = Math.sin(t) * 1.3 - .06;
+            ufoBall(tacoRot, .24 + .06 * (i % 3), lettuce, x, y, .04 * ((i % 2) * 2 - 1), 1, .8, 1.1);
+            if (i % 3 === 1) ufoBall(tacoRot, .2, sm.red, x * .96, y + .2, .1 * ((i % 2) * 2 - 1));
+            if (i % 4 === 2) ufoBox(tacoRot, .3, .09, .09, sm.yellow, x * 1.02, y + .26, 0).rotation.z = t;
+          }
+          ufoBall(tacoRot, .14, new wi({ color: 0x1a0c14 }), -.42, .42, .52); ufoBall(tacoRot, .14, new wi({ color: 0x1a0c14 }), .42, .42, .52);
+          ufoNeon(tacoRot, [[-.28, .2, .53], [0, .08, .56], [.28, .2, .53]], 0x2a1020, .035);
+        }
         ufoNeon(tacoRot, ufoCircle(0, .3, 0, 2.2, 'y', 28), 0xff4fd8, .08, true);
         spSpin.push({ obj: tacoRot, axis: 'y', speed: .38 });
 
@@ -22595,8 +22784,11 @@ void main() {
           fragmentShader: `varying vec2 vUv; void main() {
       float stripe = sin(vUv.y * 24.0) * 0.5 + 0.5;
       vec3 col = mix(vec3(1.0, 0.75, 0.1), vec3(1.0, 0.35, 0.1), smoothstep(0.3, 0.7, stripe));
-      if (vUv.y > 0.82 && vUv.y < 0.94) {
-        float eyeDist = abs(vUv.x - 0.5);
+      if (vUv.y > 0.74 && vUv.y < 0.97) {
+        float fx = (vUv.x - 0.25) * 1.5, fy = vUv.y - 0.89; float eyeDist = abs(vUv.x - 0.25);
+        float e = length(vec2((abs(fx) - 0.11) , fy * 1.6)); if (e < 0.085) col = vec3(1.0); if (e < 0.04) col = vec3(0.08);
+        if (abs(length(vec2(fx * 0.9, (vUv.y - 0.85) * 1.9)) - 0.12) < 0.022 && vUv.y < 0.83) col = vec3(0.1);
+        eyeDist = 9.0;
         if (eyeDist > 0.12 && eyeDist < 0.22 && vUv.y > 0.86) {
           col = vec3(1.0);
           if (eyeDist > 0.15 && eyeDist < 0.19 && vUv.y > 0.88 && vUv.y < 0.92) col = vec3(0.0);
@@ -22618,7 +22810,7 @@ void main() {
           };
           tube(t => [0, .42 + t * 3.75, 0], .3, .22, .08, 1, 20, 14);
           for (const sx of [-1, 1]) {
-            tube(t => [sx * (.2 + t * 1.1), 2.75 + t * t * .9, 0], .12, .07, .62, .72, 10, 8);
+            tube(t => [sx * (.2 + t * 1.1), 2.75 + t * t * .9, 0], .17, .11, .62, .72, 10, 8);
             for (let k = -1; k <= 1; k++) tube(t => [sx * (1.28 + t * .22), 3.63 + t * (.32 + k * .16), k * .05], .05, .012, .66, .66, 3, 6);
           }
           for (let k = -2; k <= 2; k++) tube(t => [k * .07 * (1 + t), 4.15 + t * (.42 - Math.abs(k) * .08), 0], .035, .005, .6, .6, 3, 5);
@@ -22843,8 +23035,23 @@ void main() {
         }
         ufoBox(MG, .02, .88, .02, ufoM.brass, .8, .52, 6.2).rotation.z = -.18;
         ufoBox(MG, .14, .04, .04, ufoM.trim, .72, .12, 6.2);
-        ufoSign(MG, 'PAR SEC', 4.4, 1.6, '#ff4fa3', 0, 3.75, 6.3, 0, 'MINI GOLF · 18 HOLES IN 3');
-        for (const sx of [-1.9, 1.9]) kit(kitM.dark, MG, ufoTubeGeo([[0, 0, 0], [0, 3.0, 0]], .08, 8), sx, 0, 6.22);
+        ufoSign(MG, 'PAR SEC', 4.4, 1.6, '#ff4fa3', -5.6, 3.5, 5.2, .35, 'MINI GOLF · 18 HOLES IN 3');
+        for (const sx of [-1.7, 1.7]) kit(kitM.dark, MG, ufoTubeGeo([[0, 0, 0], [0, 2.75, 0]], .08, 8), -5.6 + sx * .94, 0, 5.12 - sx * .34);
+        {
+          // hole two: a ringed planet to putt through, on a felt island
+          const felt = new ji({ color: 0x3aa86a, roughness: .9, emissive: 0x0c3a22, emissiveIntensity: .6 });
+          const island = (x, z, r) => { kit(felt, MG, ufoLatheGeo([[0, 0], [r, 0], [r, .14], [0, .14]], 40), x, 0, z); kit(sm.orange, MG, ufoTubeGeo(ufoCircle(0, .16, 0, r, 'y', 48), .1, 8, true), x, 0, z); };
+          island(6.6, .5, 2.6);
+          kit(sm.pink, MG, new lr(1.15, 32, 20), 6.6, 1.9, .5);
+          for (const [rr, m] of [[1.75, sm.yellow], [2.05, sm.teal]]) kit(m, MG, ufoTubeGeo(ufoCircle(0, 0, 0, rr, 'y', 56), .07, 8, true), 6.6, 1.9, .5, .38, 0, .2);
+          kit(kitM.metal, MG, ufoTubeGeo([[0, 0, 0], [0, 1.0, 0]], .16, 10), 6.6, 0, .5);
+          // hole three: a tilted crater volcano with a glowing throat
+          island(-8.2, -3.4, 2.3);
+          kit(sm.plum, MG, ufoLatheGeo([[1.7, 0], [1.1, .8], [.6, 1.7], [.42, 1.95], [.3, 1.75], [0, 1.6]], 28), -8.2, .1, -3.4);
+          ufoBall(MG, .32, new wi({ color: 0xff8a3a }), -8.2, 1.84, -3.4, 1, .35, 1); ufoBall(MG, 1.0, ufoHaloMat(0xff8a3a, .22), -8.2, 2.0, -3.4);
+          for (const [fx, fz, c] of [[6.6, 2.4, 0xb6ff5a], [-8.2, -1.6, 0xff5fb8]]) { kit(kitM.frame, MG, ufoTubeGeo([[0, .14, 0], [0, 1.9, 0]], .024, 6), fx, 0, fz); ufoAdd(MG, ufoGeo([0, 1.9, 0, .6, 1.72, .05, 0, 1.55, 0], [0, 1, 2]), new wi({ color: c, side: 2 }), fx, 0, fz); }
+          spGlow(-22 - 14 + 6.6, -22 - 24 + .5, 5, 0xff7bd0, .5, 9); spGlow(-22 - 14 - 8.2, -22 - 24 - 3.4, 5, 0xff8a3a, .55, 9);
+        }
         {
           const loop = [], loop2 = [];
           for (let i = 0; i <= 32; i++) { const a = i / 32 * Math.PI * 2; loop.push([-.42 + i / 32 * .84, 1.15 - Math.cos(a) * .95, 2.6 + Math.sin(a) * .95]); loop2.push([-.42 + i / 32 * .84 + .28, 1.15 - Math.cos(a) * .95, 2.6 + Math.sin(a) * .95]); }
@@ -23132,7 +23339,8 @@ void main() {
               c.save(); c.translate(32, 44 + i * 70); c.rotate(l[3] || 0); c.fillStyle = l[2] || '#ffe9c0'; c.beginPath(); c.moveTo(18, 0); c.lineTo(-6, -14); c.lineTo(-6, -5); c.lineTo(-18, -5); c.lineTo(-18, 5); c.lineTo(-6, 5); c.lineTo(-6, 14); c.closePath(); c.fill(); c.restore();
             });
           });
-          const sh = 3.1 * H / 420, m = new dt(new ba(3.1, sh), new wi({ map: tex, side: 2, fog: false })); m.position.set(0, 2.15 + sh / 2 - .25, .1); g.add(m);
+          const sh = 3.1 * H / 420, fm = new wi({ map: tex, fog: false });
+          for (const side of [1, -1]) { const m = new dt(new ba(3.1, sh), fm); m.position.set(0, 2.15 + sh / 2 - .25, .1 * side); m.rotation.y = side < 0 ? Math.PI : 0; g.add(m); }
           box(sx, sz, .3, .3, 2.9, y);
         }
         signpost(-76.5, -8.4, Math.PI / 2, [['MAIN STREET', 'orbit gas · eats · plaza', '#4df3ff', 0], ['RIDGE WALK', 'stairs up · observatory', '#ff7bd0', -Math.PI / 2 * .6], ['WRECK COVE', 'steps down · mind the drop', '#b6ff5a', Math.PI / 2 * 1.2]]);
@@ -23300,6 +23508,30 @@ void main() {
           });
           box(22, -2, 4.6, 4.6, 1.2, 0); spGlow(22, -2, 13, 0x4df3ff, .45); spGlow(22, -2, 8, 0xffc233, .35);
         }
+        {
+          const lx = 30, lz = -45, ly = spH(lx, lz), L = new xi(); L.position.set(lx, ly, lz); O.add(L);
+          const H = 48;
+          kit(kitM.stone, L, ufoLatheGeo([[0, 0], [2.6, 0], [2.4, .5], [1.5, 1.1], [0, 1.2]], 24));
+          for (let k = 0; k < 3; k++) {
+            const a = k * Math.PI * 2 / 3 + .5, leg = [];
+            for (let i = 0; i <= 16; i++) { const t = i / 16, r = 3.4 * Math.pow(1 - t, 2.2) + .34; leg.push([Math.sin(a) * r, .8 + t * (H - .8), Math.cos(a) * r]); }
+            kit(sm.mint, L, ufoTubeGeo(leg, .55, 10));
+          }
+          for (let y = 5; y < H - 4; y += 3.2) { const r = 3.4 * Math.pow(1 - (y - .8) / (H - .8), 2.2) + .34; kit(sm.cream, L, ufoTubeGeo(ufoCircle(0, y, 0, r, 'y', 30), .16, 8, true)); ufoBall(L, .38, new wi({ color: 0xfff0b8 }), 0, y, 0); }
+          // the planet and its rings
+          kit(sm.orange, L, new lr(4.6, 48, 30), 0, H - 9, 0);
+          ufoBall(L, 7.5, ufoHaloMat(0xff8a4a, .12), 0, H - 9, 0);
+          for (const [r, tx, tz, c] of [[7.6, .34, .12, 0xff4fd8], [9.6, -.26, .3, 0x4df3ff], [11.4, .12, -.42, 0xffd24d]]) {
+            const ring = new xi(); ring.position.set(0, H - 9, 0); ring.rotation.set(tx, 0, tz); L.add(ring);
+            ufoNeon(ring, ufoCircle(0, 0, 0, r, 'y', 96), c, .26, true);
+          }
+          // starburst crown
+          ufoBall(L, .9, new wi({ color: 0xfff4c8 }), 0, H + 1, 0); ufoBall(L, 3.4, ufoHaloMat(0xffe29a, .2), 0, H + 1, 0);
+          const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,0,1],[0,0,-1],[.7,.7,0],[-.7,.7,0],[0,.7,.7],[0,.7,-.7],[.7,-.5,0],[-.7,-.5,0]];
+          dirs.forEach(([x, y, z], i) => { const n = Math.hypot(x, y, z), len = i % 2 ? 4.0 : 6.6; kit(ufoM.brass, L, ufoTubeGeo([[0, H + 1, 0], [x / n * len, H + 1 + y / n * len, z / n * len]], .07, 6)); ufoBall(L, .22, new wi({ color: i % 2 ? 0xff7bd0 : 0x6ffcff }), x / n * len, H + 1 + y / n * len, z / n * len); });
+          spGlow(lx, lz, 14, 0xff9a5a, .55, ly);
+          Dt(SP.ax + lx - 2.2, SP.az + lz - 2.2, SP.ax + lx + 2.2, SP.az + lz + 2.2, SP.py + ly, SP.py + ly + 8);
+        }
         // ---- cliff-foot alcoves behind the shops: little lit hatches in the rock ----
         for (const [x, c] of [[-72, 0xffa24d], [-58, 0x6ffcff], [-40, 0xff7bd0], [-24, 0xffd24d], [-4, 0x9a5cff], [14, 0xffa24d], [34, 0x6ffcff], [52, 0xff7bd0], [66, 0xffd24d], [88, 0x9a5cff]]) {
           if (SPR.some(r => spRampPoint(r, x, -29)[0] < r.w / 2 + 2.5)) continue;
@@ -23410,8 +23642,8 @@ void main() {
           kitWindow(G2, .9, .7, 2.9, 1.75, 2.95, 0, 1, 2, false);
           ufoSign(G2, "GUS'S GARAGE", 5.4, 1.7, '#ffa24d', 0, 5.75, 2.6, 0, 'WE FIX WHAT FLIES');
           ufoNeon(G2, [[-2.4, 4.6, 3.1], [-1.8, 4.9, 3.1], [-1.8, 4.3, 3.1], [-2.4, 4.6, 3.1]], 0xffd24d, .05);
-          ufoAdd(G2, ufoLatheGeo([[0, 0], [.7, 0], [.5, 2.2], [.2, 3.6], [0, 4.2]], 12), sm.red, -1.2, 0, 5.2);
-          for (let k = 0; k < 3; k++) { const a = k * 2.1; ufoAdd(G2, ufoTubeGeo([[-1.2, 1.2, 5.2], [-1.2 + Math.cos(a) * 1.3, 0, 5.2 + Math.sin(a) * 1.3]], .06, 4), sm.dark); }
+          ufoAdd(G2, ufoLatheGeo([[0, 0], [.7, 0], [.5, 2.2], [.2, 3.6], [0, 4.2]], 24), sm.red, 6.2, 0, 2.6);
+          for (let k = 0; k < 3; k++) { const a = k * 2.1; ufoAdd(G2, ufoTubeGeo([[6.2, 1.2, 2.6], [6.2 + Math.cos(a) * 1.3, 0, 2.6 + Math.sin(a) * 1.3]], .06, 6), sm.dark); }
           // Overhead hoist beam and suspended thruster pod
           ufoAdd(G2, ufoTubeGeo([[3.2, 4.1, 2.0], [3.2, 4.3, 3.4], [3.2, 3.1, 3.4]], .05, 4), ufoM.trim);
           const podHoist = ufoAdd(G2, ufoLatheGeo([[0, -.45], [.22, -.45], [.36, -.15], [.36, .35], [.18, .55], [0, .6]], 12), sm.plum, 3.2, 2.65, 3.4);
@@ -23421,7 +23653,7 @@ void main() {
           for (let k = 0; k < 4; k++) ufoAdd(G2, ufoLatheGeo([[.35, 0], [.62, .12], [.62, .3], [.35, .42], [.35, .1]], 12), sm.dark, -4.8, k * .36, 3.6);
           col(0xffc27a, 22, 24, 79, 3, -13); spGlow(79, -13, 8, 0xffc27a, .5);
           Dt(SP.ax + 79 - 4.4, SP.az - 17 - 3, SP.ax + 79 + 4.4, SP.az - 17 + 3, SP.py, SP.py + 4.4);
-          Dt(SP.ax + 79 - 2.0, SP.az - 17 + 4.4, SP.ax + 79 - .4, SP.az - 17 + 6, SP.py, SP.py + 4);
+          Dt(SP.ax + 79 + 5.4, SP.az - 17 + 1.8, SP.ax + 79 + 7.0, SP.az - 17 + 3.4, SP.py, SP.py + 4);
         }
         // ---- Observatory dome on the crest ----
         {
@@ -23552,7 +23784,7 @@ void main() {
           }
           moss.build(Wk, mossMat);
           // the berm it ploughed up, the scorch under it and loose plating along the skid
-          const sand = new ji({ color: 0xa08b78, roughness: 1, emissive: 0x2a221d, emissiveIntensity: .9 }), bits = ufoBatch();
+          const sand = new ji({ color: 0x7d6668, roughness: 1, emissive: 0x1c1418, emissiveIntensity: .8 }), bits = ufoBatch();
           {
             // one continuous lip of sand, highest on the side the hull came in from
             const na = 96, nr = 8, pos = [], idx = [];
@@ -23567,7 +23799,14 @@ void main() {
             const g = new It(); g.setAttribute('position', new Et(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals();
             sand.side = 2; O.add(new dt(g, sand));
           }
-          for (let k = 0; k < 16; k++) { const x = wx + 6 + k * .65 + rnd(), z = wz - 1 - k * .35 + (rnd() - .5) * 2.4; bits.add(ufoLatheGeo([[0, 0], [.16 + rnd() * .3, 0], [0, .05 + rnd() * .1]], 3 + (k % 3)), x, spH(x, z) + .05, z, (rnd() - .5) * .6, rnd() * 6, (rnd() - .5) * .6); }
+          for (let k = 0; k < 14; k++) {
+            const x = wx + 6 + k * .7 + rnd(), z = wz - 1 - k * .35 + (rnd() - .5) * 2.6, sc = .35 + rnd() * .7;
+            const g = ufoLatheGeo([[sc * 1.5, 0], [sc * 1.9, .1], [sc * 2.3, .06]], 6, 0, .5 + rnd() * .7);
+            g.translate(0, 0, -sc * 1.9);
+            bits.add(g, x, spH(x, z) + .04, z, (rnd() - .5) * .7, rnd() * 6.3, (rnd() - .5) * .5);
+            if (k % 3 === 0) bits.add(ufoTubeGeo([[-sc, 0, 0], [0, .12, .2], [sc * .8, .05, -.1]], .05, 6), x + .6, spH(x + .6, z) + .08, z + .5, 0, rnd() * 6.3, 0);
+          }
+          rust2.side = 2;
           bits.build(O, rust2);
           for (let k = 0; k < 5; k++) ufoBall(Wk, .055, new wi({ color: [0xffc27a, 0x6ffcff, 0xff5a36][k % 3] }), -.5 + k * .24, 1.42 + (k % 2) * .08, .55);
           ufoSign(O, 'SALVAGE', 3.2, 1.0, '#ffa24d', wx + 7.5, wy + 2.4, wz - 5.5, Math.PI * .7, 'NOT YOURS · PROBABLY');
@@ -23597,6 +23836,19 @@ void main() {
             Dt(SP.ax + 100 + x - r, SP.az - 52 + z - r, SP.ax + 100 + x + r, SP.az - 52 + z + r, SP.py + py, SP.py + py + h);
           });
           ufoAdd(tn, ufoTubeGeo([[-4, 1, 3.2], [-4, 1, 6], [0, 1, 6], [0, 1, 4.6]], .12, 5), sm.dark); ufoAdd(tn, ufoTubeGeo([[3, 1, 2.4], [0, 1, 3], [0, 1, 3.6]], .12, 5), sm.dark);
+          {
+            const rack = (pts, r, mat) => kit(mat, O, ufoTubeGeo(pts, r, 10));
+            const run = [[97, py + 3.4, -50], [95, py + 3.4, -46], [95, py + 3.4, -40], [89.5, py + 3.4, -38.4], [89, py + 2.5, -38.2]];
+            const run2 = [[103, py + 3.8, -51], [108, py + 3.8, -48], [112, py + 3.8, -44], [112, py + 3.15, -43]];
+            rack(run, .17, sm.orange); rack(run.map(p => [p[0] + .55, p[1] - .02, p[2]]), .1, kitM.metal);
+            rack(run2, .2, kitM.metal); rack(run2.map(p => [p[0], p[1] - .5, p[2] + .25]), .09, sm.teal);
+            for (const [x, z, h] of [[95, -46, 3.3], [95, -40, 3.3], [108, -48, 3.7]]) {
+              for (const d of [-.5, .9]) rack([[x + d, py, z], [x + d, py + h, z]], .07, kitM.dark);
+              rack([[x - .6, py + h - .28, z], [x + 1.0, py + h - .28, z]], .06, kitM.dark);
+              kit(kitM.stone, O, ufoRoundGeo(1.9, .12, .5, .04, 2), x + .2, py + .06, z);
+            }
+            for (const [x, y, z] of [[95, 3.4, -43], [108, 3.8, -48]]) { kit(sm.red, O, ufoTubeGeo(ufoCircle(0, 0, 0, .34, 'x', 20), .045, 8, true), x + .3, py + y, z); kit(kitM.dark, O, ufoTubeGeo([[0, 0, 0], [.32, 0, 0]], .05, 8), x, py + y, z); }
+          }
           const gen = new xi(); gen.position.set(112, py, -42); O.add(gen);
           ufoBox(gen, 6, 3, 4, sm.dark, 0, 1.5, 0); ufoBox(gen, 6.2, .2, 4.2, sm.orange, 0, 3.1, 0);
           for (let k = 0; k < 6; k++) ufoBox(gen, .9, .08, .1, sm.cream, -2.2 + k * .88, 2.2, 2.03);
@@ -24551,7 +24803,7 @@ void main() {
           E.uTop.value.setRGB(.19 * k + .008, .13 * k + .012, .36 * k + .035);
           E.uHor.value.setRGB(1.1 * k + .02, .55 * k + .025, .34 * k + .07);
           E.uGnd.value.setRGB(.13 * k + .006, .07 * k + .006, .06 * k + .012);
-          E.uSunDir.value.set(-1, .12, 0).normalize(); E.uSunCol.value.setRGB(1.4 * k * k, .8 * k * k, .4 * k * k);
+          E.uSunDir.value.set(-1, .12, 0).normalize(); E.uSunCol.value.setRGB(.85 * k * k, .5 * k * k, .27 * k * k);
         }
       }
       function ufoToggleLights() {
@@ -24971,7 +25223,7 @@ void main() {
           // Deep-space lighting: one hard white sun and a faint cool fill.
           Qt.color.setRGB(1, .96, .9); Qt.intensity = 2.5;
           Qt.target.position.set(Nn.position.x, Nn.position.y, Nn.position.z);
-          Qt.position.copy(Qt.target.position).addScaledVector(spSun, 60);
+          Qt.position.copy(Qt.target.position).addScaledVector(spKey, 60);
           hhem.color.setRGB(.36, .31, .56); hhem.groundColor.setRGB(.16, .11, .26); hhem.intensity = .72;
           const fadeIn = ufoSmooth(3450, 4250, camY);
           spGroup.userData.earthMat.uniforms.uA.value = fadeIn; spGroup.userData.earthMat.transparent = fadeIn < .99; spGroup.userData.atmoMat.uniforms.uA.value = fadeIn;
@@ -26653,7 +26905,7 @@ void main() {
           gasSign.localToWorld(gasMothPoint).toArray(mothPos, mi * 3);
         } mothGeo.attributes.position.needsUpdate = !0; moths.material.opacity = .55 * Math.max(0, (k - .35) / .65); Nt.userData.neonPools(); updateTumbleweed(i, t); renderInteractionMirror(i); ufoLateAudio(); shadersWarm && renderWithInspection()
       } document.getElementById("app")._game = {
-        ufo, ufoShip, spGroup, SP, ufoLamp, ufoWarp, ufoToggleLights, UFO_DOME, ufoBoard, ufoExit, ufoHome, spBuild, ufoSetSpace, UFO_HOME, ufoGroundAt, ufoInteraction,
+        ufo, ufoShip, spGroup, SP, spSunU, ufoLamp, ufoWarp, ufoToggleLights, UFO_DOME, ufoBoard, ufoExit, ufoHome, spBuild, ufoSetSpace, UFO_HOME, ufoGroundAt, ufoInteraction,
         UFO_WARPS, ufoWarpList, Mc, Dt, spH, get renderInfo() { return mn.info; }, ufoInteraction, ufoDrawChart, ufoToggleChart, ufoChart, spLast, spWalkable, SPP, SPR, SPT, spScopes, spBenches,
         get spPumps() { return spPumps; }, get spBell() { return spBell; }, get spBellRingTimer() { return spBellRingTimer; },
         Nt, Nn, coupe, os, nwRoadZ, nwRoadSlopeZ, nwRoadY, nwSFromX, nwXFromS, carSurfaceAt,
