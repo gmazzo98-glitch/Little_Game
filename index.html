@@ -8778,13 +8778,19 @@ void main() {
               const ang = (s / seg) * Math.PI * 2;
               const phase = (s % 4) / 4;                       // 0 ridge, .5 groove
               const ridge = Math.cos(phase * Math.PI * 2);
-              const r = radii[i] * (1 + depth * ridge);
+              const hgt = path[i][1];
+              const growth = 1 + .055 * Math.sin(hgt * 3.3 + path[0][0] * 9) + .035 * Math.sin(hgt * 8.1 + path[0][2] * 17) + .02 * Math.sin(ang * 3 + hgt * 1.7);
+              const r = radii[i] * growth * (1 + depth * ridge);
               const dir = [side[0] * Math.cos(ang) + up[0] * Math.sin(ang), side[1] * Math.cos(ang) + up[1] * Math.sin(ang), side[2] * Math.cos(ang) + up[2] * Math.sin(ang)];
               const tang = [-side[0] * Math.sin(ang) + up[0] * Math.cos(ang), -side[1] * Math.sin(ang) + up[1] * Math.cos(ang), -side[2] * Math.sin(ang) + up[2] * Math.cos(ang)];
               const tilt = Math.sin(phase * Math.PI * 2) * depth * 3.2;
               const nn = norm([dir[0] + tang[0] * tilt, dir[1] + tang[1] * tilt, dir[2] + tang[2] * tilt]);
               let c = mix3(baseCol, tipCol, 0.5 + 0.5 * ridge);
               if (s % 4 === 0 && i % 2 === 1) c = mix3(c, rgb(0xc9b98f), 0.45);   // spine clusters along each ridge
+              const mottle = Math.sin(ang * 2.3 + hgt * 2.9) * Math.sin(ang * 5.1 - hgt * 6.7 + 1.3);
+              c = shade3(c, 1 + .16 * mottle);
+              if (mottle > .62) c = mix3(c, rgb(0x8a8456), (mottle - .62) * 1.7);       // sun-scald
+              if (Math.sin(ang * 7.7 + hgt * 13.1) * Math.sin(hgt * 5.3 + ang * 1.9) > .9) c = mix3(c, rgb(0x2a2118), .8);  // old scars and nest holes
               const age = Math.max(0, 1 - path[i][1] / 0.9);
               c = mix3(c, rgb(0x5e4a37), age * 0.75);                              // corky old skin at the foot
               B.v([path[i][0] + dir[0] * r, path[i][1] + dir[1] * r, path[i][2] + dir[2] * r], nn, c);
@@ -8793,6 +8799,14 @@ void main() {
           for (let i = 0; i < n - 1; i++) for (let s = 0; s < seg; s++) {
             const a = start + i * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1;
             B.tri(a, b, c); B.tri(b, d, c);
+          }
+          const spine = Vm(Math.round(Math.abs(path[n - 1][0] * 977 + path[n - 1][1] * 131)) + 7);
+          for (let i = 1; i < n; i++) for (let rib = 0; rib < ribs; rib++) for (let k = 0; k < 2; k++) {
+            const u = (k + spine() * .6) / 2, at = start + (i - 1) * (seg + 1) + rib * 4, up2 = at + seg + 1;
+            const p = [0, 1, 2].map(j => B.pos[at * 3 + j] + (B.pos[up2 * 3 + j] - B.pos[at * 3 + j]) * u);
+            const out = [B.nor[at * 3], B.nor[at * 3 + 1], B.nor[at * 3 + 2]];
+            const q = [p[0] + out[0] * .012, p[1] + out[1] * .012, p[2] + out[2] * .012];
+            leaf(B, q, out, .026, .008, mix3(rgb(0x9a9064), rgb(0xd8ca98), spine()), spine);
           }
           // domed crown
           const top = path[n - 1], under = path[n - 2];
@@ -8837,7 +8851,8 @@ void main() {
                 px = out + 0.04 * e; py = at + (out - R * 0.5) * 0.85 + rise * e;
               }
               path.push([cx * px, py, cz * px]);
-              radii.push(ar * (u > 0.88 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((u - 0.88) / 0.15, 2))) : 1));
+              const neck = .72 + .28 * Math.min(1, u / .42);
+              radii.push(ar * neck * (1 + .08 * Math.sin(Math.PI * Math.max(0, u - .4) / .6)) * (u > 0.88 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((u - 0.88) / 0.15, 2))) : 1));
             }
             fluted(B, path, radii, 11, 0.085, dark, light);
           }
@@ -9101,7 +9116,7 @@ void main() {
           });
         }
 
-        layer({ name: 'saguaro', kinds: [[saguaro(0), 1], [saguaro(1), 1.3], [saguaro(2), 1], [saguaro(3), .8]], mat: floraMaterial(460), cell: 26, radius: 460, density: .22, even: false, salt: 100, cap: 90, scale: [.8, 1.15], margin: 1.6, shadow: true, receive: true, step: 40 });
+        layer({ name: 'saguaro', kinds: [[saguaro(0), 1], [saguaro(1), 1.3], [saguaro(2), 1], [saguaro(3), .8]], mat: floraMaterial(460, { two: true }), cell: 26, radius: 460, density: .22, even: false, salt: 100, cap: 90, scale: [.8, 1.15], margin: 1.6, shadow: true, receive: true, step: 40 });
         const creoA = shrub(71, { stems: 11, leaves: 34, h: 1.25, lean: .75, spread: .34, thick: .022, len: .048, wid: .025, dome: 420, bark: 0x4a382a, c0: 0x45542f, c1: 0x737a4a });
         const creoB = shrub(72, { stems: 9, leaves: 30, h: .95, lean: .9, spread: .3, thick: .019, len: .045, wid: .024, dome: 340, bark: 0x4a382a, c0: 0x556040, c1: 0x868456 });
         const sage = shrub(73, { stems: 14, leaves: 30, h: .62, lean: .95, spread: .2, thick: .012, len: .036, wid: .018, dome: 360, bark: 0x6a5a46, c0: 0x707c66, c1: 0xa4a68a });
@@ -9124,7 +9139,7 @@ void main() {
             mesh.name = 'desert-hero';
             Nt.add(mesh);
           };
-          const cactus = floraMaterial(9000), stone = floraMaterial(9000), bush = floraMaterial(9000, { two: true });
+          const cactus = floraMaterial(9000, { two: true }), stone = floraMaterial(9000), bush = floraMaterial(9000, { two: true });
           // floraMaterial fades by instance origin, so these plain meshes are given an identity instance matrix
           for (const m of [cactus, stone, bush]) {
             const hook = m.onBeforeCompile;
@@ -9292,7 +9307,7 @@ void main() {
       const carMaterials = {
         paint: new ji({ color: 0x4a857c, roughness: .34, metalness: .24, emissive: 0x193027, emissiveIntensity: .21 }),
         ivory: new ji({ color: 0xd9c9a8, roughness: .59, emissive: 0x322718, emissiveIntensity: .18 }),
-        chrome: new ji({ color: 0xaab8b2, roughness: .32, metalness: .47 }),
+        chrome: new ji({ color: 0xb6c2c4, roughness: .24, metalness: .62 }),
         rubber: new Lm({ color: 0x242524 }),
         whitewall: new Lm({ color: 0xafa78d }),
         carpet: new Lm({ color: 0x4d332b }),
@@ -9331,33 +9346,78 @@ void main() {
       }
       function carTube(points, radius, sides = 6) { return tubeGeom(points, radius, sides); }
 
-      // Loft the bonnet and boot from broad, gently crowned cross-sections.
-      function deck(z0, z1, y0, y1, width, baseY = .48) {
-        const a = [-width, baseY, z0], b = [width, baseY, z0];
-        const c = [-width, baseY, z1], d = [width, baseY, z1];
-        const e = [-width, y0, z0], f = [width, y0, z0];
-        const g = [-width, y1, z1], h = [width, y1, z1];
-        const m = [0, y0 + .04, z0], n = [0, y1 + .04, z1];
-        return [carQuad(g, n, m, e), carQuad(n, h, f, m), carQuad(c, g, e, a),
-        carQuad(f, h, d, b), carQuad(e, f, b, a), carQuad(d, h, g, c)];
+      // Coachwork is lofted: one side section and one beltline shared by every panel, so the
+      // flank stays continuous across fenders and doors.
+      function carCurve(knots, t) {
+        const n = knots.length;
+        if (t <= knots[0][0]) return knots[0][1];
+        if (t >= knots[n - 1][0]) return knots[n - 1][1];
+        let i = 0; while (t > knots[i + 1][0]) i++;
+        const a = knots[i], b = knots[i + 1], u = (t - a[0]) / (b[0] - a[0]);
+        const slope = k => (knots[Math.min(n - 1, k + 1)][1] - knots[Math.max(0, k - 1)][1]) / (knots[Math.min(n - 1, k + 1)][0] - knots[Math.max(0, k - 1)][0]);
+        const h = b[0] - a[0], u2 = u * u, u3 = u2 * u;
+        return (2 * u3 - 3 * u2 + 1) * a[1] + (u3 - 2 * u2 + u) * h * slope(i) + (-2 * u3 + 3 * u2) * b[1] + (u3 - u2) * h * slope(i + 1);
+      }
+      const bodyHalf = y => carCurve([[.40, .862], [.50, .912], [.66, .936], [.815, .934], [.86, .948], [.93, .926], [1.0, .892], [1.10, .868]], y);
+      const beltline = z => carCurve([[-2.50, .975], [-2.10, .955], [-1.62, .992], [.70, .992], [1.20, .975], [1.75, .925], [2.20, .855], [2.42, .80], [2.52, .735]], z);
+      const sillLine = z => {
+        let y = z > 2.3 ? .44 + (z - 2.3) * .4 : (z < -2.3 ? .44 + (-2.3 - z) * .4 : .44);
+        for (const c of [-1.49, 1.51]) { const d = Math.abs(z - c); if (d < .462) y = Math.max(y, .385 + Math.sqrt(.462 * .462 - d * d)); }
+        return y;
+      };
+      function carGrid(rows, flip = false) {
+        const pos = [], idx = [], w = rows[0].length;
+        for (const row of rows) for (const p of row) pos.push(p[0], p[1], p[2]);
+        for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < w - 1; j++) {
+          const a = i * w + j, b = a + w, c = b + 1, d = a + 1;
+          if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d);
+        }
+        return { pos, nor: new Array(pos.length).fill(0), idx };
+      }
+      // one side panel from z0 to z1; ox is the hinge offset for doors, inset makes the inner liner
+      function flank(side, z0, z1, { ox = 0, oz = 0, inset = 0, liner = false, steps = 40 } = {}) {
+        const rows = [];
+        for (let i = 0; i <= steps; i++) {
+          const z = z0 + (z1 - z0) * i / steps, lo = sillLine(z), hi = beltline(z), row = [];
+          for (let j = 0; j <= 9; j++) { const y = lo + (hi - lo) * j / 9; row.push([side * (bodyHalf(y) - inset) - ox, y, z - oz]); }
+          row.push([side * (bodyHalf(hi) - .045 - inset) - ox, hi + (liner ? .006 : .016), z - oz]);
+          rows.push(row);
+        }
+        return carGrid(rows, (side > 0) !== liner);
       }
       // Front hood on dedicated safety-latch hinge for collision popping and repair
       const hoodHinge = new xi();
       hoodHinge.position.set(0, 1.01, .72);
       coupe.add(hoodHinge);
-      carMesh(hoodHinge, 'paint', deck(0, 1.75, 0, -.20, .91, -.53), true);
+      {
+        const rows = [];
+        for (let i = 0; i <= 28; i++) {
+          const z = .72 + 1.76 * i / 28, hi = beltline(z), half = bodyHalf(hi) - .04, row = [];
+          for (let j = 0; j <= 20; j++) {
+            const u = j / 10 - 1, ridge = .016 * Math.exp(-u * u / .012);
+            row.push([u * half, hi + .016 + .052 * (1 - u * u) + ridge - 1.01, z - .72]);
+          }
+          rows.push(row);
+        }
+        carMesh(hoodHinge, 'paint', [carGrid(rows)], true);
+        carMesh(hoodHinge, 'chrome', [{ ...tubeGeom([[0, .996 + .076 - 1.01, 1.2], [0, .925 + .086 - 1.01, 1.03], [0, .815 + .086 - 1.01, 1.66]], .009, 6), matrix: matIdentity() }]);
+      }
 
+      carMesh(coupe, 'paint', [boxPart(0, .48, -.18, 1.72, .18, 1.9),
+      ...[-1, 1].flatMap(side => [flank(side, .68, 2.49, { steps: 56 }), flank(side, -2.47, -1.045, { steps: 48 })])], true);
+      carMesh(coupe, 'carpet', [-1, 1].flatMap(side => [flank(side, .68, 2.49, { inset: .02, liner: true, steps: 56 }), flank(side, -2.47, -1.045, { inset: .02, liner: true, steps: 48 })]));
+      // nose and tail close the shell; the engine bay is dark under the bonnet
       carMesh(coupe, 'paint', [
-        ...[-1, 1].map(side => boxPart(side * .87, .73, -1.33, .10, .49, .60)),
-        boxPart(0, .48, -.18, 1.75, .20, 1.9)], true);
+        carGrid([[.47, .60, .70, .785].map(y => [-bodyHalf(y) + .004, y, 2.468]), [.47, .60, .70, .785].map(y => [0, y + (y > .75 ? .03 : 0), 2.475]), [.47, .60, .70, .785].map(y => [bodyHalf(y) - .004, y, 2.468])]),
+        ...[-1, 1].map(side => carGrid([[.48, .66, .82, .975].map(y => [side * .715, y, -2.45]), [.48, .66, .82, .975].map(y => [side * bodyHalf(y), y, -2.465])], side > 0))
+      ], true);
+      carMesh(coupe, 'black', [boxPart(0, .60, 1.55, 1.30, .10, 1.65)]);
       // Fixed quarter panels and sill surround a separate, shallow luggage well.
       for (const side of [-1, 1]) {
         const outside = .91 * side, inside = .72 * side;
         const panel = (...corners) => carQuad(...(side < 0 ? corners.reverse() : corners));
         carMesh(coupe, 'paint', [
-          panel([outside, .48, -2.43], [outside, .81, -2.43], [outside, .98, -1.61], [outside, .48, -1.61]),
-          panel([outside, .81, -2.43], [inside, .825, -2.43], [inside, .995, -1.61], [outside, .98, -1.61]),
-          boxPart(side * .82, .65, -2.415, .19, .32, .05)
+          carGrid([-1.61, -1.9, -2.2, -2.47].map(z => [[side * .715, beltline(z) + .012, z], [side * .80, beltline(z) + .032, z], [side * (bodyHalf(beltline(z)) - .04), beltline(z) + .016, z]]), side > 0)
         ], true);
       }
       carMesh(coupe, 'paint', [boxPart(0, .625, -2.414, 1.44, .27, .047)]);
@@ -9381,8 +9441,12 @@ void main() {
       trunkLid.position.set(0, .995, -1.616);
       coupe.add(trunkLid);
       carMesh(trunkLid, 'paint', [
-        carQuad([-.714, 0, 0], [0, .025, 0], [0, -.144, -.825], [-.714, -.17, -.825]),
-        carQuad([0, .025, 0], [.714, 0, 0], [.714, -.17, -.825], [0, -.144, -.825]),
+        carGrid(Array.from({ length: 9 }, (_, i) => {
+          const t = i / 8, z = -.838 * t, y = -.035 * t + .012;
+          return Array.from({ length: 13 }, (_, j) => { const u = j / 6 - 1; return [u * .716, y + .042 * (1 - u * u), z]; });
+        }), true),
+        // the lid's rear lip turns down to meet the tail panel
+        carGrid([0, 1].map(k => Array.from({ length: 13 }, (_, j) => { const u = j / 6 - 1; return [u * .716, k ? -.235 : -.023 + .042 * (1 - u * u), -.838 - k * .006]; })), true),
         boxPart(0, -.181, -.807, 1.43, .055, .044)
       ], true);
       carMesh(trunkLid, 'carpet', [
@@ -9581,7 +9645,8 @@ void main() {
           const face = sign * .117;
           carMesh(wheel, 'whitewall', [round([[.228, face], [.278, face], [.278, face + sign * .005], [.228, face + sign * .005]])]);
           carMesh(wheel, 'chrome', [round([[0, face + sign * .058], [.045, face + sign * .055], [.07, face + sign * .036], [.13, face + sign * .030], [.17, face + sign * .012], [.19, face + sign * .026], [.215, face + sign * .016], [.225, face], [0, face]])]);
-          carMesh(wheel, 'black', [round([[.132, face + sign * .031], [.150, face + sign * .030], [.150, face + sign * .033], [.132, face + sign * .034]])]);
+          carMesh(wheel, 'black', [...Array.from({ length: 24 }, (_, k) => { const a = k * Math.PI / 12; return { ...carTube([[face + sign * .026, Math.cos(a) * .120, Math.sin(a) * .120], [face + sign * .022, Math.cos(a) * .164, Math.sin(a) * .164]], .0045, 4), matrix: matIdentity() }; }),
+          round([[0, face + sign * .060], [.020, face + sign * .060], [.020, face + sign * .063], [0, face + sign * .063]])]);
         }
       }
 
@@ -9593,25 +9658,18 @@ void main() {
         const paint = [], chrome = [], black = [];
         for (const side of [-1, 1]) {
           for (const z of [-1.49, 1.51]) {
-            // dark wheel well, then a raised arch lip over it
             const arc = [];
-            for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI; arc.push([side * .916, .40 + Math.sin(a) * .455, z + Math.cos(a) * .455]); }
-            for (let i = 0; i < 16; i++) black.push(...both([side * .916, .40, z], arc[i], arc[i + 1], arc[i + 1]));
-            paint.push(bar([[side * .93, .34, z + .47], ...arc.map(p => [side * .945, p[1] + .008, p[2]]), [side * .93, .34, z - .47]], .042, 8));
-            chrome.push(bar(arc.map(p => [side * .975, p[1] + .03, p[2]]), .010, 5));
+            for (let i = 0; i <= 22; i++) { const a = .09 + i / 22 * (Math.PI - .18); const y = .385 + Math.sin(a) * .462; arc.push([side * (bodyHalf(y) + .004), y, z + Math.cos(a) * .462]); }
+            for (let i = 0; i < 22; i++) black.push(...both([side * .73, .40, z], [side * .73, arc[i][1], arc[i][2]], [side * .73, arc[i + 1][1], arc[i + 1][2]], [side * .73, arc[i + 1][1], arc[i + 1][2]]));
+            paint.push(bar(arc, .024, 8));
+            chrome.push(bar(arc.map(p => [p[0] + side * .024, p[1] + .012, p[2]]), .008, 5));
           }
-          // rounded fender shoulders along bonnet and boot, ending in a modest fin
-          paint.push(bar([[side * .885, .985, .72], [side * .895, .945, 1.45], [side * .895, .855, 2.10], [side * .885, .785, 2.42], [side * .87, .70, 2.50]], .062));
-          paint.push(bar([[side * .875, .975, -1.60], [side * .89, .94, -2.05], [side * .89, .90, -2.47]], .055));
-          paint.push(...both([side * .915, .975, -1.72], [side * .915, 1.085, -2.50], [side * .915, .86, -2.47], [side * .915, .86, -2.00]));
-          chrome.push(bar([[side * .915, .985, -1.72], [side * .915, 1.092, -2.51]], .012, 6));
-          // body sides ahead of and behind the doors, so the flank is one continuous skin
-          paint.push(...both([side * .905, .48, .68], [side * .905, 1.0, .68], [side * .905, .92, 1.05], [side * .905, .48, 1.05]));
-          paint.push(...both([side * .905, .48, -1.05], [side * .905, .98, -1.05], [side * .905, .98, -1.62], [side * .905, .48, -1.62]));
-          chrome.push(bar([[side * .93, .44, -1.02], [side * .93, .44, 1.04]], .026, 8));
-          // beltline spear on the fixed panels
-          chrome.push(bar([[side * .93, .775, 1.02], [side * .935, .745, 2.44]], .013, 6));
-          chrome.push(bar([[side * .93, .775, -1.04], [side * .93, .775, -2.44]], .013, 6));
+          // small fin over the rear fender
+          paint.push(...both([side * .875, .985, -1.72], [side * .885, 1.085, -2.50], [side * .90, .955, -2.47], [side * .90, .97, -2.00]));
+          chrome.push(bar([[side * .875, .99, -1.72], [side * .885, 1.092, -2.51]], .011, 6));
+          chrome.push(bar([[side * .93, .455, -1.02], [side * .93, .455, 1.04]], .024, 8));
+          chrome.push(bar([1.02, 1.5, 2.0, 2.44].map((z, i) => [side * (bodyHalf(.775 - i * .012) + .006), .775 - i * .012, z]), .012, 6));
+          chrome.push(bar([-1.04, -1.7, -2.44].map(z => [side * (bodyHalf(.775) + .006), .775, z]), .012, 6));
           // broad sail pillar, the period signature
           paint.push(...both([side * .888, .99, -1.62], [side * .882, .99, -1.27], [side * .732, 1.555, -.98], [side * .732, 1.555, -1.22]));
           // headlamp bezels and bumper guards
@@ -9726,9 +9784,14 @@ void main() {
       carMesh(coupe, 'leather', cushions);
       carMesh(coupe, 'piping', seams);
       carMesh(coupe, 'ivory', [
-        ...cushion(0, 1.592, -.49, 1.55, .096, 1.52),
-        ...cushion(0, 1.652, -.49, 1.34, .05, 1.30),
-        ...cushion(0, 1.684, -.49, .98, .026, .94),
+        carGrid(Array.from({ length: 21 }, (_, i) => {
+          const w = i / 10 - 1, z = -.49 + .765 * w;
+          return Array.from({ length: 21 }, (_, j) => {
+            const u = j / 10 - 1, rim = Math.max(Math.abs(u), Math.abs(w)) > .999;
+            const y = rim ? 1.548 : 1.578 + .095 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6))) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(w), 3.2)));
+            return [u * .775 * (1 - .06 * w * w), y, z];
+          });
+        })),
         carQuad([-.74, 1.545, -1.21], [.74, 1.545, -1.21], [.74, 1.545, .23], [-.74, 1.545, .23]),
         boxPart(0, 1.53, -.37, 1.43, .025, .07)
       ], true);
@@ -10260,9 +10323,10 @@ void main() {
         const hinge = new xi();
         hinge.position.set(side * .875, 0, .68);
         coupe.add(hinge);
-        carMesh(hinge, 'paint', [boxPart(0, .761, -.865, .098, .465, 1.72)], true);
+        carMesh(hinge, 'paint', [flank(side, -1.045, .68, { ox: side * .875, oz: .68 })], true);
+        carMesh(hinge, 'carpet', [flank(side, -1.045, .68, { ox: side * .875, oz: .68, inset: .02, liner: true })]);
         carMesh(hinge, 'leather', [boxPart(-side * .064, .78, -.85, .048, .35, 1.58)]);
-        carMesh(hinge, 'chrome', [{ ...carTube([[side * .056, .775, .0], [side * .056, .775, -1.72]], .013, 6), matrix: matIdentity() }]);
+        carMesh(hinge, 'chrome', [{ ...carTube([[side * .066, .775, .0], [side * .066, .775, -1.72]], .013, 6), matrix: matIdentity() }]);
         carMesh(hinge, 'ivory', [boxPart(-side * .075, .93, -.85, .05, .075, 1.60)]);
         const doorChrome = [boxPart(side * .060, .906, -1.26, .031, .035, .21),
         boxPart(-side * .111, .89, -.79, .038, .040, .18),
