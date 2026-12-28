@@ -215,12 +215,16 @@ For each `index.html` change:
 
 ## Validation and decision record
 
-### 2026-12-28 — Pacific Northwest and Great Plains rebuild (in progress, session branch `claude/gifted-mendel-jn5wd1`)
+### 2026-12-28 — Pacific Northwest and Great Plains rebuild (session branch `claude/gifted-mendel-jn5wd1`, not on the playable branch)
 
-- Owner asked for both biomes at professional quality. Checkpoint, not accepted.
-- Northwest: painted leaf and needle textures, rebuilt conifers and alders with distant impostors, ferns and shrubs, mossy floor, visible river with boulders, concrete bridge, valley mist, overcast sky with forested ridges.
-- Plains: textured grass clumps, cottonwoods and junipers, weathered fences with sagging wire, wound round bales, layered cumulus, rebuilt storm cloud, softer crop rows.
-- Checks so far: inline script `node --check` passes; renders in headless Chromium with SwiftShader at 960x540, pixel ratio 1, with no page errors. No GPU frame times measured. Playable branch commits through `4ad9686` are included.
+- Owner asked for both biomes at professional quality. Implemented; owner acceptance and GPU frame times are still open.
+- Northwest: painted leaf, needle, floor and stone textures; rebuilt conifers, alders and distant impostors; ferns and shrubs; a visible river with reflections and boulders (the ribbon had been wound face down and never drew); concrete bridge; valley mist; overcast sky with forested ridges; muted grey blue dusk; streaked wet asphalt.
+- Plains: textured grass clumps, cottonwoods, junipers, clumped shelterbelts, weathered posts with wire that follows the ground, wound round bales, layered cumulus, a rebuilt thunderhead, softer crop rows, gravel drive-in lot.
+- Fixes to older faults found on the way: daytime sky fill was the dusk violet (shaded walls went black); rain drew as solid white segments.
+- Reviewed by a separate agent from 44 frames, followed by a second pass.
+- Checks: inline script `node --check` passes; headless Chromium with SwiftShader at 960x540 and 1600x900, pixel ratio 1, no page errors; consecutive frames differ only where wind moves near grass and water moves; keyboard walking tested in both biomes.
+- Cost, measured in SwiftShader only (not a GPU): triangle counts are at or below the previous build; frame time in dense forest is roughly 1.5 times the previous build because of leaf card overdraw. Not measured on the owner's Iris Xe.
+- Known weak spots: river banks meet water on a straight edge; large boulders and fallen logs still read as simple shapes; drive-in buildings and grain elevator are basic; night in the forest is very dark.
 
 ### 2026-12-28 — Touch controls for tablets
 

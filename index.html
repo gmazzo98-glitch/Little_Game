@@ -17323,7 +17323,7 @@ void main() {
           vec3 vdG = vWorldP - cameraPosition;
           float towardG = pow(max(dot(normalize(vdG.xz + 1e-5), normalize(sunDir.xz + 1e-5)), 0.0), 2.5);
           float lowSunG = (1.0 - uNight) * (1.0 - uDay);
-          totalEmissiveRadiance += diffuseColor.rgb * (lowSunG * towardG * 0.50 * vTip + 0.10 * (1.0 - uNight * 0.8));
+          totalEmissiveRadiance += diffuseColor.rgb * (lowSunG * towardG * 0.30 * vTip + (0.025 + 0.075 * uDay) * (1.0 - uNight));
         }`);
         };
         return mat;
@@ -17594,7 +17594,7 @@ void main() {
         {
           vec3 vdG = vWorldP - cameraPosition;
           float towardG = pow(max(dot(normalize(vdG.xz + 1e-5), normalize(sunDir.xz + 1e-5)), 0.0), 2.0);
-          totalEmissiveRadiance += diffuseColor.rgb * (vTip * (1.0 - uNight) * (1.0 - uDay) * towardG * 0.55 + (0.20 + 0.16 * vTip) * (1.0 - uNight * 0.85));
+          totalEmissiveRadiance += diffuseColor.rgb * (vTip * (1.0 - uNight) * (1.0 - uDay) * towardG * 0.35 + (0.03 + (0.17 + 0.16 * vTip) * uDay) * (1.0 - uNight));
         }`);
         };
         return mat;
