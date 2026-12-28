@@ -5276,6 +5276,7 @@ void main() {
     float gate = 1.0 - smoothstep(-20000.0, -13500.0, vFogWorld.x);
     if (gate <= 0.0 || vFogWorld.z > 3000.0 || cameraPosition.y > 120.0) return col;
     float d = length(vFogWorld - cameraPosition);
+    if (d < 30.0) return col;
     float low = exp(-max(vFogWorld.y - cameraPosition.y - 1.0, 0.0) / 13.0);
     float patch_ = mistNoise(vFogWorld.xz * 0.014) * 0.65 + mistNoise(vFogWorld.xz * 0.047 + vec2(3.0, vFogWorld.y * 0.09)) * 0.35;
     float bank = smoothstep(0.40, 0.74, patch_) * low * (1.0 - exp(-max(d - 32.0, 0.0) * 0.009));
@@ -5772,6 +5773,11 @@ void main() {
           float deck = smoothstep(0.34, 0.72, cn * 0.62 + cm * 0.38);
           col *= mix(1.0, 0.76 + 0.52 * deck, uOvercast * smoothstep(0.015, 0.16, direction.y));
         }
+        {
+          float k = 0.80 * uOvercast * (1.0 - uDay) * (1.0 - 0.6 * uNight);
+          float l = dot(col, vec3(0.30, 0.55, 0.15));
+          col = mix(col, l * vec3(0.84, 0.98, 1.22), k);
+        }
         float s = max(dot(direction, sunDir), 0.0);
         float sunDisc = smoothstep(.99920, .99962, s);
         float sunVis = (1.0 - uNight) * (1.0 - 0.82 * uOvercast) * (1.0 - 0.96 * uRain);
@@ -5846,7 +5852,7 @@ void main() {
             float t2 = (0.35 + 0.8 * sh21(vec2(floor(c2), fi + 9.0))) * max(0.0, 1.0 - abs(fract(c2) - 0.5) * 2.1);
             float tooth = max(t1, t2) * (0.0042 + 0.0030 * fi);
             float hL = 0.004 + (0.090 - 0.030 * fi) * hill * hill + tooth - 0.006 * fi;
-            vec3 lc = mix(fir, haze, 0.74 - 0.24 * fi);
+            vec3 lc = mix(fir, haze, 0.90 - 0.19 * fi);
             lc = mix(lc, haze * 1.06, (1.0 - smoothstep(hL * 0.12, hL * 0.85, direction.y)) * (0.85 - 0.12 * fi));
             float m = (1.0 - smoothstep(hL - aaw, hL + aaw, direction.y)) * smoothstep(-0.02, -0.004, direction.y);
             col = mix(col, lc, m * uForestSkyline);
@@ -5862,60 +5868,58 @@ void main() {
           float sc = 1.3 + 0.75 * P;
           float dAz = abs(sA) / sc;
           float vv = direction.y / sc;
-          float baseH = 0.004, topH = 0.165;
-          // Billow noise: soft lobes with real cauliflower breakup, not stripes.
-          vec2 cp = vec2(sA * 17.0, vv * 34.0);
+          float baseH = 0.016, topH = 0.165;
+          // Built as a heap of rounded towers under a spreading anvil, shaded as solids so it has a lit side and a shadow side.
+          vec2 cp = vec2(sA * 30.0, vv * 52.0);
           float big = fbmL(cp + vec2(uTime * 0.004, 0.0), 0.0) - 0.5;
-          float fine = fbmL(cp * 3.1 + 11.0, 0.0) - 0.5;
-          float en = clamp(big * 3.2 + fine * 1.6, -1.0, 1.0);
-          float dW = dAz + big * 0.052 + fine * 0.026;
-          float vW = vv + big * 0.026 + fine * 0.012;
-          float tower = mix(0.150, 0.098, smoothstep(0.018, 0.075, vW)) + 0.024 * sin(vW * 95.0) * smoothstep(0.02, 0.05, vW);
-          float anvilW = 0.215 * smoothstep(0.085, 0.140, vW);
-          float colWidth = max(tower, anvilW);
-          float cloudEdge = 1.0 - smoothstep(colWidth - 0.022, colWidth + 0.018, dW);
-          float cloudTop = 1.0 - smoothstep(topH - 0.020, topH + 0.004, vW);
-          float cloudBase = smoothstep(baseH + 0.010, baseH + 0.022, vv + fine * 0.010);
-          dAz = dW;
-          float density = cloudEdge * cloudTop * cloudBase;
-          float cloudMask = density * uPlains * (1.0 - 0.75 * uOvercast) * (0.78 + 0.16 * P);
-          // Rain curtain: slanted grey streaks hanging from the cloud base to the ground, strongest under a mature storm.
-          float shaftW = (tower - 0.01) * (0.55 + 0.35 * P);
-          float shaft = (1.0 - smoothstep(shaftW - 0.03, shaftW + 0.02, dAz)) * (1.0 - smoothstep(0.0, 0.034, vv)) * smoothstep(-0.004, 0.006, vv);
-          float streak = 0.55 + 0.45 * sin(sA * 260.0 + vv * 90.0 + 2.0 * en);
-          float shaftMask = shaft * streak * P * uPlains * (1.0 - 0.6 * uOvercast) * 0.55;
-          vec3 rainCol = mix(vec3(.17, .14, .19), vec3(.012, .014, .022), uNight);
-          col = mix(col, rainCol, shaftMask);
+          float fine = fbmL(cp * 3.7 + 11.0, 0.0) - 0.5;
+          vec2 q = vec2(sA / sc, vv) + vec2(big * 0.030 + fine * 0.012, fine * 0.014 + big * 0.012);
+          vec3 nrm = vec3(0.0); float wsum = 0.0, body = 0.0;
+          for (int i = 0; i < 11; i++) {
+            vec3 L3 = i == 0 ? vec3(0.000, 0.038, 0.050) : i == 1 ? vec3(-0.062, 0.030, 0.036) : i == 2 ? vec3(0.066, 0.028, 0.033)
+              : i == 3 ? vec3(-0.018, 0.074, 0.046) : i == 4 ? vec3(0.030, 0.092, 0.040) : i == 5 ? vec3(-0.040, 0.106, 0.032)
+              : i == 6 ? vec3(0.002, 0.126, 0.042) : i == 7 ? vec3(-0.108, 0.022, 0.024) : i == 8 ? vec3(0.112, 0.024, 0.027)
+              : i == 9 ? vec3(0.052, 0.128, 0.032) : vec3(0.036, 0.052, 0.040);
+            vec2 d = (q - L3.xy) / L3.z;
+            float r2 = dot(d, d);
+            float inside = 1.0 - smoothstep(0.80, 1.06, r2);
+            if (inside <= 0.0) continue;
+            float z = sqrt(max(1.0 - r2, 0.04));
+            float w = inside * exp((z * L3.z) * 190.0);
+            nrm += vec3(d, z) * w; wsum += w;
+            body = max(body, inside);
+          }
+          nrm = normalize(nrm + vec3(0.0, 0.0, 1e-4));
+          body *= smoothstep(baseH - 0.002, baseH + 0.004, vv + fine * 0.004);   // flat base
+          // the anvil: a thin fibrous sheet blown downwind
+          vec2 av = vec2((sA / sc - 0.040 + big * 0.02) / 0.200, (vv - 0.150 + fine * 0.010 - 0.010 * sin((sA / sc) * 14.0)) / 0.024);
+          float fib = fbmL(vec2(sA * 26.0, vv * 260.0) + 5.0, 0.0);
+          float anvil = (1.0 - smoothstep(0.35, 1.25, dot(av, av) + (fib - 0.5) * 1.3)) * 0.92;
+          float cover2 = uPlains * (1.0 - 0.75 * uOvercast) * (0.86 + 0.14 * P);
+          float dAzS = abs(sA / sc);
+          // rain falling from the base, in soft slanted veils
+          float shaft = (1.0 - smoothstep(0.045, 0.095, abs(sA / sc + 0.010 + (baseH - vv) * 0.9))) * (1.0 - smoothstep(baseH - 0.004, baseH + 0.004, vv)) * smoothstep(-0.006, 0.001, vv);
+          float veil = 0.45 + 0.55 * vn(vec2((sA / sc + vv * 0.9) * 95.0, 3.0));
+          float nightK = clamp(uNight * 1.25, 0.0, 1.0);
+          vec3 shadeC = mix(mix(vec3(0.20, 0.14, 0.24), vec3(0.34, 0.40, 0.52), uDay), vec3(0.012, 0.016, 0.028), nightK);
+          vec3 litC = mix(mix(vec3(0.92, 0.50, 0.34), vec3(0.93, 0.92, 0.89), uDay), vec3(0.045, 0.055, 0.085), nightK);
+          col = mix(col, shadeC * 0.95, shaft * veil * cover2 * (0.35 + 0.35 * P));
           float F = uBoltFlash;
-          if (cloudMask > 0.003) {
-            float billow = 0.5 + 0.5 * clamp(en, -1.0, 1.0);
-            vec3 stormBaseCol = mix(mix(vec3(.12, .08, .14), vec3(.20, .24, .33), uDay), vec3(.012, .014, .022), uNight) * (0.70 + 0.6 * billow) * (1.0 - 0.35 * P);
-            vec3 anvilGlow = mix(mix(vec3(1.0, .68, .35), vec3(.93, .93, .94), uDay), vec3(.75, .32, .55), clamp(uNight * 1.8, 0.0, 1.0));
-            anvilGlow = mix(anvilGlow, vec3(.35, .20, .45), clamp((uNight - 0.5) * 2.0, 0.0, 1.0));
-            float topCatch = smoothstep(0.055, 0.150, vv + 0.036 * en) * (1.0 - smoothstep(0.7, 0.95, uNight));
-            vec3 stormCol = mix(stormBaseCol, anvilGlow * (0.8 + 0.3 * billow), topCatch * 0.85);
-            // cauliflower relief: each lobe catches light from above on the sunward side
-            vec2 lp = vec2(sA * 17.0, vv * 34.0) * 1.9;
-            float relief = fbmL(lp + vec2(0.0, 0.20), 0.0) - fbmL(lp - vec2(0.0, 0.20), 0.0);
-            stormCol *= clamp(1.0 - relief * 1.9, 0.66, 1.35);
-            // lit edge on the flank that faces the setting sun, and rose mammatus under the anvil
-            float flank = smoothstep(-0.02, 0.05, (colWidth - dAz) - 0.02) * (1.0 - smoothstep(0.05, 0.10, colWidth - dAz));
-            stormCol += anvilGlow * flank * (0.20 + 0.50 * billow) * (1.0 - uNight) * smoothstep(0.02, 0.12, vv);
-            float mam = smoothstep(0.52, 0.80, vn(vec2(sA * 95.0, vv * 70.0))) * smoothstep(0.075, 0.095, vv) * (1.0 - smoothstep(0.100, 0.125, vv));
-            stormCol = mix(stormCol, anvilGlow * 0.75, mam * 0.45 * (1.0 - uNight * 0.6));
-            if (uHeatLightning > 0.001) {
-              float interior = smoothstep(colWidth - 0.02, 0.0, dAz) * smoothstep(baseH, baseH + 0.04, vv) * smoothstep(topH, topH - 0.04, vv);
-              stormCol += vec3(0.9, 0.92, 1.0) * uHeatLightning * interior * 1.8;
-            }
-            if (F > 0.002) {
-              // The flash lights the cloud from inside, in lobes that follow the billows.
-              float lobeW = mix(0.05, 0.14, 1.0 - uBoltKind) * sc;
-              float lq1 = (sA - uBoltOff) / lobeW, lq2 = (direction.y - 0.07 * sc) / (0.05 * sc);
-              float lobe = exp(-lq1 * lq1) * exp(-lq2 * lq2);
-              stormCol += vec3(.55, .64, 1.0) * F * (0.18 + 0.82 * lobe) * (0.5 + 0.9 * billow) * 0.95;
-            }
-            stormCol = mix(stormCol, haze, 0.55 * (1.0 - smoothstep(0.0, 0.05, vv)));   // the base dissolves into distance haze
-            col = mix(col, stormCol, cloudMask);
+          if (anvil > 0.003) {
+            vec3 anv = mix(shadeC, litC, clamp(0.45 + 0.8 * av.y + 0.5 * (fib - 0.5), 0.0, 1.0));
+            anv += vec3(.55, .64, 1.0) * F * 0.25;
+            col = mix(col, mix(anv, haze, 0.18), anvil * cover2 * (1.0 - body));
+          }
+          if (body > 0.003) {
+            float sunSide = sin(atan(sunDir.z, sunDir.x) - stormAz) >= 0.0 ? 1.0 : -1.0;
+            float lam = clamp(dot(nrm, normalize(vec3(0.62 * sunSide, 0.62, 0.42))) * 0.80 + 0.24 + fine * 0.75 + big * 0.25, 0.0, 1.0);
+            vec3 stormCol = mix(shadeC, litC, smoothstep(0.12, 0.92, lam));
+            stormCol = mix(shadeC * 0.66, stormCol, smoothstep(baseH, baseH + 0.050, vv + big * 0.02));   // heavy dark underside
+            float flash = F * (0.25 + 0.75 * exp(-pow((sA - uBoltOff) / (0.09 * sc), 2.0)));
+            stormCol += vec3(.55, .64, 1.0) * flash * (0.35 + 0.8 * lam) * 0.9;
+            stormCol += vec3(0.9, 0.92, 1.0) * uHeatLightning * smoothstep(0.09, 0.0, dAzS) * smoothstep(baseH, baseH + 0.05, vv) * 1.4;
+            stormCol = mix(stormCol, haze, 0.16 + 0.34 * (1.0 - smoothstep(0.0, 0.07, vv)));
+            col = mix(col, stormCol, body * cover2);
           }
           if (F > 0.002) {
             // Pale lift across the whole rim, strongest near the storm.
@@ -6300,7 +6304,7 @@ void main() {
         vec3 base = wild;
         float grass = 1.0;
         // the farm mosaic on a quarter-mile survey grid, Plains proper only; the highway corridor stays wild
-        vec2 cellF = p / ${PLAINS_PARCEL}.0;
+        vec2 cellF = (p + (vec2(gn(p * 0.06), gn(p * 0.06 + 19.0)) - 0.5) * 7.0) / ${PLAINS_PARCEL}.0;
         ivec2 cid = ivec2(floor(cellF));
         vec2 cuv = fract(cellF);
         vec2 eDv = min(cuv, 1.0 - cuv) * ${PLAINS_PARCEL}.0;
@@ -6324,11 +6328,14 @@ void main() {
         crop *= 0.86 + 0.28 * gn(p * 0.02 + r2 * 40.0);
         float hedge = (1.0 - smoothstep(0.0, 6.0, eD)) * field;
         crop = mix(crop, vec3(0.13, 0.16, 0.075) * (0.8 + 0.4 * hiN), hedge * 0.6);
+        float lotG = (1.0 - smoothstep(92.0, 122.0, abs(p.x - 64600.0) + 9.0 * (gn(p * 0.07) - 0.5))) * step(p.y, -9.0) * (1.0 - smoothstep(158.0, 185.0, -p.y));
+        field *= 1.0 - lotG;
         base = mix(base, crop, field);
+        base = mix(base, vec3(0.40, 0.34, 0.25) * (0.82 + 0.34 * gn(p * 0.3)), lotG * 0.85);
         {
           float straw = dot(texture2D(uForestGround, p * 0.19).rgb, vec3(0.3, 0.55, 0.15));
           float clod = dot(texture2D(uForestGround, vec2(p.y, -p.x) * 0.047 + 0.31).rgb, vec3(0.3, 0.55, 0.15));
-          base *= 1.0 - 0.34 * (1.0 - smoothstep(48.0, 90.0, abs(p.y))) * smoothstep(5.5, 10.0, abs(p.y)) * nwH(p.x, 4600.0, 30000.0) * (1.0 - 0.6 * field);
+          base *= 1.0 - (vec3(0.42, 0.40, 0.56)) * (1.0 - smoothstep(48.0, 90.0, abs(p.y))) * smoothstep(5.5, 10.0, abs(p.y)) * nwH(p.x, 4600.0, 30000.0) * (1.0 - 0.6 * field);
           base *= mix(1.0, clamp(0.45 + straw * 5.0, 0.70, 1.25) * clamp(0.65 + clod * 3.5, 0.82, 1.15), 0.75);
         }
         grass = mix(1.0, cropGrass, field);
@@ -6371,7 +6378,7 @@ void main() {
         float clump = gn(p * 1.35) * 0.6 + gn(p * 0.5 + 9.0) * 0.4;
         float tex = mix(0.5, fibre, nearF);
         base *= (0.58 + 0.84 * tex) * mix(1.0, 0.66 + 0.68 * clump, nearF);
-        float bald = smoothstep(0.80, 0.92, gn(p * 0.9 + 4.0)) * nearF;
+        float bald = smoothstep(0.74, 0.96, gn(p * 0.9 + 4.0 + 1.6 * vec2(gn(p * 3.1), gn(p * 3.1 + 7.0)))) * nearF * 0.55;
         base = mix(base, vec3(0.50, 0.42, 0.29), bald * 0.5 * grass);
         // wildflowers in drifts
         if (nearF > 0.02) {
@@ -6843,9 +6850,12 @@ void main() {
           float pud = smoothstep(0.35, 0.8, sandNoise(p * 0.11 + 3.7));
           float gloss = asphaltMask * (0.30 + 0.70 * max(wetFactor, nwDamp * 0.6)) * (0.72 + 0.28 * pud)
                       + (1.0 - asphaltMask) * nwDamp * 0.20 * pud;
-          nwSheen = fogColor * fres * gloss * 0.62;
+          // broken mirror: long streaks along the lanes where water stands in the wheel ruts
+          float streak = 0.35 + 1.1 * smoothstep(0.30, 0.80, sandNoise(vec2(p.x * 0.035, p.y * 1.3) + 7.0));
+          nwSheen = fogColor * fres * fres * gloss * 0.55 * streak;
         }
       }
+      nwSheen += fogColor * asphaltMask * step(p.x, -9600.0) * 0.022;
       diffuseColor.rgb *= ground;
       // The grass carries a small self-lit floor at dusk; the gravel lots need the same, in their own colour, or they read as black holes.
       pGlowCol = mix(pGlowCol, ground * 0.85, plainsGravel);
@@ -6862,7 +6872,7 @@ void main() {
         vec3 grad = sign(det) * (dFdx(H) * r1 + dFdy(H) * r2);
         normal = normalize(abs(det) * normal - grad);
       }`)
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n      totalEmissiveRadiance += pGlowCol + nwSheen + playaMirage;\n      #ifdef USE_FOG\n      totalEmissiveRadiance += fogColor * asphaltMask * step(12000.0, abs(vDesertWorld.x)) * (0.010 + 0.19 * pow(1.0 - clamp(normalize(cameraPosition - vDesertWorld).y, 0.0, 1.0), 6.0));\n      #endif')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n      totalEmissiveRadiance += pGlowCol + nwSheen + playaMirage;\n      #ifdef USE_FOG\n      totalEmissiveRadiance += fogColor * asphaltMask * step(12000.0, vDesertWorld.x) * (0.010 + 0.19 * pow(1.0 - clamp(normalize(cameraPosition - vDesertWorld).y, 0.0, 1.0), 6.0));\n      #endif')
           .replace('#include <fog_fragment>', `
       #ifdef USE_FOG
         float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
@@ -13609,24 +13619,30 @@ void main() {
           uniform float uTime, uNight, uDay, uOvercast, uRain;
           varying vec2 vFlow;
           varying vec3 vWater;
-          float wHash(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.5); return fract(p.x * p.y); }
+          // the lattice is wrapped before hashing: the river runs tens of kilometres from the origin
+          float wHash(vec2 p) {
+            p = mod(p, 289.0);
+            vec3 h = fract(vec3(p.xyx) * 0.1031); h += dot(h, h.yzx + 33.33);
+            return fract((h.x + h.y) * h.z);
+          }
           float wNoise(vec2 p) {
             vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
             return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y);
           }
           float wHeight(vec2 p) {
-            return wNoise(p * vec2(0.9, 1.0) - vec2(uTime * 1.1, 0.0)) + 0.5 * wNoise(p * vec2(2.3, 2.1) - vec2(uTime * 2.6, uTime * 0.3))
+            return wNoise(p * vec2(0.55, 0.9) - vec2(uTime * 0.7, 0.0)) + 0.5 * wNoise(p * vec2(2.3, 2.1) - vec2(uTime * 2.6, uTime * 0.3))
               + 0.25 * wNoise(p * 5.3 - vec2(uTime * 4.0, -uTime * 0.6));
           }`)
           .replace('#include <map_fragment>', `#include <map_fragment>
           {
             vec2 q = vec2(vFlow.x, vFlow.y * 9.2);
             float e = 0.18;
+            // slow swell, then finer ripple, both drifting downstream
             float h0 = wHeight(q);
             vec2 grad = vec2(wHeight(q + vec2(e, 0.0)) - h0, wHeight(q + vec2(0.0, e)) - h0) / e;
             float dist = length(cameraPosition - vWater);
             float calm = 1.0 / (1.0 + dist * 0.06);
-            vec3 n = normalize(vec3(-grad.x * 0.11 * (0.12 + calm), 1.0, -grad.y * 0.11 * (0.12 + calm)));
+            vec3 n = normalize(vec3(-grad.x * 0.085 * (0.12 + calm), 1.0, -grad.y * 0.085 * (0.12 + calm)));
             vec3 v = normalize(cameraPosition - vWater);
             vec3 r = reflect(-v, n);
             float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
@@ -13634,19 +13650,25 @@ void main() {
             vec3 sky = mix(vec3(0.30, 0.19, 0.17), skyDay, uDay);
             sky = mix(sky, vec3(0.012, 0.018, 0.035), uNight);
             vec3 trees = mix(vec3(0.012, 0.022, 0.016), vec3(0.030, 0.052, 0.034), uDay) * (1.0 - 0.8 * uNight);
-            float treeLine = 0.20 + 0.16 * wNoise(vec2(r.x / max(abs(r.z), 0.25) * 6.0 + vWater.x * 0.11, 3.0));
-            vec3 refl = mix(trees, sky, smoothstep(treeLine - 0.03, treeLine + 0.07, r.y));
+            float treeLine = 0.20 + 0.16 * wNoise(normalize(r.xz + vec2(1e-4)) * 9.0 + mod(vWater.xz, 289.0 / 0.07) * 0.07);
+            #ifdef USE_FOG
+            // mirror the sky that is actually overhead, so water and horizon agree at every hour
+            sky = mix(fogColor, sky, 0.30) * 0.92;
+            #endif
+            vec3 refl = mix(trees, sky, smoothstep(treeLine - 0.14, treeLine + 0.24, r.y));
             vec3 body = mix(vec3(0.010, 0.022, 0.016), vec3(0.050, 0.060, 0.036), smoothstep(0.35, 0.85, abs(vFlow.y)));
             body *= 0.3 + 0.7 * uDay + 0.2 * (1.0 - uNight);
             vec3 col = mix(body, refl, clamp(fres * 1.25, 0.0, 1.0));
-            // white water: along the margins, and in patches where the bed steps down
-            float riffle = smoothstep(0.62, 0.82, wNoise(vec2(vFlow.x * 0.045, vFlow.y * 1.6)));
-            float streak = wNoise(q * vec2(1.7, 2.4) - vec2(uTime * 3.0, 0.0)) * 0.55 + wNoise(q * vec2(5.1, 6.5) - vec2(uTime * 6.0, 0.0)) * 0.45;
-            float edge = smoothstep(0.60, 1.0, abs(vFlow.y) + 0.55 * (wNoise(q * 0.45) - 0.5));
-            float lace = wNoise(q * 2.7 - vec2(uTime * 1.3, 0.0)) * 0.6 + wNoise(q * 7.0 + vec2(0.0, uTime * 0.7)) * 0.4;
-            float foam = smoothstep(0.58, 0.82, streak) * riffle * 0.9 + smoothstep(0.60, 0.80, lace) * edge * 0.45;
-            vec3 white = mix(vec3(0.05, 0.065, 0.09), vec3(0.62, 0.66, 0.66), max(uDay, (1.0 - uNight) * 0.45));
-            col = mix(col, white, clamp(foam, 0.0, 0.85));
+            // the steep banks stand in the water near the edges, so the mirror there is mostly forest
+            col = mix(col, trees * 0.8 + body, smoothstep(0.55, 0.98, abs(vFlow.y)) * 0.55);
+            // white water: broken lacework where the bed steps down, and a thin wet fringe along the margins
+            float riffle = smoothstep(0.66, 0.86, wNoise(vec2(vFlow.x * 0.040, vFlow.y * 1.3)));
+            vec2 warp = vec2(wNoise(q * 0.8 - vec2(uTime * 0.9, 0.0)), wNoise(q * 0.8 + 19.0 - vec2(uTime * 0.9, 0.0))) - 0.5;
+            float lace = wNoise(q * vec2(2.2, 3.1) + warp * 2.6 - vec2(uTime * 2.4, 0.0)) * 0.6 + wNoise(q * vec2(6.5, 8.0) + warp * 3.0 - vec2(uTime * 5.0, 0.0)) * 0.4;
+            float edge = smoothstep(0.86, 1.02, abs(vFlow.y) + 0.20 * (wNoise(q * 0.55) - 0.5));
+            float foam = smoothstep(0.52, 0.74, lace) * riffle * (0.35 + 0.65 * (1.0 - smoothstep(0.3, 0.95, abs(vFlow.y)))) + smoothstep(0.50, 0.75, lace) * edge * 0.55;
+            vec3 white = mix(vec3(0.05, 0.065, 0.09), vec3(0.50, 0.55, 0.55), max(uDay, (1.0 - uNight) * 0.45));
+            col = mix(col, white, clamp(foam, 0.0, 0.8) * calm * 1.0 + clamp(foam, 0.0, 0.8) * 0.25 * (1.0 - calm));
             diffuseColor = vec4(col, 1.0);
           }`);
       };
@@ -14526,6 +14548,22 @@ void main() {
       }
       const flBarkTex = flBark(911, false);
       const flBarkPaleTex = flBark(919, true);
+      // Wet basalt: broad tonal patches, fine grain, a few hairline cracks and pale crust lichen.
+      const flStoneTex = (function () {
+        const S = 512, c = flCanvas(S, S), g = c.getContext('2d'), rand = flRand(977);
+        g.fillStyle = '#85847d'; g.fillRect(0, 0, S, S);
+        const wrap = (x, y, r, draw) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (x + ox > -r && x + ox < S + r && y + oy > -r && y + oy < S + r) draw(x + ox, y + oy); };
+        const blot = (x, y, r, col) => wrap(x, y, r, (px, py) => { const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.fillRect(px - r, py - r, r * 2, r * 2); });
+        for (let i = 0; i < 260; i++) blot(rand() * S, rand() * S, 14 + rand() * 60, rand() < 0.55 ? 'rgba(52,54,50,0.34)' : 'rgba(164,160,148,0.28)');
+        for (let i = 0; i < 9000; i++) { g.fillStyle = rand() < 0.55 ? 'rgba(30,30,28,0.35)' : 'rgba(196,192,180,0.30)'; g.fillRect(rand() * S, rand() * S, 1 + rand() * 2.2, 1 + rand() * 2.2); }
+        g.lineCap = 'round';
+        for (let i = 0; i < 26; i++) {
+          let x = rand() * S, y = rand() * S, a2 = rand() * 6.28;
+          for (let k = 0; k < 9; k++) { const nx = x + Math.cos(a2) * 9, ny = y + Math.sin(a2) * 9; g.strokeStyle = 'rgba(26,26,22,0.40)'; g.lineWidth = 1 + (1 - k / 9) * 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a2 += (rand() - 0.5) * 1.1; }
+        }
+        for (let i = 0; i < 46; i++) { const x = rand() * S, y = rand() * S, r = 3 + rand() * 13; for (let k = 0; k < 14; k++) blot(x + (rand() - 0.5) * r * 2, y + (rand() - 0.5) * r * 2, 2 + rand() * r * 0.5, 'rgba(184,190,160,0.45)'); }
+        return flTexture(g.getImageData(0, 0, S, S), { cutout: false, repeat: true });
+      })();
 
       // Mesh accumulator with uv and painted vertex colour.
       function flBuilder() {
@@ -14772,6 +14810,8 @@ void main() {
           if (cutout) alpha += `
             diffuseColor.a = clamp((diffuseColor.a - 0.5) / max(fwidth(diffuseColor.a), 1e-4) + 0.5, 0.0, 1.0);`;
           f = f.replace('#include <map_fragment>', alpha);
+          // the dusk lift reuses the colour already fetched instead of sampling the painted map twice
+          f = f.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb * 1.2;');
           shader.fragmentShader = f;
         };
         material.customProgramCacheKey = () => `flora-${!!impostor}-${keepNormal}-${cutout}`;
@@ -14784,7 +14824,6 @@ void main() {
         m.vertexColors = !impostor;
         if (cutout) { m.side = 2; m.alphaTest = 0.04; m.alphaToCoverage = true; }
         m.emissive = new Me(glow);
-        m.emissiveMap = map;
         m.emissiveIntensity = 0;
         return flPatch(m, { fade, impostor, keepNormal: keepNormal === undefined ? cutout : keepNormal, cutout });
       }
@@ -14919,8 +14958,8 @@ void main() {
         { name: 'ponderosa', H: 22, make: (s) => flConifer('ponderosa', s), seeds: [19, 733] },
         { name: 'snag', H: 15, make: (s) => flSnag(s), seeds: [5, 91] }
       ];
-      const FL_NEAR_FADE = { uFlFade: { value: { x: 56, y: 68 } } };
-      const FL_UNDER_FADE = { uFlFade: { value: { x: 52, y: 66 } } };
+      const FL_NEAR_FADE = { uFlFade: { value: { x: 44, y: 56 } } };
+      const FL_UNDER_FADE = { uFlFade: { value: { x: 38, y: 50 } } };
       const FL_NEAR_CAP = 200, FL_FAR_CAP = 9000;
       const flModels = [];
       for (let si = 0; si < FL_SPECIES.length; si++) for (let v = 0; v < 2; v++) {
@@ -14936,7 +14975,7 @@ void main() {
       const forestPaleBarkMat = flMaterial(flBarkPaleTex, { cutout: false, fade: FL_NEAR_FADE, glow: 0x5a5a50 });
       const forestImpostorMat = flMaterial(flImpostorAtlas.tex, { fade: FL_NEAR_FADE, impostor: true, keepNormal: true, glow: 0x6b7360 });
       const forestUnderMat = flMaterial(flAtlasTex, { fade: FL_UNDER_FADE, glow: 0x6b7360 });
-      const forestRockMat = flMaterial(flBarkPaleTex, { cutout: false, fade: FL_UNDER_FADE, glow: 0x34362c });
+      const forestRockMat = flMaterial(flStoneTex, { cutout: false, fade: FL_UNDER_FADE, glow: 0x34362c });
       const forestLogMat = flMaterial(flBarkTex, { cutout: false, fade: FL_UNDER_FADE, glow: 0x45423a });
       forestFoliageMats.push(forestFoliageCardMat, forestImpostorMat, forestUnderMat);
       forestBarkMats.push(forestBarkTexMat, forestPaleBarkMat, forestRockMat, forestLogMat);
@@ -14948,7 +14987,7 @@ void main() {
         mesh.count = 0;
         mesh.visible = false;
         mesh.castShadow = !!shadow;
-        mesh.receiveShadow = true;
+        mesh.receiveShadow = !!shadow;   // leaf cards skip shadow sampling: the cost outweighs the speckle it adds
         mesh.setColorAt(0, new Me(1, 1, 1));
         Nt.add(mesh);
         return mesh;
@@ -14973,7 +15012,7 @@ void main() {
       // Understory: sword fern, salal, verge grass, nurse logs, mossy stones.
       // Rounded, lumpy boulder with moss on whatever faces up. `mossFrom` is how far down the moss reaches.
       function flRock(mossFrom, tint) {
-        const rock = flBuilder(), N = 14, M = 9, ids = [];
+        const rock = flBuilder(), N = 10, M = 6, ids = [];
         for (let j = 0; j <= M; j++) {
           const ph = j / M * Math.PI, row = [];
           for (let i = 0; i <= N; i++) {
@@ -15051,16 +15090,17 @@ void main() {
           return t;
         };
         const concrete = paint(1301, '#98968a', (g, S, rand) => {
-          for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rand() < 0.5 ? '40,42,36' : '210,208,196'},${0.10 + rand() * 0.2})`; g.fillRect(rand() * S, rand() * S, 1 + rand() * 4, 1 + rand() * 4); }
+          for (let i = 0; i < 160; i++) { const x = rand() * S, y = rand() * S, r = 12 + rand() * 50, gr = g.createRadialGradient(x, y, 0, x, y, r), k = rand() < 0.5 ? '70,70,60' : '190,188,172'; gr.addColorStop(0, `rgba(${k},0.22)`); gr.addColorStop(1, `rgba(${k},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+          for (let i = 0; i < 22000; i++) { g.fillStyle = `rgba(${rand() < 0.5 ? '40,42,36' : '210,208,196'},${0.07 + rand() * 0.13})`; g.fillRect(rand() * S, rand() * S, 1 + rand() * 1.6, 1 + rand() * 1.6); }
           for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(46,50,40,${0.05 + rand() * 0.14})`; g.fillRect(rand() * S, rand() * S * 0.4, 2 + rand() * 9, 60 + rand() * 260); }
-          for (let i = 0; i < 1400; i++) { g.fillStyle = flHsl(70 + rand() * 30, 42, 22 + rand() * 20, 0.5); const x = rand() * S, y = S * (0.62 + 0.38 * Math.pow(rand(), 0.5)); g.beginPath(); g.arc(x, y, 0.6 + rand() * 1.8, 0, 6.2832); g.fill(); }
+          for (let i = 0; i < 1400; i++) { g.fillStyle = flHsl(70 + rand() * 30, 34, 26 + rand() * 18, 0.28); const x = rand() * S, y = S * (0.62 + 0.38 * Math.pow(rand(), 0.5)); g.beginPath(); g.arc(x, y, 0.6 + rand() * 1.8, 0, 6.2832); g.fill(); }
         });
-        const asphalt = paint(1303, '#55585b', (g, S, rand) => {
+        const asphalt = paint(1303, '#6c7074', (g, S, rand) => {
           for (let i = 0; i < 16000; i++) { g.fillStyle = `rgba(${rand() < 0.55 ? '10,10,12' : '150,148,140'},${0.12 + rand() * 0.25})`; g.fillRect(rand() * S, rand() * S, 1 + rand() * 2.5, 1 + rand() * 2.5); }
           // v runs across the deck (7.6 m), u along it
           g.fillStyle = 'rgba(206,202,186,0.85)'; g.fillRect(0, S * 0.115, S, S * 0.014); g.fillRect(0, S * 0.871, S, S * 0.014);
           g.fillStyle = 'rgba(184,140,62,0.95)'; g.fillRect(0, S * 0.491, S * 0.36, S * 0.018);
-          g.fillStyle = 'rgba(8,8,10,0.16)'; g.fillRect(0, S * 0.24, S, S * 0.13); g.fillRect(0, S * 0.63, S, S * 0.13);
+          for (const c of [0.305, 0.695]) { const gr = g.createLinearGradient(0, S * (c - 0.09), 0, S * (c + 0.09)); gr.addColorStop(0, 'rgba(8,8,10,0)'); gr.addColorStop(0.5, 'rgba(8,8,10,0.09)'); gr.addColorStop(1, 'rgba(8,8,10,0)'); g.fillStyle = gr; g.fillRect(0, S * (c - 0.09), S, S * 0.18); }
         });
         const B = flBuilder(), deck = flBuilder();
         const box = (T, x0, y0, z0, x1, y1, z1, col = [1, 1, 1], k = 0.3) => {
@@ -15114,7 +15154,7 @@ void main() {
 
       // Boulders in the channel and along both margins, placed with the river ribbon.
       const RIVER_ROCKS = 900;
-      const riverRockMesh = new ar(flRock(0.55, [1.02, 1.0, 0.98]).geometry(), flMaterial(flBarkPaleTex, { cutout: false, glow: 0x30322a }), RIVER_ROCKS);
+      const riverRockMesh = new ar(flRock(0.55, [1.02, 1.0, 0.98]).geometry(), flMaterial(flStoneTex, { cutout: false, glow: 0x30322a }), RIVER_ROCKS);
       riverRockMesh.name = 'Cedar River boulders';
       riverRockMesh.frustumCulled = false; riverRockMesh.receiveShadow = true; riverRockMesh.count = 0;
       riverRockMesh.setColorAt(0, new Me(1, 1, 1));
@@ -15246,8 +15286,14 @@ void main() {
             else if (wet) kind = h < 0.54 ? 0 : (h < 0.80 ? 1 : (h < 0.955 ? 2 : (h < 0.975 ? 3 : 4)));
             else kind = h < 0.70 ? 2 : (h < 0.94 ? 1 : 4);
             const r = Un(x * 0.13, z * 0.17);
+            const rot = Un(x * 0.43, z * 0.47) * 6.2832;
+            // a fallen log needs both ends on the ground; on a slope it would hang in the air
+            if (kind === 3) {
+              const dx = 1.7 * Math.cos(rot), dz = -1.7 * Math.sin(rot);
+              if (Math.abs(os(x + dx, z + dz) - y) > 0.22 || Math.abs(os(x - dx, z - dz) - y) > 0.22) kind = 1;
+            }
             const scale = kind === 0 ? 0.55 + 0.75 * r : kind === 1 ? 0.45 + 0.8 * r : kind === 2 ? 0.55 + 0.75 * r : kind === 3 ? 0.6 + 0.6 * r : 0.25 + 0.75 * r * r;
-            list.push(x, y, z, scale, Un(x * 0.43, z * 0.47) * 6.2832, kind, m, Un(x * 0.57, z * 0.59));
+            list.push(x, y, z, scale, rot, kind, m, Un(x * 0.57, z * 0.59));
           }
           job.side = side === -1 ? 1 : 2; job.k = 0;
         }
@@ -16807,6 +16853,18 @@ void main() {
         for (const role in parts) {
           addRoleMesh(harvestMoonGroup, role, parts[role]);
         }
+        const lifted = new Map();
+        harvestMoonGroup.traverse((o) => {
+          const m = o.material;
+          if (!o.isMesh || !m || !m.isMeshLambertMaterial || m.map || m.transparent || m.emissive.r + m.emissive.g + m.emissive.b > 0.001) return;
+          if (!lifted.has(m)) {
+            const n = new Lm({ color: m.color, emissive: m.color });
+            n.flatShading = m.flatShading; n.side = m.side; n.vertexColors = m.vertexColors; n.emissiveIntensity = 0;
+            forestBarkMats.push(n);
+            lifted.set(m, n);
+          }
+          o.material = lifted.get(m);
+        });
 
       })();
 
@@ -17082,8 +17140,16 @@ void main() {
         plBarkIntoAtlas(t.bark);
         return plJoin(t);
       }
-      const PL_COTTONWOOD = { H: 15, trunk: 0.48, fork: 0.30, low: 0.36, clumps: 22, spread: 6.0, clumpR: 2.0, cards: 15, cell: 4, leafSize: 2.1, limbEvery: 2, barkTint: [0.78, 0.72, 0.62], tint: [1.10, 1.10, 0.92] };
-      const PL_CEDAR = { H: 9, trunk: 0.20, fork: 0.20, low: 0.14, clumps: 16, spread: 1.7, clumpR: 1.35, cards: 13, cell: 6, leafSize: 1.7, limbEvery: 4, barkTint: [0.55, 0.42, 0.34], tint: [0.78, 0.84, 0.70] };
+      const PL_COTTONWOOD = { H: 15, trunk: 0.48, fork: 0.30, low: 0.36, clumps: 16, spread: 5.8, clumpR: 2.0, cards: 8, cell: 4, leafSize: 2.9, limbEvery: 4, barkTint: [1.02, 0.94, 0.82], tint: [1.22, 1.20, 0.98] };
+      const PL_CEDAR = { H: 9, trunk: 0.20, fork: 0.20, low: 0.14, clumps: 10, spread: 1.7, clumpR: 1.35, cards: 8, cell: 6, leafSize: 2.2, limbEvery: 4, barkTint: [0.55, 0.42, 0.34], tint: [0.78, 0.84, 0.70] };
+
+      // Eastern redcedar: a ragged green cone that reaches nearly to the ground.
+      FL_CONIFERS.juniper = { H: 8, cell: 6, base: 0.06, R: 0.215, taper: 0.93, whorls: 9, per: 4, lift: 0.55, droop: 0.20, wid: 1.10, trunk: 0.18, tint: [1.02, 1.06, 0.80] };
+      function plJuniper(seed) {
+        const t = flConifer('juniper', seed);
+        plBarkIntoAtlas(t.bark);
+        return plJoin(t);
+      }
 
       // Weathered posts, and barbed wire that sags a little between them.
       function plFencePost() {
@@ -17397,7 +17463,7 @@ void main() {
         L.mesh.instanceMatrix.needsUpdate = true;
       }
       const PLAINS_GRASS_NEAR = makeGrassLayer('Plains meadow (near)', plClumpGeometry(3, 0.95, 0.74, 41),
-        makeGrassMaterial({ out0: 30, out1: 43, in0: -1, in1: 0 }), 6, 14, 110, 43, fillTuftCell);
+        makeGrassMaterial({ out0: 30, out1: 43, in0: -1, in1: 0 }), 6, 14, 150, 43, fillTuftCell);
       PLAINS_GRASS_NEAR.scale = 1.0;
       const PLAINS_GRASS_MID = makeGrassLayer('Plains meadow (mid)', plClumpGeometry(2, 1.9, 0.82, 43),
         makeGrassMaterial({ out0: 110, out1: 140, in0: 27, in1: 43 }), 20, 15, 200, 142, fillTuftCell);
@@ -17469,13 +17535,13 @@ void main() {
         return B;
       }
       function makeCottonwoodGeometry() { return plTree(1701, PL_COTTONWOOD); }
-      function makeCedarGeometry() { return plTree(1711, PL_CEDAR); }
+      function makeCedarGeometry() { return plJuniper(1711); }
       function makeTreeMaterial() { return [makeTreePart(false), makeTreePart(true)]; }
       function makeTreePart(leaves) {
         const mat = new Lm({});
         mat.vertexColors = true; mat.side = 2; mat.flatShading = false;
         mat.map = plAtlasTex;
-        mat.emissive = new Me(0xffffff); mat.emissiveMap = plAtlasTex; mat.emissiveIntensity = 0;
+        
         if (leaves) { mat.alphaTest = 0.04; mat.alphaToCoverage = true; }
         mat.customProgramCacheKey = () => 'plains-tree-' + leaves;
         mat.onBeforeCompile = shader => {
@@ -17527,7 +17593,7 @@ void main() {
         {
           vec3 vdG = vWorldP - cameraPosition;
           float towardG = pow(max(dot(normalize(vdG.xz + 1e-5), normalize(sunDir.xz + 1e-5)), 0.0), 2.0);
-          totalEmissiveRadiance += diffuseColor.rgb * vTip * ((1.0 - uNight) * (1.0 - uDay) * towardG * 0.55 + 0.16 * (1.0 - uNight));
+          totalEmissiveRadiance += diffuseColor.rgb * (vTip * (1.0 - uNight) * (1.0 - uDay) * towardG * 0.55 + (0.20 + 0.16 * vTip) * (1.0 - uNight * 0.85));
         }`);
         };
         return mat;
@@ -17633,13 +17699,12 @@ void main() {
         // named shelterbelts: three staggered rows, cedar windbreak outside, cottonwoods inside
         const belts = [[PLAINS_LAYOUT.shelterbeltW, -1], [PLAINS_LAYOUT.shelterbeltE, 1]];
         for (const [b, dir] of belts) {
-          for (let x = b.x0, i = 0; x <= b.x1; x += 19, i++) {
-            for (let r = 0; r < 3; r++) {
-              const h = plainsHash(i * 3 + r, Math.round(b.z));
-              if (h < 0.12 || r === 1) continue;
-              const z = b.z + dir * (r === 0 ? -8 : r === 1 ? 0 : 9) + (h - 0.5) * 5;
-              plainsAddTree(r === 0 ? 1 : 0, x + (h - 0.5) * 6 + r * 4, z, r === 0 ? 0.95 + 0.4 * h : 1.0 + 0.5 * h);
-            }
+          for (let x = b.x0, i = 0; x <= b.x1; x += 13, i++) {
+            const h = plainsHash(i * 3 + 1, Math.round(b.z)), h2 = plainsHash(i * 7 + 5, Math.round(b.z) + 3), h3 = plainsHash(i * 11 + 2, Math.round(b.z) + 8);
+            if (h > 0.22) plainsAddTree(0, x + (h2 - 0.5) * 9, b.z + dir * (5 + (h3 - 0.5) * 9), 0.65 + 0.85 * h2 * h2);
+            // wild plum and young cottonwood crowding the outside of the belt
+            if (h3 > 0.30) plainsAddTree(0, x + 6 + (h - 0.5) * 8, b.z - dir * (4 + h * 4), 0.22 + 0.16 * h2);
+            if (h2 > 0.86) plainsAddTree(1, x - 5, b.z - dir * 14, 0.8 + 0.5 * h3);
           }
         }
         for (const role in plainsFarmParts) addRoleMesh(plainsGroup, role, plainsFarmParts[role]);
@@ -17713,7 +17778,9 @@ void main() {
               if (fz < 0 && fx >= 64520 && fx <= 64680) continue;
               const fy = os(fx, fz);
               plainsGrassMat.makeTranslation(fx, fy, fz);
+              plainsGrassMat.elements[1] = (os(fx + 4.0, fz) - fy) / 4.0;
               fenceWireMesh.setMatrixAt(fSlot, plainsGrassMat);
+              plainsGrassMat.elements[1] = 0;
               {
                 // no two posts stand quite alike
                 const h1 = Un(fx * 0.37, fz), h2 = Un(fz * 0.91, fx * 0.13), e = plainsGrassMat.elements;
@@ -23719,7 +23786,7 @@ void main() {
           this.pass(renderer, this.finalMat, this.renderToScreen ? null : writeBuffer);
         }
       }
-      var ls = new yr(mn); ls.renderTarget1.samples = 4; ls.renderTarget2.samples = 4; ls.addPass(new Mr(Nt, Nn)); const gradePass = new NeonGradePass(); ls.addPass(gradePass);
+      var ls = new yr(mn); ls.renderTarget1.samples = 2; ls.renderTarget2.samples = 2; ls.addPass(new Mr(Nt, Nn)); const gradePass = new NeonGradePass(); ls.addPass(gradePass);
       // Multisampled scene targets: without them every wire, roof edge and neon tube is a staircase.
       for (const target of [ls.renderTarget1, ls.renderTarget2]) target.samples = 4;
 
@@ -24437,9 +24504,9 @@ void main() {
           hhem.intensity = (0.45 * (1 - uNight) + 0.09 * uNight) * (1.0 + 0.95 * gloom) + 0.10 * gloom * uNight;
         }
 
-        hhem.intensity *= 1.0 + 0.85 * wetRegion * uDay + 0.25 * wetRegion * (1.0 - uDay) * (1.0 - uNight);
+        hhem.intensity *= 1.0 + 0.85 * wetRegion * uDay + 1.7 * wetRegion * (1.0 - uDay) * (1.0 - uNight) + 0.35 * wetRegion * uNight;
         // Foliage keeps a little life on its shadowed side in daylight, and none at night.
-        const foliageLift = (0.30 * uDay + 0.11 * (1 - uNight) * (1 - uDay)) * (1.0 - 0.20 * gloom);
+        const foliageLift = (0.30 * uDay + (0.11 + 0.13 * wetRegion) * (1 - uNight) * (1 - uDay)) * (1.0 - 0.20 * gloom);
         for (const role of ['firFoliage', 'pineFoliage', 'hemlockFoliage', 'cedarFoliage', 'alderFoliage']) {
           if (ROLE_MATS[role]) ROLE_MATS[role].emissiveIntensity = foliageLift;
         }
@@ -24459,6 +24526,10 @@ void main() {
         );
         let fb = 1 + .035 * (Hm(t * .045, 5.5) - .5) * 2;
         Nt.fog.color.multiplyScalar(fb);
+        {
+          const k = 0.75 * wetRegion * (1 - uDay) * (1 - 0.6 * uNight), c = Nt.fog.color, l = 0.30 * c.r + 0.55 * c.g + 0.15 * c.b;
+          c.r += (l * 0.84 - c.r) * k; c.g += (l * 0.98 - c.g) * k; c.b += (l * 1.20 - c.b) * k;
+        }
         const baseFar = 1400 + 90 * (Hm(t * .03, 9.2) - .5) * 2;
         Nt.fog.far = baseFar * (1.0 - 0.62 * gloom);
         Nt.fog.near = 70 - 46 * gloom;
@@ -24515,8 +24586,10 @@ void main() {
         // Under cloud the fill light takes the cool grey-green of the overcast instead of the clear-dusk violet.
         {
           const hs = Math.min(1, gloom * 0.85) * (1 - 0.65 * uNight);
-          hhem.color.setRGB(0.069 + (Nt.fog.color.r * 0.95 - 0.069) * hs, 0.044 + (Nt.fog.color.g * 0.95 - 0.044) * hs, 0.147 + (Nt.fog.color.b * 0.95 - 0.147) * hs);
-          hhem.groundColor.setRGB(0.042 + (Nt.fog.color.r * 0.30 - 0.042) * hs, 0.023 + (Nt.fog.color.g * 0.32 - 0.023) * hs, 0.010 + (Nt.fog.color.b * 0.30 - 0.010) * hs);
+          const bR = 0.069 + 0.151 * uDay, bG = 0.044 + 0.236 * uDay, bB = 0.147 + 0.273 * uDay;   // sky fill: violet at dusk, blue by day
+          hhem.color.setRGB(bR + (Nt.fog.color.r * 0.95 - bR) * hs, bG + (Nt.fog.color.g * 0.95 - bG) * hs, bB + (Nt.fog.color.b * 0.95 - bB) * hs);
+          const gR = 0.042 + 0.108 * uDay, gG = 0.023 + 0.097 * uDay, gB = 0.010 + 0.060 * uDay;
+          hhem.groundColor.setRGB(gR + (Nt.fog.color.r * 0.30 - gR) * hs, gG + (Nt.fog.color.g * 0.32 - gG) * hs, gB + (Nt.fog.color.b * 0.30 - gB) * hs);
         }
         // Open desert (both motels and the diner): a real dusk rig. A grazing orange sun rakes the
         // ground and the station, hands over to a rose afterglow, then to cold moonlight.
