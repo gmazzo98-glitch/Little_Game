@@ -22842,19 +22842,73 @@ void main() {
         }
         // ---- Wreck Cove: a derelict saucer, half buried and grown over ----
         {
-          const wx = -120, wz = 46, wy = spH(wx, wz), Wk = new xi(); Wk.position.set(wx, wy + 1.4, wz); Wk.rotation.set(.1, .5, .22); O.add(Wk);
-          const rust = new ji({ color: 0x8a5a44, roughness: .85, metalness: .3, emissive: 0x1a0d08, emissiveIntensity: .55 });
-          const rust2 = new ji({ color: 0x5d6b66, roughness: .8, metalness: .35, emissive: 0x0c1210, emissiveIntensity: .55 });
-          const mossMat = new ji({ color: 0x528064, roughness: .9, emissive: 0x102218, emissiveIntensity: .45 });
-          ufoAdd(Wk, ufoLatheGeo([[0, -1.7], [2.6, -1.5], [5.0, -.5], [5.7, .1], [5.2, .55], [3.4, .9], [0, 1.05]], 28), rust);
-          ufoAdd(Wk, ufoLatheGeo([[0, 1.05], [3.4, .9], [4.4, 1.1], [3.2, 1.9], [0, 2.3]], 28), rust2);
-          ufoAdd(Wk, ufoLatheGeo([[2.4, 1.2], [2.2, 2.2], [1.2, 3.1], [0, 3.4]], 14, 0, Math.PI * 1.45), new wi({ color: 0x9af7ff, transparent: true, opacity: .2, side: 2, depthWrite: false }));
-          for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; ufoAdd(Wk, ufoTubeGeo([[Math.cos(a) * 2.3, 1.15, Math.sin(a) * 2.3], [Math.cos(a) * 5.3, .25, Math.sin(a) * 5.3]], .05, 4), sm.dark); }
-          ufoAdd(Wk, ufoTubeGeo(ufoCircle(0, .15, 0, 5.68, 'y', 32), .1, 5, true), ufoM.brass);
-          ufoAdd(Wk, ufoLatheGeo([[0, 0], [.7, 0], [.7, 1.6], [0, 1.7]], 10), rust2, 5.4, -.4, 1.2).rotation.z = 1.3;
-          for (const [a, l] of [[.3, 2.4], [2.2, 3.1], [4.1, 2.0]]) ufoAdd(Wk, ufoTubeGeo([[Math.cos(a) * 4.4, .6, Math.sin(a) * 4.4], [Math.cos(a) * 4.9, -.6, Math.sin(a) * 4.9], [Math.cos(a) * (4.9 + l * .3), -1.6, Math.sin(a) * (4.9 + l * .3)]], .05, 4), sm.dark);
+          const wx = -120, wz = 46, wy = spH(wx, wz), Wk = new xi(); Wk.position.set(wx, wy + .75, wz); Wk.rotation.set(.1, .5, .24); O.add(Wk);
+          const skin = ufoCanvasTex(1024, 256, (c, cw, ch) => {
+            c.fillStyle = '#6f7d78'; c.fillRect(0, 0, cw, ch);
+            for (let k = 0; k < 420; k++) { const x = rnd() * cw, y = rnd() * ch, r = 3 + rnd() * rnd() * 46; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rnd() < .7 ? 'rgba(146,78,45,.75)' : 'rgba(40,34,30,.7)'); g.addColorStop(1, 'rgba(120,70,40,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+            c.fillStyle = '#b9a98a'; c.fillRect(0, ch * .42, cw, 12);
+            c.strokeStyle = 'rgba(18,16,16,.65)'; c.lineWidth = 2;
+            for (let k = 0; k < 16; k++) { c.beginPath(); c.moveTo(k * cw / 16, 0); c.lineTo(k * cw / 16, ch); c.stroke(); }
+            for (const y of [.22, .42, .68]) { c.beginPath(); c.moveTo(0, ch * y); c.lineTo(cw, ch * y); c.stroke(); }
+            c.fillStyle = 'rgba(30,28,26,.8)'; for (let k = 0; k < 220; k++) c.fillRect(rnd() * cw, ch * (rnd() < .5 ? .23 : .69), 3, 3);
+            for (let k = 0; k < 90; k++) { c.fillStyle = 'rgba(45,30,22,.35)'; c.fillRect(rnd() * cw, ch * rnd(), 2, 14 + rnd() * 50); }
+          });
+          const rust = new ji({ map: skin, roughness: .72, metalness: .2, emissive: 0xffffff, emissiveMap: skin, emissiveIntensity: .28, side: 2 });
+          const rust2 = new ji({ color: 0x6b4a3a, roughness: .85, metalness: .3, emissive: 0x150b06, emissiveIntensity: .6 });
+          const mossMat = new ji({ color: 0x4f7a55, roughness: .95, emissive: 0x0e2014, emissiveIntensity: .5 });
+          // one hull: belly, sharp rim, shoulder, cockpit coaming
+          const hullGeo = ufoLatheGeo([[0, -1.55], [1.9, -1.45], [3.8, -.9], [5.3, -.22], [5.75, .08], [5.35, .34], [4.2, .72], [3.0, 1.02], [2.55, 1.2], [2.35, 1.22], [2.2, 1.0]], 48);
+          { const uv = []; for (let i = 0; i <= 48; i++) for (let j = 0; j < 11; j++) uv.push(i / 48, j / 10); hullGeo.setAttribute('uv', new Et(new Float32Array(uv), 2)); }
+          ufoAdd(Wk, hullGeo, rust);
+          ufoAdd(Wk, ufoLatheGeo([[2.3, 1.05], [0, .8]], 32), sm.dark);
+          // what is left of the canopy, and its bent frame
+          const glass = new wi({ color: 0x8fdde8, transparent: true, opacity: .2, side: 2, depthWrite: false });
+          ufoAdd(Wk, ufoLatheGeo([[2.28, 1.2], [2.05, 2.05], [1.35, 2.65]], 16, .4, 2.2), glass);
+          ufoAdd(Wk, ufoLatheGeo([[2.28, 1.2], [2.12, 1.75]], 8, 3.5, 1.1), glass);
+          for (const [a, top] of [[.4, 3], [1.5, 3], [2.6, 2], [3.5, 1], [4.6, 1]]) {
+            const p = [[2.3, 1.2], [2.07, 2.05], [1.35, 2.68], [.1, 2.95]].slice(0, top + 1).map(([r, y]) => [Math.sin(a) * r, y, Math.cos(a) * r]);
+            ufoAdd(Wk, ufoTubeGeo(p, .055, 5), ufoM.brass);
+          }
+          ufoBox(Wk, .7, .9, .18, rust2, -.3, 1.35, -.2).rotation.set(-.2, .6, .08);
+          ufoAdd(Wk, ufoTubeGeo(ufoCircle(0, .1, 0, 5.74, 'y', 56), .09, 6, true), ufoM.brass);
+          for (let k = 0; k < 14; k++) { const a = k * Math.PI / 7 + .1; if (k % 5 === 2) continue; ufoBall(Wk, .14, sm.dark, Math.cos(a) * 5.45, .3, Math.sin(a) * 5.45); }
+          // a torn panel with its ribs showing
+          for (let k = 0; k < 4; k++) { const a = 2.0 + k * .2; ufoAdd(Wk, ufoTubeGeo([[Math.cos(a) * 2.7, 1.2, Math.sin(a) * 2.7], [Math.cos(a) * 4.2, .83, Math.sin(a) * 4.2], [Math.cos(a) * 5.3, .42, Math.sin(a) * 5.3]], .06, 5), sm.dark); }
+          ufoBox(Wk, 1.5, .06, 1.1, rust2, Math.cos(2.3) * 6.2, -.1, Math.sin(2.3) * 6.2).rotation.set(.5, -.7, .35);
+          // fin and dead engine
+          ufoAdd(Wk, ufoLatheGeo([[0, 0], [.75, 0], [.82, .5], [.62, 1.7], [.5, 1.75], [.4, 1.5], [0, 1.45]], 20), rust2, 5.2, -.05, 1.6).rotation.z = -1.35;
+          ufoBox(Wk, .12, 1.9, 1.5, new ji({ color: 0x8c3b30, roughness: .8, metalness: .2, emissive: 0x200806 }), -4.1, 1.4, 0).rotation.z = .5;
+          for (const [a, l] of [[.3, 2.4], [2.9, 3.1], [4.1, 2.0]]) ufoAdd(Wk, ufoTubeGeo([[Math.cos(a) * 4.4, .6, Math.sin(a) * 4.4], [Math.cos(a) * 4.9, -.2, Math.sin(a) * 4.9], [Math.cos(a) * (4.9 + l * .3), -1.0, Math.sin(a) * (4.9 + l * .3)]], .04, 4), sm.dark);
+          // moss grown in low ragged mats along the shaded shoulder
+          const moss = ufoBatch();
+          for (let c = 0; c < 9; c++) {
+            const a0 = rnd() * 6.3, r0 = 2.8 + rnd() * 2.4;
+            for (let k = 0; k < 14; k++) {
+              const a = a0 + (rnd() - .5) * .34, r = r0 + (rnd() - .5) * .8, y = r > 4.2 ? .72 - (r - 4.2) * .34 : 1.02 - (r - 3) * .25;
+              const g = new lr(.08 + rnd() * .17, 7, 5); g.scale(1.3, .4, 1.2);
+              moss.add(g, Math.cos(a) * r, y + .03, Math.sin(a) * r);
+            }
+          }
+          moss.build(Wk, mossMat);
+          // the berm it ploughed up, the scorch under it and loose plating along the skid
+          const sand = new ji({ color: 0xa08b78, roughness: 1, emissive: 0x2a221d, emissiveIntensity: .9 }), bits = ufoBatch();
+          {
+            // one continuous lip of sand, highest on the side the hull came in from
+            const na = 96, nr = 8, pos = [], idx = [];
+            for (let i = 0; i <= na; i++) {
+              const a = i / na * Math.PI * 2, side = Math.max(.12, Math.cos(a - 3.6)) * (.8 + .2 * Math.sin(a * 7) + .12 * Math.sin(a * 17 + 1));
+              for (let j = 0; j <= nr; j++) {
+                const t = j / nr, r = 4.1 + t * (2.0 + 1.3 * side), x = wx + Math.cos(a) * r, z = wz + Math.sin(a) * r;
+                pos.push(x, spH(x, z) - .03 + Math.pow(Math.sin(Math.PI * t), 2) * 1.05 * side, z);
+              }
+            }
+            for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) { const p = i * (nr + 1) + j, q = p + nr + 1; idx.push(p, q, p + 1, q, q + 1, p + 1); }
+            const g = new It(); g.setAttribute('position', new Et(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals();
+            sand.side = 2; O.add(new dt(g, sand));
+          }
+          for (let k = 0; k < 16; k++) { const x = wx + 6 + k * .65 + rnd(), z = wz - 1 - k * .35 + (rnd() - .5) * 2.4; bits.add(new Cn(.2 + rnd() * .5, .05, .15 + rnd() * .35), x, spH(x, z) + .05, z, (rnd() - .5) * .6, rnd() * 6, (rnd() - .5) * .6); }
+          bits.build(O, rust2);
           ufoBall(Wk, .55, new wi({ color: 0xffc27a }), 0, 1.9, 0); ufoBall(Wk, 1.6, ufoHaloMat(0xffc27a, .2), 0, 1.9, 0);
-          for (let k = 0; k < 8; k++) { const a = rnd() * 6.3, r = 1.6 + rnd() * 3.4; ufoBall(Wk, .38 + rnd() * .25, mossMat, Math.cos(a) * r, 1.0, Math.sin(a) * r, 1.4, .55, 1.2); }
           ufoSign(O, 'SALVAGE', 3.2, 1.0, '#ffa24d', wx + 7.5, wy + 2.4, wz - 5.5, Math.PI * .7, 'NOT YOURS · PROBABLY');
           ufoAdd(O, ufoTubeGeo([[wx + 7.5, wy, wz - 5.5], [wx + 7.5, wy + 2.0, wz - 5.5]], .06, 4), sm.dark);
           col(0xffc27a, 20, 34, wx, wy + 5, wz); spGlow(wx, wz, 16, 0xffc27a, .5, wy);
