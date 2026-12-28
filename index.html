@@ -20858,10 +20858,13 @@ void main() {
         vec3 s=vec3(p.x, p.y*2.3, p.z);
         float big=fbm(s*1.7+w*2.4,6);
         float fine=fbm(p*11.+w*5.,6);
-        float cl=smoothstep(.47,.76,big*.72+fine*.34);
+        float cl=smoothstep(.52,.82,big*.72+fine*.34);
         cl+=smoothstep(.55,.85,fbm(s*4.+w*6.+40.,5))*.45*smoothstep(.35,.6,big);
         cl*=.55+.62*smoothstep(.3,.7,fbm(p*27.+w*8.,4));
         cl+=exp(-pow(d.y/.09,2.))*smoothstep(.52,.75,fbm(p*14.+w*3.,5))*.5;
+        // tear the big decks open along the flow, so no solid white sheet survives
+        float tear=fbm(s*6.5+w*7.+70.,6);
+        cl*=.22+.9*smoothstep(.38,.62,tear);
         // night lights: clustered towns strung along a fine network
         float town=smoothstep(.56,.74,fbm(d*13.+51.,4));
         float grid=smoothstep(.62,.80,n3(d*95.))+smoothstep(.70,.86,n3(d*260.))*.8;
@@ -20890,7 +20893,7 @@ void main() {
         float spec=pow(max(dot(reflect(-uSun,n),V),0.),60.);
         col+=vec3(1.,.86,.62)*spec*(1.-land)*(1.-cl)*1.1 + vec3(.05,.09,.14)*pow(max(dot(reflect(-uSun,n),V),0.),6.)*(1.-land)*(1.-cl)*day;
         vec3 dusk=mix(vec3(1.,.48,.22), vec3(1.), smoothstep(.02,.38,lit));
-        col=mix(col, vec3(.80,.83,.88)*(sun+.012)*dusk, cl*.96);
+        col=mix(col, vec3(.66,.70,.76)*(sun*.9+.012)*dusk*(.82+.3*k.b), cl*.92);
         float city=k.g*land*(1.-cl*.85)*(1.-smoothstep(-.14,.06,lit));
         col+=vec3(1.,.66,.28)*city*.9;
         // air: blue haze thickening toward the limb, a warm band at the terminator
