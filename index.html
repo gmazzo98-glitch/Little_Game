@@ -20387,7 +20387,7 @@ void main() {
     float under = smoothstep(.70,.96,fl) * (1.-smoothstep(1.-aw,1.,fl));
     float cap = smoothstep(0.,aw,fl) * (1.-smoothstep(.10,.28,fl));
     float keep = (.35+.65*gNear) * smoothstep(.3,.6,n3(p*.09+31.));
-    c *= 1. - .42*under*keep + .30*cap*keep;
+    c *= 1. - .40*under*keep + .16*cap*keep;
     float cr = abs(n3(vec3(p.x*.55, p.y*.05, p.z*.55) + n3(p*.35)*.35) - .5);
     c *= 1. - .14*(1.-smoothstep(.0,.04+fwidth(cr),cr)) * gNear * smoothstep(.35,.65,n3(p*.07+13.));
     float up = smoothstep(.55,.95,n.y);
@@ -21316,8 +21316,13 @@ void main() {
 
           for (const sz of [-1, 1]) {
             const pz = sz * .38;
-            pumpPlumBatch.add(new Cn(.95, 1.15, .55), px, .92, pz);
-            pumpMintBatch.add(new Cn(.82, 1.1, .48), px, 2.05, pz);
+            pumpPlumBatch.add(ufoRoundGeo(.95, 1.15, .55, .09, 3), px, .92, pz);
+            for (const yy of [.39, 1.5, 2.62]) pumpBrassBatch.add(ufoRoundGeo(yy > 2 ? .9 : 1.01, .06, yy > 2 ? .56 : .61, .026, 2), px, yy, pz);
+            // nozzle: grip, trigger guard and spout, parked in its holster
+            islandDarkBatch.add(ufoRoundGeo(.13, .24, .1, .035, 2), px + .53, 1.4, pz + sz * .12);
+            pumpBrassBatch.add(ufoTubeGeo([[0, .1, 0], [.02, .26, 0], [-.07, .34, 0]], .028, 8), px + .53, 1.42, pz + sz * .12);
+            pumpBrassBatch.add(ufoTubeGeo([[.05, .08, 0], [.13, .02, 0], [.12, -.1, 0], [.05, -.12, 0]], .012, 5), px + .53, 1.42, pz + sz * .12);
+            pumpMintBatch.add(ufoRoundGeo(.82, 1.1, .48, .12, 3), px, 2.05, pz);
             islandDarkBatch.add(new Cn(.68, .62, .04), px, 2.12, pz + sz * .25);
             pumpFaceBatch.add(new Cn(.62, .54, .02), px, 2.12, pz + sz * .27);
             pumpPriceBatch.add(new Cn(.46, .18, .03), px, 1.58, pz + sz * .25);
@@ -23023,20 +23028,34 @@ void main() {
         // ==================== LIFE: RESIDENTS & AMBIENT CREATURES (O4) ====================
         // 1. PUMPKIN: Pump Court robot with pumpkin head and squeegee (x = -40, z = 48)
         const pumpBotG = new xi(); pumpBotG.position.set(-62, 0, -13); O.add(pumpBotG);
-        const botDarkBatch = ufoBatch();
-        botDarkBatch.add(ufoLatheGeo([[0, -.06], [.26, -.06], [.26, .06], [0, .06]], 12), 0, .26, 0, 0, 0, Math.PI / 2);
-        botDarkBatch.add(new Cn(.32, .24, .05), 0, 1.0, .23);
-        botDarkBatch.build(pumpBotG, sm.dark);
-        ufoAdd(pumpBotG, ufoTubeGeo([[0, .26, 0], [0, .7, 0]], .04, 4), ufoM.trim);
-        ufoBox(pumpBotG, .55, .65, .45, sm.mint, 0, .95, 0);
-        ufoBall(pumpBotG, .06, new wi({ color: 0x4df3ff }), 0, 1.0, .25);
+        // one fat wheel, a fork, a rounded body, a ribbed neck and a ridged pumpkin head
+        ufoAdd(pumpBotG, ufoTubeGeo(ufoCircle(0, .24, 0, .19, 'x', 24), .075, 10, true), sm.dark);
+        ufoAdd(pumpBotG, ufoTubeGeo([[-.14, .24, 0], [.14, .24, 0]], .05, 10), ufoM.brass);
+        for (const q of [-1, 1]) ufoAdd(pumpBotG, ufoTubeGeo([[q * .13, .24, 0], [q * .13, .52, 0], [0, .68, 0]], .028, 8), ufoM.trim);
+        ufoAdd(pumpBotG, ufoRoundGeo(.55, .65, .45, .15, 4), sm.mint, 0, .97, 0);
+        ufoAdd(pumpBotG, ufoRoundGeo(.34, .25, .05, .02, 2), sm.dark, 0, 1.0, .22);
+        ufoBall(pumpBotG, .055, new wi({ color: 0x4df3ff }), -.07, 1.02, .25);
+        for (let k = 0; k < 3; k++) ufoBox(pumpBotG, .09, .016, .012, sm.cream, .07, .94 + k * .055, .25);
+        ufoAdd(pumpBotG, ufoTubeGeo(ufoCircle(0, .72, 0, .2, 'y', 24), .022, 6, true), ufoM.brass);
+        for (let k = 0; k < 3; k++) ufoAdd(pumpBotG, ufoTubeGeo(ufoCircle(0, 1.31 + k * .045, 0, .09 - k * .006, 'y', 16), .022, 6, true), sm.dark);
+        ufoAdd(pumpBotG, ufoTubeGeo([[-.27, 1.1, 0], [-.4, .92, .04], [-.38, .66, .12]], .033, 8), sm.dark);
+        ufoBall(pumpBotG, .07, sm.cream, -.38, .63, .12);
         const botHead = new xi(); botHead.position.set(0, 1.45, 0); pumpBotG.add(botHead);
-        ufoAdd(botHead, ufoLatheGeo([[0, 0], [.35, 0], [.38, .22], [.26, .38], [0, .42]], 12), new ji({ color: 0xff8a30, roughness: .55, emissive: 0x5a2005, emissiveIntensity: .6 }));
-        ufoBall(botHead, .08, new wi({ color: 0x4df3ff }), 0, .2, .32);
-        ufoBall(botHead, .14, ufoHaloMat(0x4df3ff, .12), 0, .2, .32);
-        const squeegeeArm = new xi(); squeegeeArm.position.set(.32, 1.05, .15); pumpBotG.add(squeegeeArm);
-        ufoAdd(squeegeeArm, ufoTubeGeo([[0, 0, 0], [.15, -.1, .25], [.2, .1, .55]], .025, 4), ufoM.brass);
-        ufoBox(squeegeeArm, .38, .04, .04, sm.dark, .2, .1, .55);
+        {
+          const g = new lr(.36, 40, 20), p = g.attributes.position;
+          for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .07 * Math.abs(Math.sin(Math.atan2(x, z) * 5)) - .04; p.setXYZ(i, x * k, y * .72 + .2, z * k); }
+          g.computeVertexNormals();
+          ufoAdd(botHead, g, new ji({ color: 0xff8a30, roughness: .45, emissive: 0x5a2005, emissiveIntensity: .6 }));
+        }
+        ufoAdd(botHead, ufoTubeGeo([[0, .45, 0], [.02, .55, 0], [.08, .6, .01]], .025, 8), sm.teal);
+        for (const q of [-1, 1]) { ufoBall(botHead, .062, new wi({ color: 0x4df3ff }), q * .12, .23, .335, 1, 1.25, .5); ufoBall(botHead, .13, ufoHaloMat(0x4df3ff, .1), q * .12, .23, .34); }
+        ufoAdd(botHead, ufoTubeGeo([[-.12, .1, .345], [0, .065, .37], [.12, .1, .345]], .012, 6), sm.dark);
+        const squeegeeArm = new xi(); squeegeeArm.position.set(.28, 1.08, .06); pumpBotG.add(squeegeeArm);
+        ufoBall(squeegeeArm, .065, ufoM.brass, 0, 0, 0);
+        ufoAdd(squeegeeArm, ufoTubeGeo([[0, 0, 0], [.16, -.14, .2], [.2, .08, .52]], .033, 8), sm.dark);
+        ufoBall(squeegeeArm, .06, sm.cream, .2, .08, .52);
+        ufoAdd(squeegeeArm, ufoTubeGeo([[.2, .04, .54], [.2, .2, .58]], .016, 6), ufoM.brass);
+        ufoBox(squeegeeArm, .38, .045, .045, sm.dark, .2, .21, .58);
 
         const _spGlyphCache = new Map();
         function spMakeGlyph(txt, col) {
