@@ -19920,7 +19920,7 @@ void main() {
         ufoAdd(ufoCabin, ufoTubeGeo(ufoCircle(p[0] - .1, p[1] + .006, p[2] + .03, .036, 'y', 28), .002, 4, true), ufoM.mugStain);
         p = onDash(Math.PI + .2, 1.208, 1.018);
         const tape = ufoBox(ufoCabin, .09, .003, .028, ufoM.tape, p[0], p[1], p[2]); tape.rotation.y = .2;
-        p = onDash(Math.PI - .12, 1.21, 1.012);
+        p = onDash(Math.PI - .34, 1.21, 1.012);
         const critter = new xi(); critter.position.set(p[0], p[1], p[2]); ufoCabin.add(critter); ufoDash.critter = critter;
         const fur = new ji({ color: 0x8fd16a, roughness: .95, emissive: 0x1a2c10 });
         ufoAdd(critter, ufoLatheGeo([[0, 0], [.035, 0], [.03, .012], [0, .012]], 20), chrome);
@@ -22127,7 +22127,7 @@ void main() {
           ufoNeon(tacoRot, [[-.28, .2, .53], [0, .08, .56], [.28, .2, .53]], 0x2a1020, .035);
         }
         ufoNeon(tacoRot, ufoCircle(0, .3, 0, 2.2, 'y', 28), 0xff4fd8, .08, true);
-        spSpin.push({ obj: tacoRot, axis: 'y', speed: .38 });
+        spSpin.push(t => { tacoRot.rotation.y = .5 * Math.sin(t * .42); });   // sways, never turns edge-on to the street
 
         // 5. Rooftop Steam Vent & Gentle Steam
         ufoAdd(T, ufoLatheGeo([[0, 0], [.18, 0], [.16, .6], [.24, .75], [0, .75]], 10), sm.dark, -2.4, 3.8, -.6);
