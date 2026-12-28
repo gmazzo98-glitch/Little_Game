@@ -5237,7 +5237,7 @@ void main() {
         }
         return h;
       }
-      var Lm = class extends Rn { constructor(e = {}) { super(), this.isMeshLambertMaterial = !0, this.type = "MeshLambertMaterial", this.color = new Me(e.color !== void 0 ? e.color : 16777215), this.emissive = new Me(e.emissive !== void 0 ? e.emissive : 0), this.emissiveIntensity = e.emissiveIntensity !== void 0 ? e.emissiveIntensity : 1, this.flatShading = !0, this.fog = !0 } }; var Mc = []; function Dt(i, e, t, n, s = 0, r = 100) { Mc.push({ minX: i, minZ: e, maxX: t, maxZ: n, minY: s, maxY: r }) } function vc(i, e, t) { for (let s of Mc) { if (s.carOnly || e + .15 < s.minY || e - 1.7 > s.maxY || i + .35 < s.minX || i - .35 > s.maxX || t + .35 < s.minZ || t - .35 > s.maxZ) continue; let r = Math.max(s.minX, Math.min(i, s.maxX)), o = Math.max(s.minZ, Math.min(t, s.maxZ)), a = i - r, l = t - o, c = a * a + l * l; if (c < .35 * .35) if (c > 1e-8) { let h = Math.sqrt(c); i = r + a / h * .35, t = o + l / h * .35 } else { let h = i - s.minX, d = s.maxX - i, f = t - s.minZ, m = s.maxZ - t, g = Math.min(h, d, f, m); g === h ? i = s.minX - .35 : g === d ? i = s.maxX + .35 : g === f ? t = s.minZ - .35 : t = s.maxZ + .35 } } return [i, t] } var mn = new Ki({ antialias: !0 }); mn.setSize(innerWidth, innerHeight); mn.setPixelRatio(Math.min(devicePixelRatio, 2)); mn.shadowMap.enabled = !0; mn.shadowMap.type = Ja; mn.toneMapping = ns; mn.toneMappingExposure = 1; document.getElementById("app").appendChild(mn.domElement); var Nt = new sr; Nt.fog = new ir(0x6f535c, 70, 1400); var Nn = new gt(65, innerWidth / innerHeight, .1, 3500); Nn.position.set(0, os(0, 10) + 1.7, 10); Nn.lookAt(0, 2.5, -12);// Shared Plains noise: integer-lattice hash (mirrored by plainsHash in JS), value noise, the gust field and the wild-prairie palette.
+      var Lm = class extends Rn { constructor(e = {}) { super(), this.isMeshLambertMaterial = !0, this.type = "MeshLambertMaterial", this.color = new Me(e.color !== void 0 ? e.color : 16777215), this.emissive = new Me(e.emissive !== void 0 ? e.emissive : 0), this.emissiveIntensity = e.emissiveIntensity !== void 0 ? e.emissiveIntensity : 1, this.flatShading = !0, this.fog = !0 } }; var Mc = []; function Dt(i, e, t, n, s = 0, r = 100) { Mc.push({ minX: i, minZ: e, maxX: t, maxZ: n, minY: s, maxY: r }) } function vc(i, e, t) { for (let s of Mc) { if (s.carOnly || e + .15 < s.minY || e - 1.7 > s.maxY || i + .35 < s.minX || i - .35 > s.maxX || t + .35 < s.minZ || t - .35 > s.maxZ) continue; let r = Math.max(s.minX, Math.min(i, s.maxX)), o = Math.max(s.minZ, Math.min(t, s.maxZ)), a = i - r, l = t - o, c = a * a + l * l; if (c < .35 * .35) if (c > 1e-8) { let h = Math.sqrt(c); i = r + a / h * .35, t = o + l / h * .35 } else { let h = i - s.minX, d = s.maxX - i, f = t - s.minZ, m = s.maxZ - t, g = Math.min(h, d, f, m); g === h ? i = s.minX - .35 : g === d ? i = s.maxX + .35 : g === f ? t = s.minZ - .35 : t = s.maxZ + .35 } } return [i, t] } var mn = new Ki({ antialias: !0 }); mn.setSize(innerWidth, innerHeight); mn.setPixelRatio(Math.min(devicePixelRatio, 2)); mn.shadowMap.enabled = !0; mn.shadowMap.type = Ja; mn.toneMapping = ns; mn.toneMappingExposure = 1; document.getElementById("app").appendChild(mn.domElement); var Nt = new sr; Nt.fog = new ir(0x6f535c, 70, 1400); var Nn = new gt(65, innerWidth / innerHeight, .1, 3500); Nn.position.set(23, os(23, 1.1) + 1.7, 1.1); Nn.lookAt(0, 3.9, -5.6); /* first frame: the station, the sign and the sun going down the road */// Shared Plains noise: integer-lattice hash (mirrored by plainsHash in JS), value noise, the gust field and the wild-prairie palette.
       var PLAINS_NOISE_GLSL = `
       float ihash(ivec2 c) {
         uint h = uint(c.x) * 0x27d4eb2du ^ uint(c.y) * 0x165667b1u;
@@ -5320,7 +5320,7 @@ void main() {
       }
 `;
       var Xm = new dt(new lr(900, 32, 20), new rt({
-        side: _t, depthWrite: !1, fog: !1, uniforms: { sunDir: { value: new P(-.985, .062, -.15).normalize() }, moonDir: { value: new P(52, 26, 20).normalize() }, uNight: { value: 0 }, uDay: { value: 0 }, uOvercast: { value: 0 }, uForestSkyline: { value: 0 }, uPlains: { value: 0 }, uPlaya: { value: 0 }, uStormGlow: { value: 0 }, uHeatLightning: { value: 0 }, uStormDrift: { value: 0 }, uStormPower: { value: 0 }, uRain: { value: 0 }, uBoltFlash: { value: 0 }, uBoltKind: { value: 0 }, uBoltOff: { value: 0 }, uBoltSeed: { value: 0 }, uTime: { value: 0 }, uCover: { value: .5 } }, vertexShader: `
+        side: _t, depthWrite: !1, fog: !1, uniforms: { sunDir: { value: new P(-.985, .062, -.15).normalize() }, moonDir: { value: new P(52, 26, 20).normalize() }, uNight: { value: 0 }, uDay: { value: 0 }, uOvercast: { value: 0 }, uForestSkyline: { value: 0 }, uPlains: { value: 0 }, uPlaya: { value: 0 }, uStormGlow: { value: 0 }, uHeatLightning: { value: 0 }, uStormDrift: { value: 0 }, uStormPower: { value: 0 }, uRain: { value: 0 }, uBoltFlash: { value: 0 }, uBoltKind: { value: 0 }, uBoltOff: { value: 0 }, uBoltSeed: { value: 0 }, uTime: { value: 0 }, uCover: { value: .5 }, uDesert: { value: 0 }, uZen: { value: new Me() }, uMid: { value: new Me() }, uLow: { value: new Me() }, uHorSun: { value: new Me() }, uHorAway: { value: new Me() }, uCloudLit: { value: new Me() }, uCloudDark: { value: new Me() } }, vertexShader: `
       varying vec3 vDir;
       void main(){
         vDir = normalize(position);
@@ -5465,11 +5465,20 @@ void main() {
       }
       vec3 milkyWay(vec3 dir) {
         float n0 = dot(dir, normalize(vec3(0.34, 0.78, -0.52)));
-        float band = exp(-n0 * n0 / 0.035);
-        float core = exp(-n0 * n0 / 0.008);
-        float grain = vn(dir.xy * 11.0 + dir.z * 5.0) * 0.6 + vn(dir.zy * 23.0 + 3.1) * 0.4;
-        float dust = smoothstep(0.35, 0.70, vn(vec2(n0 * 22.0, dot(dir, normalize(vec3(-0.5, 0.0, 0.85))) * 7.0)));
-        return vec3(0.19, 0.205, 0.27) * band * (0.35 + 0.80 * grain) * (1.0 - 0.55 * dust * core) * 0.50;
+        float along = dot(dir, normalize(vec3(-0.5, 0.0, 0.85)));
+        float wob = (vn(vec2(along * 5.0, n0 * 4.0)) - 0.5) * 0.10;
+        float band = exp(-pow(n0 + wob, 2.0) / 0.022);
+        float core = exp(-pow(n0 + wob, 2.0) / 0.004);
+        // mottled star clouds at three scales, split by a ragged dust lane
+        vec2 q = vec2(along * 26.0, n0 * 40.0 + dir.y * 7.0);
+        float cloud = vn(q) * 0.5 + vn(q * 2.7 + 4.0) * 0.32 + vn(q * 7.3 + 9.0) * 0.18;
+        float lane = smoothstep(0.42, 0.66, vn(vec2(along * 11.0, n0 * 26.0) + 2.0) * 0.65 + vn(vec2(along * 31.0, n0 * 70.0)) * 0.35);
+        float glow = band * (0.10 + 1.25 * cloud * cloud) * (1.0 - 0.80 * lane * core);
+        // and the unresolved stars themselves
+        vec2 sg = vec2(atan(dir.z, dir.x) * 260.0, dir.y * 420.0);
+        float h = fract(sin(dot(floor(sg), vec2(127.1, 311.7))) * 43758.5453);
+        float speck = step(0.955, h) * (1.0 - smoothstep(0.12, 0.42, length(fract(sg) - 0.5)));
+        return vec3(0.17, 0.19, 0.27) * glow * 0.46 + vec3(0.55, 0.60, 0.72) * speck * band * (0.25 + cloud) * (1.0 - 0.6 * lane * core) * 0.55;
       }
       // Three bands of far country under the horizon haze: swells, shelterbelts and the odd grove.
       void plainsLand(inout vec3 col, vec3 dir, vec3 pHaze) {
@@ -5493,6 +5502,156 @@ void main() {
         }
       }
 
+      uniform float uDesert;
+      uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uHorSun; uniform vec3 uHorAway;
+      uniform vec3 uCloudLit; uniform vec3 uCloudDark;
+
+      float h11(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+      float vn1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h11(i), h11(i + 1.0), f); }
+      // wrapped 1D value noise around the horizon: N cells per full turn, so there is never a seam at +/- pi
+      float ringN(float u, float N, float seed) {
+        float x = u * N, i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f);
+        return mix(h11(mod(i, N) + seed), h11(mod(i + 1.0, N) + seed), f);
+      }
+      // One horizon rank of flat-topped mesas and narrow buttes: cliff face, then a talus skirt into the plain.
+      float mesaLine(float a, float N, float seed, float hMax, float fill) {
+        float u = a / 6.2831853 + 0.5;
+        float x = u * N;
+        float cell = floor(x);
+        float rough = (ringN(u, N * 23.0, seed + 3.0) - 0.5) * 0.10 + (ringN(u, N * 71.0, seed + 9.0) - 0.5) * 0.05;
+        float h = 0.0;
+        for (int k = -1; k <= 1; k++) {
+          float c = cell + float(k);
+          float id = mod(c, N) + seed * 17.0;
+          if (h11(id + 0.5) > fill) continue;
+          float centre = c + 0.25 + 0.5 * h11(id + 1.7);
+          float butte = step(0.68, h11(id + 2.9));
+          float top = mix(0.10 + 0.34 * h11(id + 4.1), 0.035 + 0.05 * h11(id + 4.1), butte);
+          float height = hMax * mix(0.45 + 0.4 * h11(id + 5.3), 0.72 + 0.28 * h11(id + 5.3), butte);
+          float d = abs(x - centre + rough * 0.22) - top;
+          float cliff = 0.045, talus = 0.30 + 0.30 * h11(id + 6.6);
+          float prof = d < 0.0 ? 1.0 : (d < cliff ? mix(1.0, 0.56, d / cliff) : 0.56 * pow(max(0.0, 1.0 - (d - cliff) / talus), 1.7));
+          // stepped crown: a second, smaller cap on some of the wide mesas
+          prof += (1.0 - butte) * step(0.5, h11(id + 7.7)) * 0.16 * (1.0 - smoothstep(0.0, 0.03, abs(x - centre - top * 0.35) - top * 0.3));
+          h = max(h, height * (prof + rough * smoothstep(0.0, 0.3, prof)));
+        }
+        return h;
+      }
+      // Desert dusk colour for a direction. Shared keyframes come from the clock; the azimuth decides
+      // how much of the sunset's fire this part of the sky gets.
+      vec3 desertHazeCol(vec3 dir) {
+        float az = dot(normalize(dir.xz + 1e-5), normalize(sunDir.xz + 1e-5));
+        float t = pow(clamp(0.5 + 0.5 * az, 0.0, 1.0), 2.2);
+        return mix(uHorAway, uHorSun, t);
+      }
+      vec3 desertSkyCol(vec3 dir) {
+        float y = max(dir.y, 0.0);
+        float az = dot(normalize(dir.xz + 1e-5), normalize(sunDir.xz + 1e-5));
+        float toward = pow(clamp(0.5 + 0.5 * az, 0.0, 1.0), 2.2);
+        vec3 hz = mix(uHorAway, uHorSun, toward);
+        vec3 low = mix(mix(uLow, uMid, 0.45), uLow, toward);
+        vec3 c = mix(hz, low, smoothstep(0.0, 0.11, y));
+        c = mix(c, uMid, smoothstep(0.07, 0.30, y));
+        c = mix(c, uZen, smoothstep(0.20, 0.72, y));
+        // the anti-twilight arch: a rose band above the earth's own blue shadow, opposite the sun
+        float anti = pow(clamp(-az, 0.0, 1.0), 1.5) * (1.0 - uNight);
+        c += (uLow * 0.55 + vec3(0.04, 0.0, 0.02)) * anti * exp(-pow((y - 0.085) / 0.045, 2.0)) * 0.55;
+        c = mix(c, uMid * 0.8 + vec3(0.0, 0.01, 0.05), anti * (1.0 - smoothstep(0.0, 0.055, y)) * 0.55);
+        return c;
+      }
+      // value noise that wraps in x with period N, so cloud bands close cleanly around the whole sky
+      float pn2(vec2 p, float N) {
+        vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
+        float x0 = mod(i.x, N), x1 = mod(i.x + 1.0, N);
+        return mix(mix(sh21(vec2(x0, i.y)), sh21(vec2(x1, i.y)), f.x), mix(sh21(vec2(x0, i.y + 1.0)), sh21(vec2(x1, i.y + 1.0)), f.x), f.y);
+      }
+      float cloudFbm(vec2 p, float N, float fw) {
+        float s = 0.0, a = 0.5, f = 1.0;
+        for (int i = 0; i < 5; i++) {
+          float k = 1.0 - smoothstep(0.3, 0.9, fw * f);
+          s += a * mix(0.5, pn2(p * f + float(i) * vec2(0.0, 19.3), N * f), k);
+          a *= 0.52; f *= 2.0;
+        }
+        return s;
+      }
+      // Evening stratus: long flat bars stacked above the horizon, lit on their undersides by the low sun.
+      void desertClouds(inout vec3 col, vec3 dir, float fwb) {
+        float y = dir.y;
+        if (y < 0.014 || y > 0.56) return;
+        float az = dot(normalize(dir.xz + 1e-5), normalize(sunDir.xz + 1e-5));
+        float toward = pow(clamp(0.5 + 0.5 * az, 0.0, 1.0), 3.0);
+        float u = atan(dir.z, dir.x) / 6.2831853 + 0.5;
+        // band spacing opens with elevation, the way a flat cloud deck looks from underneath
+        float v = log(y + 0.055);
+        float fwy = fwidth(y) / (y + 0.055);
+        float night = 1.0 - 0.6 * uNight;
+        for (int i = 0; i < 2; i++) {
+          float fi = float(i);
+          float N = 9.0 + 6.0 * fi;
+          float vs = 5.5 + 3.5 * fi;
+          float drift = uTime * (0.0006 + 0.0004 * fi);
+          float warp = pn2(vec2((u + drift) * N * 2.0, v * 2.3 + fi * 9.0), N * 2.0) - 0.5;
+          vec2 q = vec2((u + drift) * N + fi * 3.0, v * vs + warp * 1.5 + u * 0.0);
+          float fw = fwy * vs;
+          float n = cloudFbm(q, N, fw);
+          float nLow = cloudFbm(q - vec2(0.0, 0.34), N, fw);
+          float patchy = smoothstep(0.30, 0.68, pn2(vec2((u + drift * 0.5) * 7.0, v * 1.6 + 4.0 * fi), 7.0));
+          float th = i == 0 ? 0.535 : 0.575;
+          float cov = smoothstep(th, th + 0.17, n) * (0.25 + 0.75 * patchy);
+          cov *= smoothstep(0.014, 0.05, y) * (1.0 - smoothstep(0.24 + 0.1 * fi, 0.54, y));
+          float under = clamp((n - nLow) * 6.0 + 0.25, 0.0, 1.0);
+          float thin = 1.0 - smoothstep(th + 0.02, th + 0.22, n);
+          float fire = clamp(under * 0.75 + thin * 0.45, 0.0, 1.0) * (0.22 + 0.78 * toward);
+          vec3 cc = mix(uCloudDark, uCloudLit, fire);
+          cc = mix(cc, desertHazeCol(dir), 1.0 - smoothstep(0.0, 0.11, y));
+          col = mix(col, cc, cov * (0.92 - 0.24 * fi) * night);
+        }
+      }
+      // Three ranks of mesa country, each a step closer, darker and sharper.
+      void desertHorizon(inout vec3 col, vec3 dir) {
+        float y = dir.y;
+        if (y > 0.13) return;
+        float a = atan(dir.z, dir.x);
+        vec3 hz = desertHazeCol(dir);
+        float az = dot(normalize(dir.xz + 1e-5), normalize(sunDir.xz + 1e-5));
+        float toward = pow(clamp(0.5 + 0.5 * az, 0.0, 1.0), 3.0);
+        float aa = max(fwidth(y) * 0.8, 0.00035);
+        // keep the highway's two vanishing points open
+        float corridor = mix(0.30, 1.0, smoothstep(0.035, 0.24, abs(sin(a))));
+        vec3 rock = mix(vec3(0.075, 0.032, 0.070), vec3(0.0022, 0.0038, 0.011), uNight);
+        for (int i = 0; i < 3; i++) {
+          float fi = float(i);
+          float swell = ringN(a / 6.2831853 + 0.5, 19.0 + 8.0 * fi, fi * 31.0 + 4.0);
+          float grain = ringN(a / 6.2831853 + 0.5, 260.0 + 120.0 * fi, fi * 7.0 + 1.0);
+          float h;
+          if (i == 0) h = 0.008 + 0.016 * swell + mesaLine(a, 23.0, 5.0, 0.050, 0.85) + grain * 0.0016;
+          else if (i == 1) h = 0.004 + 0.011 * swell * swell + mesaLine(a, 15.0, 11.0, 0.040, 0.60) + grain * 0.0012;
+          else h = 0.0012 + 0.007 * swell * swell * swell + mesaLine(a, 11.0, 23.0, 0.026, 0.40) + grain * 0.0010;
+          h *= corridor;
+          // the landmark: one tall butte standing clear to the side of where the sun goes down
+          if (i == 1) {
+            float u = mod(a - (-2.875) + 3.14159265, 6.2831853) - 3.14159265;
+            float jag = ringN(a / 6.2831853 + 0.5, 1500.0, 3.0), crag = ringN(a / 6.2831853 + 0.5, 520.0, 8.0);
+            float d = abs(u) + (crag - 0.5) * 0.0055 + (jag - 0.5) * 0.002;
+            // sheer caprock walls over a concave apron of fallen stone
+            float cap = 1.0 - smoothstep(0.0125, 0.0165, d);
+            float crest = 0.036 + 0.0045 * crag + 0.002 * jag - 0.004 * smoothstep(0.0, 0.012, u);
+            float talus = 0.019 * pow(max(0.0, 1.0 - max(d - 0.013, 0.0) / 0.058), 2.1);
+            float spire = (1.0 - smoothstep(0.0021, 0.0036, abs(u - 0.030 + (jag - 0.5) * 0.0015))) * (0.028 + 0.004 * jag);
+            h = max(h, max(max(cap * crest, talus), spire));
+          }
+          float haze = i == 0 ? 0.70 : (i == 1 ? 0.44 : 0.20);
+          vec3 lc = mix(rock, hz, haze);
+          // horizontal rock strata on the closer faces
+          float strata = vn1(y * 900.0 + fi * 13.0 + 2.0 * vn1(a * 40.0));
+          lc *= 1.0 + (strata - 0.5) * 0.16 * fi * (1.0 - smoothstep(0.0, 0.004, abs(y - h * 0.62) - h * 0.3));
+          // evening haze pools at the foot of each rank
+          lc = mix(lc, hz, (1.0 - smoothstep(0.0, max(h, 0.001) * 0.85, y)) * (0.55 - 0.13 * fi));
+          // the sun catches the western rims
+          lc += uCloudLit * toward * (1.0 - smoothstep(0.0, 0.0022, h - y)) * (0.10 + 0.10 * fi) * (1.0 - uNight);
+          col = mix(col, lc, 1.0 - smoothstep(h - aa, h + aa, y));
+        }
+      }
       void main() {
         vec3 direction = normalize(vDir);
         float h = clamp(direction.y, -.05, 1.0);
@@ -5534,6 +5693,10 @@ void main() {
           col = mix(col, pc, uPlaya);
           haze = mix(haze, pHz, uPlaya);
         }
+        if (uDesert > 0.001) {
+          col = mix(col, desertSkyCol(direction), uDesert);
+          haze = mix(haze, desertHazeCol(direction), uDesert);
+        }
         if (uRain > 0.01) {
           // A rain deck: a mottled grey blanket that takes the light of the hour, hides the sun, moon and stars, and
           // leaves the horizon a little paler than the zenith.
@@ -5548,12 +5711,23 @@ void main() {
         float s = max(dot(direction, sunDir), 0.0);
         float sunDisc = smoothstep(.99920, .99962, s);
         float sunVis = (1.0 - uNight) * (1.0 - 0.82 * uOvercast) * (1.0 - 0.96 * uRain);
-        col += (vec3(1.0, .82, .52) * sunDisc * 1.45 + vec3(1.0, .62, .30) * pow(s, 500.0) * 1.6 + vec3(1.0, .48, .20) * pow(s, 10.0) * .38) * sunVis;
+        col += (vec3(1.0, .82, .52) * sunDisc * 1.45 + vec3(1.0, .62, .30) * pow(s, 500.0) * 1.6 + vec3(1.0, .48, .20) * pow(s, 10.0) * .38) * sunVis * (1.0 - uDesert);
+        if (uDesert > 0.001 && sunDir.y > -0.04) {
+          // a big, soft-edged evening sun: gold at the crown, deep orange where it meets the dust
+          float ang = acos(clamp(dot(direction, sunDir), -1.0, 1.0));
+          float disc = 1.0 - smoothstep(0.0315, 0.0332, ang);
+          vec3 sunC = mix(vec3(2.0, 0.36, 0.035), vec3(2.9, 1.28, 0.20), smoothstep(-0.028, 0.028, direction.y - sunDir.y));
+          sunC *= mix(vec3(1.0, 0.70, 0.55), vec3(1.0), smoothstep(0.0, 0.07, direction.y));
+          float up = smoothstep(-0.04, 0.0, sunDir.y) * uDesert * (1.0 - 0.9 * uOvercast);
+          col = mix(col, sunC, disc * up);
+          col += (vec3(0.90, 0.33, 0.06) * exp(-ang * 26.0) * 0.55 + vec3(0.55, 0.17, 0.05) * exp(-ang * 6.0) * 0.30) * up;
+        }
+        if (uDesert > 0.001 && direction.y > 0.0) { vec3 clear = col; desertClouds(col, direction, fwb); col = mix(clear, col, uDesert * (1.0 - uRain)); }
         float m = max(dot(direction, moonDir), 0.0);
         float moonVis = smoothstep(.08, .82, uNight) * (1.0 - uDay) * (1.0 - 0.75 * uOvercast) * (1.0 - 0.94 * uRain);
         float moonDisc = smoothstep(.99938, .99964, m);
         col += (vec3(.84, .90, .98) * moonDisc * 1.55 + vec3(.22, .28, .42) * pow(m, 95.0) * .28 + vec3(.09, .13, .22) * pow(m, 12.0) * .08) * moonVis;
-        col = mix(haze, col, smoothstep(-.025, .16 - .13 * pl, h));
+        col = mix(haze, col, smoothstep(-.025, .16 - .13 * pl - .13 * uDesert, h));
 
         float stormAzC = -0.65 + uStormDrift * 0.35;
         float stormProx = 0.0;
@@ -5573,7 +5747,8 @@ void main() {
           }
         }
         // Above the highest possible ridge, all three silhouette masks are zero.
-        if (direction.y < .18) {
+        if (uDesert > 0.5) desertHorizon(col, direction);
+        else if (direction.y < .18) {
           float a = atan(direction.z, direction.x);
           float nwDir = smoothstep(-0.2, 0.85, -direction.x * 0.7 - direction.z * 0.5) * uForestSkyline;
           float serration = (0.5 + 0.5 * sin(a * 95.0) * cos(a * 143.0)) * 0.011 * nwDir;
@@ -5924,6 +6099,9 @@ void main() {
         shader.uniforms.uOvercast = Xm.material.uniforms.uOvercast;
         shader.uniforms.uStormWind = plainsStormWindUniform;
         shader.uniforms.uRain = Xm.material.uniforms.uRain;
+        shader.uniforms.uDesert = Xm.material.uniforms.uDesert;
+        shader.uniforms.uHorSun = Xm.material.uniforms.uHorSun;
+        shader.uniforms.uHorAway = Xm.material.uniforms.uHorAway;
         shader.uniforms.PLAINS_LANES = plainsLanesUniform;
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vDesertWorld;\nvarying vec3 vDesertWorldNormal;')
@@ -5932,6 +6110,7 @@ void main() {
           .replace('#include <common>', `#include <common>
       varying vec3 vDesertWorld;
       varying vec3 vDesertWorldNormal;
+      float deBumpAmt, deRipAmt, dePebble;
       uniform vec4 coupeFootprint;
       uniform float uWetness;
       uniform vec3 uSkyTone;
@@ -5986,7 +6165,31 @@ void main() {
       uniform float uOvercast;
       uniform float uStormWind;
       uniform float uRain;
+      uniform float uDesert;
+      uniform vec3 uHorSun;
+      uniform vec3 uHorAway;
       ${PLAINS_SKY_GLSL}
+      // ---------- Route 66 desert floor ----------
+      // Cellular noise: distance to the nearest and second nearest jittered point.
+      vec3 deCell(vec2 q) {
+        vec2 i = floor(q), f = fract(q);
+        float d1 = 8.0, d2 = 8.0, id = 0.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          vec2 g = vec2(float(x), float(y));
+          vec2 o = vec2(sandHash(i + g), sandHash(i + g + 31.7));
+          vec2 r = g + 0.15 + 0.7 * o - f;
+          float d = dot(r, r);
+          if (d < d1) { d2 = d1; d1 = d; id = sandHash(i + g + 7.3); } else if (d < d2) d2 = d;
+        }
+        return vec3(sqrt(d1), sqrt(d2), id);
+      }
+      // Wind ripples run across the prevailing wind, bent by a slow noise so no line is straight.
+      float deRipple(vec2 p) {
+        float warp = sandNoise(p * 0.55) * 2.6 + sandNoise(p * 0.13) * 6.0;
+        float ph = dot(p, vec2(0.86, 0.51)) * 26.0 + warp * 4.6 + sandNoise(p * 2.3) * 5.0 + sandNoise(p * 6.1) * 1.6;
+        float w = fract(ph / 6.28318);
+        return w < 0.68 ? smoothstep(0.0, 0.68, w) : 1.0 - smoothstep(0.68, 1.0, w);
+      }
       // ---------- Great Plains ground ----------
       ${PLAINS_NOISE_GLSL}
       ${PLAINS_LANES_GLSL}
@@ -6224,18 +6427,20 @@ void main() {
       float west = 0.0, east = 0.0, apron = 0.0;
       float motelApron = 0.0, dinerApron = 0.0;
       if (p.y < 0.0 && p.y > -28.0) {
+        // hand-laid tar never ends on a ruled line
+        vec2 pj = p + (vec2(sandNoise(p * 1.7), sandNoise(p * 1.7 + 31.0)) - 0.5) * 0.7 + (vec2(sandNoise(p * 7.0), sandNoise(p * 7.0 + 9.0)) - 0.5) * 0.22;
         if (abs(p.x) < 29.0) {
-          west = desertRect(p, vec2(${forecourt[0][0]}, ${forecourt[0][1]}), vec2(${forecourt[0][2]}, ${forecourt[0][3]}), .40);
-          apron = desertRect(p, vec2(${forecourt[1][0]}, ${forecourt[1][1]}), vec2(${forecourt[1][2]}, ${forecourt[1][3]}), .55);
-          east = desertRect(p, vec2(${forecourt[2][0]}, ${forecourt[2][1]}), vec2(${forecourt[2][2]}, ${forecourt[2][3]}), .40);
+          west = desertRect(pj, vec2(${forecourt[0][0]}, ${forecourt[0][1]}), vec2(${forecourt[0][2]}, ${forecourt[0][3]}), .40);
+          apron = desertRect(pj, vec2(${forecourt[1][0]}, ${forecourt[1][1]}), vec2(${forecourt[1][2]}, ${forecourt[1][3]}), .55);
+          east = desertRect(pj, vec2(${forecourt[2][0]}, ${forecourt[2][1]}), vec2(${forecourt[2][2]}, ${forecourt[2][3]}), .40);
         } else if (abs(p.x - ${motelX}.0) < 29.0) {
-          west = desertRect(p, vec2(${forecourt[3][0]}, ${forecourt[3][1]}), vec2(${forecourt[3][2]}, ${forecourt[3][3]}), .40);
-          motelApron = desertRect(p, vec2(${forecourt[4][0]}, ${forecourt[4][1]}), vec2(${forecourt[4][2]}, ${forecourt[4][3]}), .55);
-          east = desertRect(p, vec2(${forecourt[5][0]}, ${forecourt[5][1]}), vec2(${forecourt[5][2]}, ${forecourt[5][3]}), .40);
+          west = desertRect(pj, vec2(${forecourt[3][0]}, ${forecourt[3][1]}), vec2(${forecourt[3][2]}, ${forecourt[3][3]}), .40);
+          motelApron = desertRect(pj, vec2(${forecourt[4][0]}, ${forecourt[4][1]}), vec2(${forecourt[4][2]}, ${forecourt[4][3]}), .55);
+          east = desertRect(pj, vec2(${forecourt[5][0]}, ${forecourt[5][1]}), vec2(${forecourt[5][2]}, ${forecourt[5][3]}), .40);
         } else if (abs(p.x - ${dinerX}.0) < 29.0) {
-          west = desertRect(p, vec2(${forecourt[6][0]}, ${forecourt[6][1]}), vec2(${forecourt[6][2]}, ${forecourt[6][3]}), .40);
-          dinerApron = desertRect(p, vec2(${forecourt[7][0]}, ${forecourt[7][1]}), vec2(${forecourt[7][2]}, ${forecourt[7][3]}), .55);
-          east = desertRect(p, vec2(${forecourt[8][0]}, ${forecourt[8][1]}), vec2(${forecourt[8][2]}, ${forecourt[8][3]}), .40);
+          west = desertRect(pj, vec2(${forecourt[6][0]}, ${forecourt[6][1]}), vec2(${forecourt[6][2]}, ${forecourt[6][3]}), .40);
+          dinerApron = desertRect(pj, vec2(${forecourt[7][0]}, ${forecourt[7][1]}), vec2(${forecourt[7][2]}, ${forecourt[7][3]}), .55);
+          east = desertRect(pj, vec2(${forecourt[8][0]}, ${forecourt[8][1]}), vec2(${forecourt[8][2]}, ${forecourt[8][3]}), .40);
         }
       }
 
@@ -6380,6 +6585,137 @@ void main() {
         vec3 driftCol = mix(sand, vec3(0.76, 0.74, 0.70), playaAmt);
         ground = mix(ground, driftCol * (.92 + .12 * sin(p.x * .45 + p.y * 1.9)), sandDrift * .76);
       }
+      float deAmt = (1.0 - nwH(p.x, 5200.0, 26000.0)) * (1.0 - nwH(bioS, 5200.0, 9200.0)) * (1.0 - playaAmt);
+      float deDist = length(vDesertWorld - cameraPosition);
+      deBumpAmt = 0.0; deRipAmt = 0.0; dePebble = 0.0;
+      if (deAmt > 0.001) {
+        float paved = max(asphaltMask, max(max(apron, pavedApron), srTurnout));
+        float soil = deAmt * (1.0 - paved);
+        float footPx = max(length(fwidth(p)), 1e-4);      // metres per pixel: detail fades before it can shimmer
+        if (soil > 0.001) {
+          // broad country: rust-red sand, pale caliche flats and darker gravel pavement
+          vec2 wp = p + 18.0 * vec2(sandNoise(p * 0.031), sandNoise(p * 0.031 + 19.0));
+          mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+          vec2 rp = rot * wp;
+          float a1 = sandNoise(wp * 0.022) * 0.65 + sandNoise(rp * 0.061 + 2.0) * 0.35;
+          float a2 = sandNoise(rp * 0.048 + 7.0) * 0.62 + sandNoise(wp * 0.13 + 1.0) * 0.38;
+          float a3 = sandNoise(rp * 0.17 + 3.0);
+          vec3 red = vec3(.40, .215, .118), tan = vec3(.52, .365, .225), grav = vec3(.245, .170, .125), pale = vec3(.53, .39, .265);
+          vec3 sc = mix(red, tan, smoothstep(0.32, 0.70, a1 * 0.75 + a3 * 0.25));
+          float gravAmt = smoothstep(0.55, 0.72, a2);
+          sc = mix(sc, grav, gravAmt * 0.75);
+          float caliche = smoothstep(0.66, 0.84, sandNoise(rp * 0.040 + 31.0) * 0.7 + sandNoise(wp * 0.15) * 0.3) * (1.0 - gravAmt);
+          sc = mix(sc, pale, caliche * 0.55);
+          sc *= 0.90 + 0.20 * sandNoise(p * 0.8);
+          // grain: coarse sand speckle close to the boots
+          float g1 = 1.0 - smoothstep(0.012, 0.05, footPx);
+          if (g1 > 0.0) sc *= 1.0 + (sandNoise(p * 38.0) - 0.5) * 0.34 * g1;
+          // gravel: individual stones seen as dots of pale and dark rock
+          float g2 = 1.0 - smoothstep(0.02, 0.075, footPx);
+          if (g2 > 0.0) {
+            vec3 c = deCell(p * 9.0);
+            float rad = 0.07 + 0.27 * c.z * c.z;
+            float stone = (1.0 - smoothstep(rad - 0.09, rad, c.x)) * step(0.72 - 0.42 * gravAmt, fract(c.z * 7.13));
+            vec3 stoneC = sc * mix(0.55, 1.35, fract(c.z * 3.71));
+            sc = mix(sc, stoneC, stone * g2);
+            dePebble = stone * g2 * rad * sqrt(max(0.0, 1.0 - (c.x * c.x) / (rad * rad)));
+          }
+          // sun-cracked clay on the pale flats
+          float g3 = caliche * (1.0 - smoothstep(0.02, 0.09, footPx));
+          if (g3 > 0.01) {
+            vec3 c = deCell(p * 2.3 + 0.35 * vec2(sandNoise(p * 4.0), sandNoise(p * 4.0 + 5.0)));
+            float crack = 1.0 - smoothstep(0.0, 0.055, c.y - c.x);
+            sc *= 1.0 - 0.45 * crack * g3;
+            sc *= 1.0 + (c.z - 0.5) * 0.16 * g3;
+          }
+          natGround = sc;
+          ground = mix(ground, sc * mix(1.0, 0.86, shoulder), soil);
+          deRipAmt = soil * (1.0 - gravAmt) * (1.0 - caliche) * smoothstep(0.52, 0.74, sandNoise(p * 0.11 + 4.0)) * smoothstep(0.30, 0.62, sandNoise(p * 0.43 + 8.0)) * (1.0 - smoothstep(0.03, 0.10, footPx));
+          deBumpAmt = soil * (1.0 - smoothstep(14.0, 46.0, deDist));
+          // the graded verge: crushed stone thrown off the highway, ragged where it meets the sand
+          float verge = (1.0 - smoothstep(3.5, 5.2 + 1.3 * sandNoise(p * 0.7), abs(p.y))) * deAmt * (1.0 - paved);
+          if (verge > 0.001) {
+            vec3 c = deCell(p * 16.0);
+            float gv = 1.0 - smoothstep(0.015, 0.06, footPx);
+            vec3 vc = vec3(.27, .215, .165) * (0.85 + 0.3 * sandNoise(p * 3.0));
+            vc = mix(vc, mix(vec3(.12, .09, .075), vec3(.55, .48, .39), c.z), gv * (1.0 - smoothstep(0.28, 0.45, c.x)));
+            ground = mix(ground, vc, verge * 0.92);
+          }
+        }
+        // the lots: sun-greyed old tar on the flanks, a poured slab under the canopy
+        float lot = max(west, east) * deAmt * (1.0 - road);
+        if (lot > 0.001) {
+          float g1 = 1.0 - smoothstep(0.01, 0.06, footPx);
+          vec3 tar = vec3(.115, .098, .088) * (0.72 + 0.34 * sandNoise(p * 0.45) + 0.22 * sandNoise(p * 2.1));
+          vec3 ag = deCell(p * 24.0);
+          tar = mix(tar, mix(vec3(.05, .04, .04), vec3(.34, .29, .24), ag.z), g1 * (1.0 - smoothstep(0.2, 0.42, ag.x)) * 0.8);
+          vec3 ck = deCell(p * 0.55 + 0.4 * vec2(sandNoise(p * 1.1), sandNoise(p * 1.1 + 5.0)));
+          float crk = 1.0 - smoothstep(0.004, 0.004 + footPx * 0.8, ck.y - ck.x);
+          tar = mix(tar, vec3(.035, .026, .022), crk * (1.0 - smoothstep(0.04, 0.16, footPx)) * 0.62 * smoothstep(0.42, 0.66, sandNoise(p * 0.6 + 21.0)));
+          float drift = smoothstep(0.50, 0.82, sandNoise(p * 0.33 + 8.0) * 0.65 + sandNoise(p * 1.9) * 0.35);
+          tar = mix(tar, vec3(.33, .215, .135) * (0.85 + 0.3 * sandNoise(p * 5.0)), drift * 0.72);
+          ground = mix(ground, tar, lot);
+        }
+        float slab = apron * deAmt * (1.0 - lot);
+        if (slab > 0.001) {
+          float mott = (sandNoise(p * 0.6) - 0.5) * 0.34 + (sandNoise(p * 3.3) - 0.5) * 0.16 + (sandNoise(p * 21.0) - 0.5) * 0.22 * (1.0 - smoothstep(0.01, 0.05, footPx));
+          vec3 con = ground * (1.0 + mott);
+          vec2 jt = abs(fract(p / vec2(4.2, 3.6)) - 0.5) * vec2(4.2, 3.6);
+          float joint = 1.0 - smoothstep(0.012, 0.012 + footPx, min(vec2(2.1, 1.8).x - jt.x, vec2(2.1, 1.8).y - jt.y));
+          con *= 1.0 - 0.34 * joint;
+          // decades of drips beside the pumps and where cars stood
+          float drip = 0.0;
+          drip = max(drip, 1.0 - smoothstep(0.2, 1.1, length((p - vec2(-2.5, -8.0)) * vec2(0.8, 1.2)) + (sandNoise(p * 3.0) - 0.5) * 0.9));
+          drip = max(drip, 1.0 - smoothstep(0.2, 1.3, length((p - vec2(3.2, -7.7)) * vec2(0.8, 1.2)) + (sandNoise(p * 2.6 + 4.0) - 0.5) * 0.9));
+          drip = max(drip, smoothstep(0.70, 0.86, sandNoise(p * 1.25 + 17.0)) * 0.65);
+          con *= 1.0 - 0.45 * drip;
+          float blown = smoothstep(0.55, 0.85, sandNoise(p * 0.5 + 2.0) * 0.6 + sandNoise(p * 2.4) * 0.4);
+          con = mix(con, vec3(.34, .23, .15), blown * 0.35);
+          ground = mix(ground, con, slab);
+        }
+        // the highway itself: aggregate, sealed cracks, polished wheel paths and drips
+        float roadHere = road * deAmt;
+        if (roadHere > 0.001) {
+          float g1 = 1.0 - smoothstep(0.008, 0.05, footPx);
+          vec3 asp = vec3(.052, .048, .052);
+          asp *= 0.86 + 0.28 * sandNoise(p * vec2(0.11, 0.9)) + 0.0;
+          asp *= 1.0 + (sandNoise(p * 26.0) - 0.5) * 0.75 * g1;
+          vec3 ag = deCell(p * 34.0);
+          asp = mix(asp, vec3(.16, .14, .12), g1 * step(0.80, ag.z) * (1.0 - smoothstep(0.2, 0.4, ag.x)));
+          float lane = abs(abs(latCoord) - 1.55);
+          float track = 1.0 - smoothstep(0.12, 0.75, abs(lane - 0.62));
+          asp *= 1.0 - 0.16 * track;
+          asp *= 1.0 - 0.30 * (1.0 - smoothstep(0.05, 0.42, lane)) * smoothstep(0.45, 0.75, sandNoise(p * vec2(0.7, 3.0)));
+          vec2 cq = p + 0.55 * vec2(sandNoise(p * 1.3), sandNoise(p * 1.3 + 9.0));
+          vec3 ck = deCell(cq * vec2(0.20, 0.42));
+          float crack = 1.0 - smoothstep(0.001, 0.001 + footPx * 0.32, (ck.y - ck.x));
+          crack *= smoothstep(0.56, 0.74, sandNoise(p * 0.05 + 2.0)) * 0.8;
+          asp = mix(asp, vec3(.012, .011, .014), crack * (1.0 - smoothstep(0.03, 0.14, footPx)));
+          float patchM = smoothstep(0.70, 0.73, sandNoise(floor(p * vec2(0.19, 0.62)) * 0.73 + 5.0));
+          asp = mix(asp, vec3(.030, .030, .036), patchM * 0.65);
+          // repaint: chalky, chipped, faintly yellow down the middle
+          float chip = smoothstep(0.28, 0.55, sandNoise(p * 7.0) * 0.6 + sandNoise(p * 1.1) * 0.4);
+          float aaL = max(fwidth(latCoord), 0.004);
+          float dashD = abs(mod(p.x + 1.4, 7.5) - 1.375);
+          float dash = 1.0 - smoothstep(1.375 - footPx, 1.375 + footPx, dashD);
+          float centre = (1.0 - smoothstep(0.065 - aaL, 0.065 + aaL, abs(latCoord))) * dash;
+          float edge = 1.0 - smoothstep(0.045 - aaL, 0.045 + aaL, abs(abs(latCoord) - 2.92));
+          asp = mix(asp, vec3(.66, .43, .085), centre * (0.55 + 0.45 * chip));
+          asp = mix(asp, vec3(.50, .47, .40), edge * (0.40 + 0.55 * chip));
+          // blown sand creeping over the lane edge
+          float creep = smoothstep(0.66, 0.96, sandNoise(p * vec2(1.3, 3.2) + 13.0) * 0.6 + sandNoise(p * 7.0) * 0.25 + (abs(latCoord) - 2.75) * 0.6);
+          asp = mix(asp, vec3(.30, .20, .13), creep * 0.62);
+          float raggedOuter = 1.0 - smoothstep(3.34 + 0.20 * (sandNoise(p * 2.2) - 0.5), 3.40 + 0.20 * (sandNoise(p * 2.2) - 0.5), abs(p.y));
+          ground = mix(ground, asp, roadHere * raggedOuter);
+          // a low sky glances off the old tar
+          vec3 vdR = normalize(cameraPosition - vDesertWorld);
+          float fres = pow(1.0 - clamp(vdR.y, 0.0, 1.0), 5.0);
+          vec2 hv = normalize(-vdR.xz + 1e-5);
+          float hz = pow(clamp(0.5 + 0.5 * dot(hv, normalize(sunDir.xz + 1e-5)), 0.0, 1.0), 2.2);
+          nwSheen += mix(uHorAway, uHorSun, hz) * fres * roadHere * raggedOuter * (0.16 + 0.05 * track) * (1.0 - 0.6 * crack);
+          deBumpAmt = max(deBumpAmt, roadHere * 0.18 * (1.0 - smoothstep(6.0, 20.0, deDist)));
+        }
+      }
       vec2 offset = p - coupeFootprint.xy;
       if (max(abs(offset.x), abs(offset.y)) < 3.0) {
         vec2 forward = coupeFootprint.zw;
@@ -6407,6 +6743,18 @@ void main() {
       // The grass carries a small self-lit floor at dusk; the gravel lots need the same, in their own colour, or they read as black holes.
       pGlowCol = mix(pGlowCol, ground * 0.85, plainsGravel);
       pGlowCol *= pGlowK * (1.0 - max(asphaltMask, max(pavedApron, srTurnout)));`)
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (deBumpAmt > 0.001) {
+        vec2 bp = vDesertWorld.xz;
+        float H = (sandNoise(bp * 1.9) * 0.022 + sandNoise(bp * 6.5) * 0.008 + dePebble * 0.05) * deBumpAmt;
+        if (deRipAmt > 0.001) H += deRipple(bp) * 0.0048 * deRipAmt * deBumpAmt * smoothstep(0.25, 0.75, sandNoise(bp * 0.8 + 3.0));
+        vec3 sp = -vViewPosition;
+        vec3 sx = dFdx(sp), sy = dFdy(sp);
+        vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+        float det = dot(sx, r1);
+        vec3 grad = sign(det) * (dFdx(H) * r1 + dFdy(H) * r2);
+        normal = normalize(abs(det) * normal - grad);
+      }`)
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n      totalEmissiveRadiance += pGlowCol + nwSheen + playaMirage;')
           .replace('#include <fog_fragment>', `
       #ifdef USE_FOG
@@ -6414,6 +6762,10 @@ void main() {
         if (fogFactor > 0.002) {   // the sky palette is costly; pixels still clear of fog do not need it
           vec3 hzDir = normalize(vDesertWorld - cameraPosition);
           vec3 hzCol = mix(fogColor, plainsSkyCol(vec3(hzDir.x, 0.0, hzDir.z)), nwH(vDesertWorld.x, 42000.0, 48000.0));
+          if (uDesert > 0.001) {
+            float hzAz = dot(normalize(hzDir.xz + 1e-5), normalize(sunDir.xz + 1e-5));
+            hzCol = mix(hzCol, mix(uHorAway, uHorSun, pow(clamp(0.5 + 0.5 * hzAz, 0.0, 1.0), 2.2)), uDesert);
+          }
           gl_FragColor.rgb = mix(gl_FragColor.rgb, hzCol, fogFactor);
         }
       #endif`);
@@ -6538,7 +6890,7 @@ void main() {
 
       var PAL = {
         wallCream: 0xE8DFC8, enamelCream: 0xE6DCC3, fadedTeal: 0x5F8781, fadedRed: 0xA4554C,
-        darkGlass: 0x141c24, metal: 0x8a8f94, wornMetal: 0x6d7175, rubber: 0x171719, brass: 0xc8a265,
+        islandSide: 0x776d61, curbPaint: 0xcdbd8c, islandTop: 0xa49c8c, darkGlass: 0x141c24, metal: 0x8a8f94, wornMetal: 0x6d7175, rubber: 0x2b2a2c, brass: 0xc8a265,
         meterFace: 0xEFE8D8, meterRecess: 0x232120, trimBand: 0x4d5a5e,
         asphalt: 0x2c2c30, linePaint: 0xd8d3c2, woodPole: 0x5d4f3f,
         cactusA: 0x5a6b52, cactusB: 0x51604b, cactusC: 0x62705a,
@@ -6547,6 +6899,7 @@ void main() {
         neonGasRed: 0xff2a2a, neonCyan: 0x28e0ff, warmGlow: 0xffb86b,
         ghostSign: 0xb9ac90,
         meterInk: 0x2a2622, grime: 0x7a7468, soffit: 0xd8d2c0,
+        pumpRed: 0xb02d20, chrome: 0xb9bcb8,
         neonTrim: 0x28e0ff, canopyLamp: 0xffd9a0, windowGlow: 0xffb46a,
         interiorFloor: 0x8f8470, interiorCeil: 0xa79b85, interiorWall: 0xc9bda4,
         interiorCounter: 0x7c6a52, interiorShelf: 0x9a8a6e, shoulder: 0x6f6350,
@@ -6718,6 +7071,11 @@ void main() {
           const base = role.replace(/^pump_/, '');
           const m = new Lm({ color: PAL[base] !== undefined ? PAL[base] : (PAL[role] !== undefined ? PAL[role] : 0x888888) });
           if (base === 'neonGasRed') { m.emissive = new Me(PAL.neonGasRed); m.emissiveIntensity = 1.6; }
+          if (base === 'signCyan') { m.color.setHex(0x0c3a48); m.emissive = new Me(0x35d6ff); m.emissiveIntensity = 2.6; }
+          if (base === 'signRay') { m.color.setHex(0xc9a86a); m.emissive = new Me(0xffb04a); m.emissiveIntensity = .7; }
+          if (base === 'signBulb') { m.color.setHex(0x3a2a18); m.emissive = new Me(0xffc063); m.emissiveIntensity = 3.2; }
+          if (base === 'rubber') { m.emissive = new Me(0x17161c); m.emissiveIntensity = .55; }
+          if (base === 'chrome') { m.emissive = new Me(0x565a62); m.emissiveIntensity = .12; }
           if (base === 'neonTrim') { m.emissive = new Me(PAL.neonCyan); m.emissiveIntensity = 1.2; }
           if (base === 'motelCoral') { m.emissive = new Me(PAL.motelCoral); m.emissiveIntensity = 1.55; }
           if (base === 'motelTurquoise') { m.emissive = new Me(PAL.motelTurquoise); m.emissiveIntensity = 1.15; }
@@ -6741,15 +7099,25 @@ void main() {
                 .replace('#include <common>', '#include <common>\nvarying vec3 vPatinaWorld;')
                 .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPatinaWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
               shader.fragmentShader = shader.fragmentShader
-                .replace('#include <common>', '#include <common>\nvarying vec3 vPatinaWorld;')
+                .replace('#include <common>', '#include <common>\nvarying vec3 vPatinaWorld;\nfloat wcHash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}\nfloat wcNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(wcHash(i),wcHash(i+vec2(1,0)),f.x),mix(wcHash(i+vec2(0,1)),wcHash(i+vec2(1,1)),f.x),f.y);}')
                 .replace('#include <color_fragment>', `#include <color_fragment>
             float dustBelt=1.0-smoothstep(.10,1.25,vPatinaWorld.y);
             float streak=abs(sin(vPatinaWorld.x*2.7+vPatinaWorld.z*.41)*sin(vPatinaWorld.x*.73-vPatinaWorld.z*1.19));
             float worn=smoothstep(.76,.98,streak)*(.035+.055*smoothstep(2.5,3.7,vPatinaWorld.y));
-            diffuseColor.rgb*=mix(vec3(1.0),vec3(.79,.75,.68),dustBelt*.48)*(1.0-worn);`);
+            diffuseColor.rgb*=mix(vec3(1.0),vec3(.79,.75,.68),dustBelt*.48)*(1.0-worn);
+            // sun-bleached stucco: broad blotches, fine grit, and rain tracks under the eaves
+            vec2 sp=vec2(vPatinaWorld.x+vPatinaWorld.z,vPatinaWorld.y);
+            float blot=wcNoise(sp*1.35)*.6+wcNoise(sp*4.3+7.0)*.4;
+            float grit=wcNoise(sp*31.0);
+            float drip=smoothstep(.55,.9,wcNoise(vec2(sp.x*9.0,sp.y*.55)))*smoothstep(1.6,3.6,vPatinaWorld.y);
+            float splash=(1.0-smoothstep(.05,.55,vPatinaWorld.y-.12*wcNoise(vec2(sp.x*3.1,2.0))))*wcNoise(sp*7.0);
+            diffuseColor.rgb*=(.90+.20*blot)*(.965+.07*grit)*(1.0-.13*drip);
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.52,.40),splash*.75);`);
             };
           }
           if (opts.emissive) { m.emissive = new Me(opts.emissive); m.emissiveIntensity = opts.emissiveIntensity || 1; }
+          const gloss = { chrome: [.6, .9], metal: [.25, .5], pumpRed: [.06, .9], fadedRed: [.04, .5], wornMetal: [.08, .35] }[base];
+          if (gloss) { m.flatShading = false; addSkyReflection(m, gloss[0], gloss[1]); }
           ROLE_MATS[role] = m;
         }
         return ROLE_MATS[role];
@@ -6823,37 +7191,108 @@ void main() {
       // (G1: named builders with material roles, collision registration, light anchors)
 
       // Vintage pump builder (ASSET_GUIDE recipe 1). Hoses are built separately.
+      // A rounded-corner prism: stamped steel cabinets have no knife edges.
+      function roundedPrism(cx, cz, w, d, y0, y1, r, n = 6) {
+        const ring = [];
+        for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) {
+          for (let i = 0; i <= n; i++) {
+            const an = (a0 + 90 * i / n) * Math.PI / 180;
+            ring.push([cx + sx * (w / 2 - r) + Math.cos(an) * r, cz + sz * (d / 2 - r) + Math.sin(an) * r, Math.cos(an), Math.sin(an)]);
+          }
+        }
+        const pos = [], nor = [], idx = [], N = ring.length;
+        for (const [x, z, nx, nz] of ring) { pos.push(x, y0, z, x, y1, z); nor.push(nx, 0, nz, nx, 0, nz); }
+        for (let i = 0; i < N; i++) { const a = i * 2, b = ((i + 1) % N) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+        for (const [y, ny] of [[y1, 1], [y0, -1]]) {
+          const c = pos.length / 3; pos.push(cx, y, cz); nor.push(0, ny, 0);
+          for (const [x, z] of ring) { pos.push(x, y, z); nor.push(0, ny, 0); }
+          for (let i = 0; i < N; i++) { const a = c + 1 + i, b = c + 1 + (i + 1) % N; if (ny > 0) idx.push(c, b, a); else idx.push(c, a, b); }
+        }
+        return { pos, nor, idx };
+      }
       function buildVintagePumpParts() {
         const parts = {};
         const add = (role, part) => { (parts[role] = parts[role] || []).push(part); };
-        // plinth (chamfered by stacking)
-        add('wornMetal', boxPart(0, .07, 0, .86, .14, .74));
-        add('wornMetal', boxPart(0, .155, 0, .80, .03, .68));
-        // enamel body
-        add('enamelCream', boxPart(0, .56, 0, .74, .8, .60));
-        add('enamelCream', boxPart(0, .99, 0, .70, .08, .56));
-        add('enamelCream', boxPart(0, 1.15, 0, .63, .24, .50));
-        // crown: rounded shoulders (lathe) + top cap
-        add('enamelCream', { ...latheGeom([[.315, 1.26], [.315, 1.34], [.29, 1.43], [.22, 1.50], [.12, 1.545], [.0, 1.555]], 10), matrix: matIdentity() });
-        // trim band
-        add('trimBand', boxPart(0, 1.10, 0, .66, .07, .53));
-        // meter recess + face + bezel (upper)
-        add('meterRecess', boxPart(0, .99, .245, .52, .36, .12));
+        // cast base and chrome kick plate
+        add('wornMetal', roundedPrism(0, 0, .86, .74, 0, .15, .12));
+        add('chrome', roundedPrism(0, 0, .79, .66, .15, .24, .12));
+        // the enamel cabinet, waisted into a shoulder
+        add('pumpRed', roundedPrism(0, 0, .72, .56, .24, 1.22, .13));
+        add('chrome', roundedPrism(0, 0, .745, .585, 1.22, 1.265, .14));
+        add('pumpRed', roundedPrism(0, 0, .68, .52, 1.265, 1.34, .16));
+        add('pumpRed', roundedPrism(0, 0, .54, .42, 1.34, 1.39, .16));
+        add('chrome', roundedPrism(0, 0, .38, .30, 1.39, 1.415, .12));
+        // cream computer panel with a chrome surround, both faces
+        for (const side of [1, -1]) {
+          add('enamelCream', boxPart(0, .80, side * .272, .54, .80, .028));
+          for (const bx of [-.282, .282]) add('chrome', boxPart(bx, .80, side * .29, .022, .83, .022));
+          for (const by of [.388, 1.212]) add('chrome', boxPart(0, by, side * .29, .586, .022, .022));
+          for (let k = 0; k < 4; k++) add('chrome', boxPart(0, .285 + k * .022, side * .284, .40 - k * .03, .009, .016));
+        }
+        // meter windows on the road-facing side
+        add('meterRecess', boxPart(0, .99, .264, .48, .32, .07));
         add('meterFace', boxPart(0, .99, .305, .44, .28, .02));
-        for (const bx of [-.235, .235]) add('metal', boxPart(bx, .99, .326, .025, .33, .025));
-        for (const by of [.835, 1.145]) add('metal', boxPart(0, by, .326, .48, .025, .025));
-        // lower dial
-        add('meterRecess', boxPart(0, .60, .235, .38, .30, .10));
+        for (const bx of [-.232, .232]) add('chrome', boxPart(bx, .99, .322, .024, .32, .028));
+        for (const by of [.838, 1.142]) add('chrome', boxPart(0, by, .322, .49, .024, .028));
+        add('meterRecess', boxPart(0, .60, .257, .35, .27, .07));
         add('meterFace', boxPart(0, .60, .29, .31, .23, .02));
-        for (const bx of [-.167, .167]) add('metal', boxPart(bx, .60, .314, .022, .27, .022));
-        for (const by of [.475, .725]) add('metal', boxPart(0, by, .314, .35, .022, .022));
-        add('fadedRed', boxPart(0, .36, .313, .56, .14, .025));
-        // Nozzle cradle and hose outlet on the +X side.
+        for (const bx of [-.166, .166]) add('chrome', boxPart(bx, .60, .308, .022, .26, .028));
+        for (const by of [.478, .722]) add('chrome', boxPart(0, by, .308, .354, .022, .028));
+        // nozzle boot and hose outlet on the +X side
+        add('chrome', boxPart(.372, .72, .06, .035, .36, .17));
         add('metal', boxPart(.40, .70, .05, .07, .07, .22));
-        add('wornMetal', boxPart(.413, 1.07, -.185, .11, .11, .10));
-        // grime skirt
-        add('grime', boxPart(0, .22, 0, .77, .09, .63));
+        add('wornMetal', boxPart(.40, 1.07, -.185, .11, .11, .10));
+        // globe collar
+        add('chrome', { ...latheGeom([[.105, 1.415], [.07, 1.445], [.065, 1.49], [.09, 1.505]], 14), matrix: matIdentity() });
+        // the globe's metal band: a hoop in the x/y plane
+        const hoop = [];
+        for (let i = 0; i <= 32; i++) { const an = i / 32 * Math.PI * 2; hoop.push([Math.cos(an) * .232, 1.735 + Math.sin(an) * .232, 0]); }
+        add('chrome', { ...tubeGeom(hoop, .022, 8, false, [0, 0, 1]), matrix: matIdentity() });
         return parts;
+      }
+      // Lit milk-glass globes: two domed lenses in a chrome hoop.
+      let pumpGlobeMat = null, pumpGlobeGeo = null;
+      function addPumpGlobe(matrix) {
+        if (!pumpGlobeMat) {
+          const c = document.createElement('canvas'); c.width = c.height = 256;
+          const g = c.getContext('2d');
+          const grd = g.createRadialGradient(128, 128, 20, 128, 128, 132);
+          grd.addColorStop(0, '#fff6dc'); grd.addColorStop(1, '#e6c48e');
+          g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+          g.strokeStyle = '#a8261e'; g.lineWidth = 14; g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = '#a8261e'; g.fillRect(16, 98, 224, 60);
+          g.fillStyle = '#fff1d2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 44px Georgia, serif'; g.fillText('SUNSET', 128, 130);
+          g.fillStyle = '#a8261e'; g.font = 'bold 30px Georgia, serif'; g.fillText('★ ★ ★', 128, 70); g.fillText('ETHYL', 128, 190);
+          const tex = new qt(c); tex.colorSpace = 'srgb'; tex.needsUpdate = true;
+          pumpGlobeMat = new ji({ map: tex, emissiveMap: tex, emissive: new Me(0xffffff), emissiveIntensity: .95, roughness: .35, metalness: 0 });
+          const pos = [], nor = [], uv = [], idx = [], R = .222, D = .085, NA = 40, NR = 8;
+          for (const side of [1, -1]) {
+            const base = pos.length / 3;
+            for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) {
+              const r = j / NR, an = i / NA * Math.PI * 2;
+              const x = Math.cos(an) * r * R, y = Math.sin(an) * r * R, z = side * D * Math.sqrt(Math.max(0, 1 - r * r * .92));
+              pos.push(x, 1.735 + y, z);
+              const nl = Math.hypot(x / (R * R), y / (R * R), z / (D * D)) || 1;
+              nor.push(x / (R * R) / nl, y / (R * R) / nl, z / (D * D) / nl);
+              uv.push(.5 + side * x / R * .5, .5 + y / R * .5);
+            }
+            for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) {
+              const a = base + j * (NA + 1) + i, b = a + NA + 1;
+              if (side > 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1);
+            }
+          }
+          pumpGlobeGeo = new It;
+          pumpGlobeGeo.setAttribute('position', new Et(new Float32Array(pos), 3));
+          pumpGlobeGeo.setAttribute('normal', new Et(new Float32Array(nor), 3));
+          pumpGlobeGeo.setAttribute('uv', new Et(new Float32Array(uv), 2));
+          pumpGlobeGeo.setIndex(idx);
+        }
+        const globe = new dt(pumpGlobeGeo, pumpGlobeMat);
+        globe.name = 'Lit pump globe';
+        globe.matrixAutoUpdate = false;
+        globe.matrix.fromArray(matrix);
+        Nt.add(globe);
+        return globe;
       }
 
       // Two pumps on island z=-9.5, x=-3/3, slight yaw difference
@@ -6869,6 +7308,7 @@ void main() {
 
       const pumpMeters = [];
       for (const matrix of [pumpMats0, pumpMats1]) {
+        addPumpGlobe(matrix);
         const galMesh = paintedSurface(.425, .265, pumpMeterPaint, matMul(matrix, matTranslate(0, .99, .341)),
           { width: 384, height: 224, emissive: 0x403a29, intensity: .16, name: 'Vintage gallon meter' });
         const saleMesh = paintedSurface(.295, .205, pumpSalePaint, matMul(matrix, matTranslate(0, .60, .332)),
@@ -6890,7 +7330,7 @@ void main() {
       Dt(2.5, -9.95, 3.5, -9.05);
 
       // The nozzle is the moving end of a short rubber hose. The pump end stays pinned.
-      const hoseLinks = 18, hoseSides = 6, hoseLength = 2.62;
+      const hoseLinks = 18, hoseSides = 8, hoseLength = 2.62;
       const hoseDelta = new P(), hoseHand = new P(), hoseTangent = new P();
       const hoseRight = new P(), hoseUp = new P(), hoseNormal = new P();
       const hoseAxis = new P(0, 0, 1), hoseFallback = new P(0, 1, 0);
@@ -6946,7 +7386,8 @@ void main() {
           old.copy(point);
           point.add(hoseDelta); point.y -= 7.7 * dt * dt;
         }
-        const segment = hoseLength / hoseLinks;
+        // a docked hose hangs as one clean loop; the spare length pays out when it is lifted off the hook
+        const segment = (state === 'docked' ? 1.42 : hoseLength) / hoseLinks;
         for (let pass = 0; pass < 9; pass++) {
           points[0].copy(outlet);
           if (pinned) points[last].copy(end);
@@ -6995,6 +7436,7 @@ void main() {
         const y = os(f.x, f.z), m = matMul(matTranslate(f.x, y, f.z), matRotY(f.yaw));
         for (const role in pumpParts0)
           addRoleMesh(Nt, 'pump_' + role, pumpParts0[role].map(p => ({ ...p, matrix: matMul(m, p.matrix || matIdentity()) })));
+        addPumpGlobe(m);
         const galMesh = paintedSurface(.425, .265, pumpMeterPaint, matMul(m, matTranslate(0, .99, .341)),
           { width: 384, height: 224, emissive: 0x403a29, intensity: .16, name: 'Vintage gallon meter' });
         const saleMesh = paintedSurface(.295, .205, pumpSalePaint, matMul(m, matTranslate(0, .60, .332)),
@@ -7085,7 +7527,8 @@ void main() {
             ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
             ctx.fillStyle = 'rgba(145,155,146,.11)'; ctx.fillRect(w * .08, 0, w * .17, h);
             ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(218,208,173,.70)'; ctx.font = 'bold 45px Georgia,serif';
-            ctx.fillText(wx < 0 ? 'OFFICE' : 'OIL & PARTS', w / 2, h * .77);
+            ctx.font = wx < 0 ? 'bold 50px Georgia,serif' : 'bold 38px Georgia,serif'; ctx.fillStyle = 'rgba(236,224,184,.92)';
+            ctx.fillText(wx < 0 ? 'OFFICE' : 'OIL & PARTS', w * .25, h * .72);
             agePaint(ctx, w, h, wx < 0 ? 1960 : 1963, .53);
           }, matTranslate(wx, 1.65, -12.61), { width: 640, height: 384, emissive: 0x302f20, intensity: .19, transparent: true, name: 'Dusty office glazing' });
           pane.material.side = 2;
@@ -7101,6 +7544,22 @@ void main() {
         Nt.add(officeDoor);
         addRoleMesh(officeDoor, 'fadedTeal', [boxPart(.57, 1.12, 0, 1.14, 2.24, .055)]);
         addRoleMesh(officeDoor, 'darkGlass', [boxPart(.57, 1.40, .035, .88, 1.24, .018)]);
+        {
+          // the pane catches the evening: warm room below, a slice of sky above, years of hand marks
+          const pane = paintedSurface(.86, 1.22, (ctx, w, h) => {
+            const g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#8a6a86'); g.addColorStop(.3, '#b98a74'); g.addColorStop(.46, '#3d3430'); g.addColorStop(1, '#5a3f28');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = 'rgba(255,190,110,.30)'; ctx.fillRect(w * .12, h * .58, w * .34, h * .30);
+            ctx.fillStyle = 'rgba(255,236,214,.13)';
+            ctx.beginPath(); ctx.moveTo(w * .50, 0); ctx.lineTo(w * .80, 0); ctx.lineTo(w * .22, h); ctx.lineTo(0, h); ctx.lineTo(0, h * .82); ctx.fill();
+            ctx.fillStyle = '#4f6f69'; ctx.fillRect(w * .485, 0, w * .03, h); ctx.fillRect(0, h * .49, w, h * .022);
+            ctx.textAlign = 'center'; ctx.fillStyle = '#e8d9ae'; ctx.font = 'bold 40px Georgia,serif'; ctx.fillText('OPEN', w * .5, h * .30);
+            agePaint(ctx, w, h, 1967, 1.3);
+          }, matIdentity(), { width: 256, height: 368, emissive: 0x6a5240, intensity: .45, name: 'Office door glazing' });
+          officeDoor.add(pane);
+          pane.matrix.fromArray(matTranslate(.57, 1.40, .047));
+        }
         addRoleMesh(officeDoor, 'metal', [boxPart(1.03, .92, .075, .055, .22, .045)]);
         Mc.push(doorCollider);
         for (const side of [-1, 1]) {
@@ -7146,6 +7605,99 @@ void main() {
         Dt(-5.45, -12.20, -4.65, -11.65, 0, 1.4);
         for (const [x0, x1] of [[-6.3, -.72], [.72, 6.3]]) Dt(x0, -12.87, x1, -12.37);
         Dt(-6.3, -20.9, -5.7, -12.4); Dt(5.7, -20.9, 6.3, -12.4); Dt(-6.3, -21.0, 6.3, -20.4);
+        // ---------- Painted flanks and the service yard behind the office ----------
+        // Sun-bleached paint: broad soft wear, then fine flaking that eats in from the base.
+        const peel = (ctx, w, h, seed, n) => {
+          const rnd = Vm(seed);
+          const blob = (x, y, rx, ry) => {
+            ctx.beginPath();
+            for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2, q = .45 + rnd() * .8; ctx.lineTo(x + Math.cos(a) * q * rx, y + Math.sin(a) * q * ry); }
+            ctx.closePath(); ctx.fill();
+          };
+          ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+          for (let i = 0; i < 46; i++) { ctx.globalAlpha = .035 + rnd() * .07; blob(rnd() * w, rnd() * h, 30 + rnd() * 120, 14 + rnd() * 55); }
+          for (let i = 0; i < n * 3; i++) {
+            const edge = rnd(), x = rnd() * w, y = edge < .72 ? h * (1 - Math.pow(rnd(), 3) * .55) : h * rnd();
+            ctx.globalAlpha = .18 + rnd() * .5; blob(x, y, .8 + Math.pow(rnd(), 4) * 9, .6 + Math.pow(rnd(), 3) * 3.5);
+          }
+          for (let i = 0; i < 70; i++) { ctx.globalAlpha = .05 + rnd() * .13; const x = rnd() * w, y = rnd() * h * .7; ctx.fillRect(x, y, 1.5 + rnd() * 2.5, 20 + rnd() * 110); }
+          ctx.restore();
+        };
+        // East flank: the big faded billboard a driver reads coming in off the desert.
+        paintedSurface(6.2, 2.45, (ctx, w, h) => {
+          ctx.fillStyle = '#2f6a66'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#d9c9a2'; ctx.lineWidth = 12; ctx.strokeRect(22, 22, w - 44, h - 44);
+          const cx = w * .17, cy = h * .53;
+          ctx.fillStyle = '#c4672f';
+          for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 138, a, a + .19); ctx.closePath(); ctx.fill(); }
+          ctx.fillStyle = '#e2b25e'; ctx.beginPath(); ctx.arc(cx, cy, 72, 0, Math.PI * 2); ctx.fill();
+          ctx.textAlign = 'center'; ctx.fillStyle = '#e8dab4';
+          ctx.font = 'italic bold 150px Georgia,serif'; ctx.fillText('Cold Drinks', w * .63, h * .46);
+          ctx.fillStyle = '#e2a152'; ctx.font = 'bold 66px Georgia,serif'; ctx.fillText('ICE  •  WATER  •  MAPS', w * .63, h * .72);
+          agePaint(ctx, w, h, 1958, 2.2); peel(ctx, w, h, 4411, 520);
+        }, matMul(matTranslate(6.19, 1.78, -15.1), matRotY(Math.PI / 2)), { width: 1280, height: 512, transparent: true, emissive: 0x1a1712, intensity: .12, name: 'Faded cold-drinks wall advert' });
+        // Back wall, faces the open desert.
+        const rearFace = (x, y) => matMul(matTranslate(x, y, back - .17), matRotY(Math.PI));
+        paintedSurface(5.2, 1.7, (ctx, w, h) => {
+          ctx.fillStyle = '#8e3f32'; ctx.fillRect(0, 0, w, h);
+          ctx.textAlign = 'center'; ctx.fillStyle = '#e6d6ae';
+          ctx.font = 'bold 118px Georgia,serif'; ctx.fillText('LAST GAS', w / 2, h * .46);
+          ctx.fillStyle = '#e0a550'; ctx.font = 'bold 74px Georgia,serif'; ctx.fillText('for 92 miles', w / 2, h * .80);
+          agePaint(ctx, w, h, 1951, 2.4); peel(ctx, w, h, 9027, 640);
+        }, rearFace(2.5, 2.3), { width: 1024, height: 336, transparent: true, emissive: 0x1a1210, intensity: .1, name: 'Faded last-gas wall advert' });
+        add('tileTeal', boxPart(0, .25, back - .17, 12.3, .40, .04));
+        add('fadedTeal', boxPart(0, 3.44, back - .17, 12.3, .14, .05));
+        // Back door with frame, step, lamp hood and a small high window.
+        add('trimBand', boxPart(-2.6, 1.17, back - .175, 1.24, 2.34, .05));
+        add('fadedTeal', boxPart(-2.6, 1.12, back - .21, 1.04, 2.20, .04));
+        for (const y of [.55, 1.05, 1.55]) add('trimBand', boxPart(-2.6, y, back - .235, .82, .03, .012));
+        add('metal', boxPart(-2.22, 1.08, back - .25, .05, .14, .05));
+        add('wornMetal', boxPart(-2.6, .06, back - .42, 1.4, .12, .55));
+        add('wornMetal', boxPart(-2.6, 2.58, back - .30, .46, .08, .28));
+        add('canopyLamp', boxPart(-2.6, 2.51, back - .30, .22, .06, .16));
+        for (const wx of [-4.6, -.8]) {
+          add('trimBand', boxPart(wx, 2.25, back - .175, 1.02, .72, .05));
+          add('darkGlass', boxPart(wx, 2.25, back - .205, .88, .58, .02));
+          add('trimBand', boxPart(wx, 2.25, back - .22, .04, .58, .02));
+          add('wornMetal', boxPart(wx, 1.86, back - .21, 1.12, .07, .12));
+        }
+        const spill = paintedSurface(2.7, 3.0, (ctx, w, h) => {
+          const g = ctx.createRadialGradient(w / 2, h * .17, 4, w / 2, h * .30, w * .48);
+          g.addColorStop(0, 'rgba(255,190,110,.55)'); g.addColorStop(.35, 'rgba(255,160,80,.2)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        }, matMul(matTranslate(-2.6, 1.55, back - .265), matRotY(Math.PI)), { width: 256, height: 288, transparent: true, name: 'Back-door lamp spill' });
+        spill.material = new wi({ map: spill.material.map, transparent: true, depthWrite: false, blending: 2, fog: true });
+        spill.castShadow = spill.receiveShadow = false;
+        const prop = (role, geom, x, y, z) => add(role, { ...geom, matrix: matTranslate(x, y, z) });
+        // Oil drums, one of them rusted through its paint.
+        const drum = latheGeom([[.001, 0], [.29, 0], [.31, .03], [.29, .06], [.29, .27], [.305, .30], [.29, .33], [.29, .57], [.305, .60], [.29, .63], [.29, .84], [.31, .87], [.29, .90], [.001, .885]], 20);
+        prop('fadedRed', drum, 3.2, 0, -21.35); prop('rust', drum, 3.9, 0, -21.3); prop('fadedTeal', drum, 3.55, 0, -21.95);
+        // A leaning stack of worn tyres.
+        const tyre = latheGeom([[.20, .02], [.27, 0], [.36, .02], [.39, .07], [.39, .17], [.36, .22], [.27, .24], [.20, .22], [.19, .12], [.20, .02]], 22);
+        for (let k = 0; k < 4; k++) prop('rubber', tyre, 5.15 + Math.sin(k * 2.3) * .05, k * .235, -21.45 + Math.cos(k * 1.7) * .05);
+        prop('rubber', tyre, 4.55, 0, -21.95);
+        // Slatted crates and a ladder left against the wall.
+        const crate = (x, y, z, s) => {
+          add('darkWood', boxPart(x, y + s * .5, z, s * .9, s * .9, s * .9));
+          for (const yy of [.07, .5, .93]) add('woodPole', boxPart(x, y + s * yy, z, s, s * .13, s));
+          for (const xx of [-.46, .46]) for (const zz of [-.46, .46]) add('woodPole', boxPart(x + xx * s, y + s * .5, z + zz * s, s * .1, s, s * .1));
+        };
+        crate(.55, 0, -21.3, .66); crate(.62, .66, -21.32, .46);
+        for (const x of [-5.55, -5.05]) add('woodPole', { ...tubeGeom([[x, .02, back - .95], [x, 3.55, back - .19]], .028, 6), matrix: matIdentity() });
+        for (let k = 1; k < 11; k++) { const t = k / 11.3; add('woodPole', { ...tubeGeom([[-5.55, .02 + 3.53 * t, back - .95 + .76 * t], [-5.05, .02 + 3.53 * t, back - .95 + .76 * t]], .018, 6), matrix: matIdentity() }); }
+        // Elevated water tank: the tall silhouette every desert stop had.
+        const tx = -8.6, tz = -19.2;
+        for (const [dx, dz] of [[-.85, -.85], [.85, -.85], [.85, .85], [-.85, .85]]) add('woodPole', { ...tubeGeom([[tx + dx * 1.18, 0, tz + dz * 1.18], [tx + dx * .82, 3.5, tz + dz * .82]], .075, 7), matrix: matIdentity() });
+        for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) {
+          add('rust', { ...tubeGeom([[tx + a[0] * .98, .35, tz + a[1] * .98], [tx + b[0] * .74, 3.0, tz + b[1] * .74]], .02, 5), matrix: matIdentity() });
+          add('rust', { ...tubeGeom([[tx + b[0] * .98, .35, tz + b[1] * .98], [tx + a[0] * .74, 3.0, tz + a[1] * .74]], .02, 5), matrix: matIdentity() });
+        }
+        add('darkWood', boxPart(tx, 3.55, tz, 2.1, .14, 2.1));
+        prop('rust', latheGeom([[.001, 0], [1.12, 0], [1.13, .08], [1.10, .12], [1.10, .72], [1.13, .76], [1.10, .80], [1.10, 1.45], [1.13, 1.49], [1.10, 1.53], [1.08, 1.85], [1.14, 1.88], [1.14, 1.93], [.001, 2.5]], 26), tx, 3.62, tz);
+        prop('wornMetal', latheGeom([[.001, 0], [.07, 0], [.09, .08], [.001, .2]], 8), tx, 6.1, tz);
+        add('wornMetal', { ...tubeGeom([[tx + 1.0, 3.55, tz], [tx + 1.25, 3.3, tz], [tx + 1.25, 1.0, tz], [tx + 1.55, .9, tz]], .045, 7), matrix: matIdentity() });
+        Dt(-9.7, -20.3, -7.5, -18.1); Dt(2.85, -22.3, 4.25, -20.95, 0, 1.0); Dt(4.15, -22.35, 5.6, -21.05, 0, 1.0);
+        Dt(.18, -21.7, .95, -20.9, 0, 1.15); Dt(-5.65, -22.05, -4.95, -21.0);
         for (const role in parts) addRoleMesh(Nt, role, parts[role]);
       })();
 
@@ -7301,9 +7853,24 @@ void main() {
       (function buildCanopy2() {
         const parts = {}, add = (role, p) => (parts[role] || (parts[role] = [])).push(p);
         const y = 4.35, z = -9, W = 17, D = 8;
-        add('asphalt', boxPart(0, .12, z, 7.6, .24, 2.3));
-        add('linePaint', boxPart(0, .245, z, 7.35, .018, 2.04));
-        add('asphalt', boxPart(0, .258, z, 7.15, .024, 1.83));
+        add('islandSide', roundedPrism(0, z - .2, 7.7, 1.78, 0, .075, .88));
+        add('curbPaint', roundedPrism(0, z - .2, 7.6, 1.68, .075, .225, .83));
+        add('islandTop', roundedPrism(0, z - .2, 7.36, 1.44, .19, .262, .71));
+        const slabTop = paintedSurface(7.3, 1.38, (ctx, w, h) => {
+          const r = h * .49, rnd = Vm(7781);
+          ctx.beginPath(); ctx.moveTo(r + 2, 2); ctx.lineTo(w - r - 2, 2); ctx.arc(w - r - 2, h / 2, r, -Math.PI / 2, Math.PI / 2); ctx.lineTo(r + 2, h - 2); ctx.arc(r + 2, h / 2, r, Math.PI / 2, -Math.PI / 2); ctx.closePath();
+          ctx.fillStyle = '#a49c8c'; ctx.fill(); ctx.save(); ctx.clip();
+          for (let i = 0; i < 5200; i++) { ctx.fillStyle = rnd() < .5 ? `rgba(60,52,42,${.05 + rnd() * .28})` : `rgba(226,216,192,${.05 + rnd() * .22})`; ctx.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 2.4); }
+          for (let i = 0; i < 34; i++) {
+            const nearPump = i < 22, x = nearPump ? (i % 2 ? w * .09 : w * .91) + (rnd() - .5) * w * .1 : rnd() * w, y = rnd() * h, q = 6 + rnd() * (nearPump ? 34 : 18);
+            const g = ctx.createRadialGradient(x, y, 1, x, y, q); g.addColorStop(0, `rgba(38,30,22,${.12 + rnd() * .3})`); g.addColorStop(1, 'rgba(38,30,22,0)');
+            ctx.fillStyle = g; ctx.fillRect(x - q, y - q, q * 2, q * 2);
+          }
+          ctx.strokeStyle = 'rgba(50,42,34,.55)'; ctx.lineWidth = 2;
+          for (const fx of [.333, .667]) { ctx.beginPath(); ctx.moveTo(w * fx, 0); ctx.lineTo(w * fx, h); ctx.stroke(); }
+          for (let c = 0; c < 3; c++) { let x = w * (.15 + rnd() * .7), y = 0; ctx.beginPath(); ctx.moveTo(x, y); while (y < h * (.5 + rnd() * .5)) { x += (rnd() - .5) * 26; y += 6 + rnd() * 14; ctx.lineTo(x, y); } ctx.stroke(); }
+          ctx.restore();
+        }, matMul(matTranslate(0, .2645, z - .2), matRotX(-Math.PI / 2)), { width: 1024, height: 192, transparent: true, name: 'Stained pump island' });
         for (const x of [-7.5, 7.5]) for (const zz of [-12.4, -4.45]) {
           add('wallCream', boxPart(x, 2.08, zz, .29, 4.16, .29));
           add('fadedTeal', boxPart(x, .64, zz, .315, 1.10, .315));
@@ -7325,18 +7892,22 @@ void main() {
           add('wornMetal', boxPart(x, 4.14, z, .73, .06, .44));
           add('canopyLamp', boxPart(x, 4.095, z, .57, .035, .29));
         }
-        add('fadedTeal', boxPart(0, 4.34, -3.92, 4.65, .60, .10));
-        paintedSurface(4.51, .49, (ctx, w, h) => {
-          ctx.fillStyle = '#c7b99a'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#6d8270'; ctx.lineWidth = 9; ctx.strokeRect(9, 9, w - 18, h - 18);
-          ctx.fillStyle = '#93584a'; ctx.textAlign = 'center'; ctx.font = 'italic bold 120px Georgia,serif'; ctx.fillText('Sunset', w / 2, h * .65);
-          ctx.fillStyle = '#667062'; ctx.font = 'bold 28px Arial,sans-serif'; ctx.fillText('G A S O L I N E   &   O I L', w / 2, h * .91); agePaint(ctx, w, h, 1958, .75);
-        }, matTranslate(0, 4.34, -3.858), { width: 1024, height: 256, emissive: 0xb39b75, intensity: .38, name: 'Sunset porcelain canopy wordmark' });
+        add('fadedTeal', boxPart(0, 4.50, -3.92, 6.3, .92, .10));
+        for (const bx of [-3.19, 3.19]) add('metal', boxPart(bx, 4.50, -3.89, .07, .98, .12));
+        paintedSurface(6.16, .82, (ctx, w, h) => {
+          ctx.fillStyle = '#efe4c4'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#2f5f58'; ctx.lineWidth = 12; ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.fillStyle = '#9c2e22'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = 'italic bold 132px Georgia,serif'; ctx.fillText('Sunset', w * .34, h * .54);
+          ctx.fillStyle = '#2f5f58'; ctx.font = 'bold 58px Arial,sans-serif'; ctx.fillText('SERVICE', w * .73, h * .37);
+          ctx.fillStyle = '#9c2e22'; ctx.font = 'bold 34px Arial,sans-serif'; ctx.fillText('★ GASOLINE & OIL ★', w * .73, h * .72);
+          agePaint(ctx, w, h, 1958, .6);
+        }, matTranslate(0, 4.50, -3.858), { width: 1280, height: 176, emissive: 0xd8c59c, intensity: .42, name: 'Sunset porcelain canopy wordmark' });
         for (const role in parts) addRoleMesh(Nt, role, parts[role]);
         for (const x of [-7.5, 7.5]) for (const zz of [-12.4, -4.45]) Dt(x - .22, zz - .22, x + .22, zz + .22);
         Dt(-3.80, -10.15, 3.80, -7.85, 0, .29);
         Mc[Mc.length - 1].carOnly = true;
-        Sc.position.set(-3.8, 3.60, -8.6); Sc.intensity = 15;
-        bc.position.set(3.8, 3.60, -8.6); bc.intensity = 13;
+        Sc.position.set(-3.8, 3.45, -8.6); Sc.intensity = 11;
+        bc.position.set(3.8, 3.45, -8.6); bc.intensity = 10;
         Ec.position.set(2.72, 2.89, -15.22);
         Vsp.position.set(0, .69, -12.38);
         Tc.position.set(0, 3.65, -4.42);
@@ -7347,89 +7918,222 @@ void main() {
         const parts = {};
         const add = (role, part) => { (parts[role] = parts[role] || []).push(part); };
         const x = 9.5, z = -3.86, ground = os(x, z);
-        const cy = 6.96, cw = 3.2, ch = 2.1, ct = .34;
-        const cabinetBottom = cy - ch / 2, poleBase = .28, poleTop = cabinetBottom + .06;
+        const cy = 7.55, halfTop = 1.95, halfBot = 1.45, hUp = 1.55, hDown = 1.45, ct = .40;
+        const cabinetBottom = cy - hDown, poleBase = .28, poleTop = cabinetBottom + .12;
         const sign = new xi();
         sign.name = 'GAS/OIL roadside sign';
         sign.position.set(x, ground, z);
         // The highway runs along X. Aim the two faces down the opposing lanes.
         sign.rotation.y = -Math.PI / 2;
         Nt.add(sign);
+
+        // The shield outline, clockwise from the upper left: a crowned top, flared shoulders
+        // and a tapered foot, in cabinet-local metres.
+        const corner = (cx, cyy, r, a0, a1, n = 5) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cyy + Math.sin(a) * r]; });
+        const outline = [];
+        outline.push(...corner(-halfTop + .28, hUp - .46, .28, Math.PI, Math.PI * .56));
+        for (let i = 1; i < 12; i++) { const u = i / 12, xx = -halfTop + .28 + (halfTop * 2 - .56) * u; outline.push([xx, hUp - .20 + .24 * Math.sin(u * Math.PI)]); }
+        outline.push(...corner(halfTop - .28, hUp - .46, .28, Math.PI * .44, 0));
+        outline.push(...corner(halfBot - .24, -hDown + .24, .24, -0.12, -Math.PI / 2));
+        outline.push(...corner(-halfBot + .24, -hDown + .24, .24, -Math.PI / 2, -Math.PI + .12));
+        const inset = (pts, k) => pts.map(([px, py]) => { const l = Math.hypot(px, py) || 1; return [px - px / l * k, py - py / l * k]; });
+
+        // solid slab from an outline: two faces plus a rim
+        const slabFrom = (pts, z0, z1) => {
+          const pos = [], nor = [], idx = [];
+          const n = pts.length;
+          for (const [zz, nz] of [[z1, 1], [z0, -1]]) {
+            const base = pos.length / 3;
+            pos.push(0, cy, zz); nor.push(0, 0, nz);
+            for (const [px, py] of pts) { pos.push(px, cy + py, zz); nor.push(0, 0, nz); }
+            for (let i = 0; i < n; i++) {
+              const a = base + 1 + i, b = base + 1 + (i + 1) % n;
+              if (nz > 0) idx.push(base, b, a); else idx.push(base, a, b);
+            }
+          }
+          for (let i = 0; i < n; i++) {
+            const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
+            const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l, ny = (bx - ax) / l;
+            const base = pos.length / 3;
+            pos.push(ax, cy + ay, z0, bx, cy + by, z0, bx, cy + by, z1, ax, cy + ay, z1);
+            for (let k = 0; k < 4; k++) nor.push(nx, ny, 0);
+            idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          }
+          return { pos, nor, idx };
+        };
+
+        // footing, anchor bolts and a two-step steel column
         add('wornMetal', boxPart(0, .13, 0, 1.15, .26, 1.15));
         add('trimBand', boxPart(0, .29, 0, .61, .075, .61));
-        for (const dx of [-.24, .24]) for (const dz of [-.24, .24])
-          add('rust', boxPart(dx, .355, dz, .06, .06, .06));
-        add('metal', boxPart(0, (poleBase + poleTop) / 2, 0, .29, poleTop - poleBase, .29));
-        add('wornMetal', boxPart(0, cabinetBottom - .06, 0, 1.12, .17, .33));
-        add('fadedRed', boxPart(0, cy, 0, cw, ch, ct));
-        for (const dy of [-1, 1])
-          add('metal', boxPart(0, cy + dy * (ch / 2 + .035), 0, cw + .14, .11, ct + .06));
-        for (const dx of [-1, 1]) {
-          add('wornMetal', boxPart(dx * (cw / 2 - .045), cy, 0, .087, ch, .40));
-          add('trimBand', boxPart(dx * .43, cy - ch / 2 - .06, 0, .09, .29, .27));
-        }
-        // An aged enamel face and glass lettering on standoffs above it.
-        const cnv = document.createElement('canvas'); cnv.width = 512; cnv.height = 352;
-        const g = cnv.getContext('2d');
-        g.fillStyle = '#783b36'; g.fillRect(0, 0, 512, 352);
-        g.fillStyle = '#f2e9d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = 'bold 64px Georgia, serif'; g.fillText('OIL', 256, 255);
-        g.fillStyle = '#b29a78';
-        g.fillRect(113, 253, 58, 2); g.fillRect(341, 253, 58, 2);
-        agePaint(g, 512, 352, 1958, 1.25);
-        const tex = new qt(cnv); tex.colorSpace = 'srgb'; tex.needsUpdate = true;
-        const plane = new ba(cw - .3, ch - .3);
-        const letters = [
-          [[-.55, .56], [-.64, .66], [-1.01, .66], [-1.15, .52], [-1.15, .17], [-1.01, .04], [-.65, .04], [-.55, .15], [-.55, .34], [-.81, .34]],
-          [[-.30, .04], [-.10, .61], [0, .68], [.10, .61], [.30, .04]],
-          [[-.21, .28], [.21, .28]],
-          [[1.13, .57], [1.02, .66], [.65, .66], [.54, .56], [.54, .44], [.64, .35], [1.03, .35], [1.14, .25], [1.14, .15], [1.02, .04], [.64, .04], [.53, .14]]
-        ];
-        const glowCanvas = document.createElement('canvas');
-        glowCanvas.width = 512; glowCanvas.height = 352;
-        const glow = glowCanvas.getContext('2d');
-        glow.fillStyle = '#000'; glow.fillRect(0, 0, 512, 352);
-        glow.lineJoin = glow.lineCap = 'round';
-        for (const path of letters) {
-          glow.beginPath();
-          path.forEach(([dx, dy], i) => {
-            const px = (.5 + dx / (cw - .3)) * 512, py = (.5 - dy / (ch - .3)) * 352;
-            if (i === 0) glow.moveTo(px, py); else glow.lineTo(px, py);
-          });
-          glow.lineWidth = 11; glow.strokeStyle = '#501210'; glow.stroke();
-          glow.lineWidth = 5; glow.strokeStyle = '#a44535'; glow.stroke();
-        }
-        const glowTexture = new qt(glowCanvas); glowTexture.colorSpace = 'srgb';
-        const mat = new ji({
-          map: tex, emissiveMap: glowTexture, roughness: .85, metalness: .05,
-          emissive: new Me(0xff6654), emissiveIntensity: .35
-        });
+        for (const dx of [-.24, .24]) for (const dz of [-.24, .24]) add('rust', boxPart(dx, .355, dz, .06, .06, .06));
+        add('metal', { ...latheGeom([[.19, poleBase], [.19, 3.4], [.23, 3.42], [.23, 3.52], [.135, 3.55], [.135, poleTop]], 14), matrix: matIdentity() });
+        add('wornMetal', boxPart(0, cabinetBottom - .05, 0, 1.3, .16, .36));
+        for (const dx of [-.52, .52]) add('metal', { ...tubeGeom([[dx, cabinetBottom, 0], [dx * .2, cabinetBottom - .75, 0]], .035, 6, true, [0, 0, 1]), matrix: matIdentity() });
+
+        add('fadedRed', slabFrom(outline, -ct / 2, ct / 2));
+        // raised chrome bead round both faces
         for (const side of [-1, 1]) {
-          add('meterRecess', boxPart(0, cy, side * (ct / 2 + .004), cw - .20, ch - .17, .024));
-          const face = new dt(plane, mat);
-          face.name = side > 0 ? 'GAS west approach face' : 'GAS east approach face';
-          face.position.set(0, cy, side * .194);
-          face.rotation.y = side > 0 ? 0 : Math.PI;
-          sign.add(face);
-          for (const path of letters) {
-            add('neonGasRed', { ...tubeGeom(path.map(([dx, dy]) => [side * dx, cy + dy, side * .235]), .031, 8, true, [0, 0, 1]), matrix: matIdentity() });
-            for (const [dx, dy] of [path[0], path[path.length - 1]])
-              add('trimBand', boxPart(side * dx, cy + dy, side * .210, .043, .043, .046));
-          }
+          const bead = outline.map(([px, py]) => [px, cy + py, side * (ct / 2)]);
+          bead.push(bead[0]);
+          add('metal', { ...tubeGeom(bead, .055, 8, false, [0, 0, 1]), matrix: matIdentity() });
         }
+
+        // painted enamel face
+        const FW = halfTop * 2, FH = hUp + hDown + .14, CW = 512, CH = Math.round(512 * FH / FW);
+        const toPx = (px, py) => [(px / FW + .5) * CW, (hUp + .07 - py) / FH * CH];
+        const trace = (g2, pts) => { g2.beginPath(); pts.forEach((p2, i) => { const [a, b] = toPx(p2[0], p2[1]); i ? g2.lineTo(a, b) : g2.moveTo(a, b); }); g2.closePath(); };
+        const cnv = document.createElement('canvas'); cnv.width = CW; cnv.height = CH;
+        const g = cnv.getContext('2d');
+        const shade = g.createLinearGradient(0, 0, 0, CH);
+        shade.addColorStop(0, '#9a2c25'); shade.addColorStop(.55, '#86241f'); shade.addColorStop(1, '#671c1b');
+        g.fillStyle = shade; g.fillRect(0, 0, CW, CH);
+        g.lineWidth = 7; g.strokeStyle = '#e8ddc2'; trace(g, inset(outline, .30)); g.stroke();
+        g.fillStyle = '#e8ddc2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        { const [a, b] = toPx(0, -1.13); g.font = 'bold 34px Georgia, serif'; g.fillText('★ SUNSET ★', a, b); }
+        agePaint(g, CW, CH, 1958, 1.15);
+        const tex = new qt(cnv); tex.colorSpace = 'srgb'; tex.needsUpdate = true;
+
+        // glyph strokes in a unit box (x right, y up)
+        const GLYPH = {
+          G: [[[.98, .80], [.80, 1], [.24, 1], [0, .76], [0, .24], [.24, 0], [.78, 0], [1, .22], [1, .46], [.56, .46]]],
+          A: [[[0, 0], [.38, .93], [.50, 1], [.62, .93], [1, 0]], [[.17, .34], [.83, .34]]],
+          S: [[[.97, .82], [.78, 1], [.24, 1], [.02, .80], [.02, .68], [.22, .53], [.78, .47], [.98, .32], [.98, .20], [.76, 0], [.22, 0], [.03, .18]]],
+          O: [[[.26, 0], [0, .24], [0, .76], [.26, 1], [.74, 1], [1, .76], [1, .24], [.74, 0], [.26, 0]]],
+          I: [[[.5, 0], [.5, 1]]],
+          L: [[[0, 1], [0, 0], [.9, 0]]]
+        };
+        const strokes = [];
+        // glass is bent over a flame: every corner is a radius, never a mitre
+        const bend = (pts, r = .2) => {
+          const n = pts.length;
+          if (n < 3) return pts;
+          const closed = Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < 1e-4;
+          const ring = closed ? pts.slice(0, -1) : pts, m = ring.length, out = [];
+          for (let i = 0; i < m; i++) {
+            if (!closed && (i === 0 || i === m - 1)) { out.push(ring[i]); continue; }
+            const p = ring[i], a = ring[(i + m - 1) % m], b = ring[(i + 1) % m];
+            const la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+            const ka = Math.min(r, la * .5) / la, kb = Math.min(r, lb * .5) / lb;
+            const s0 = [p[0] + (a[0] - p[0]) * ka, p[1] + (a[1] - p[1]) * ka], s1 = [p[0] + (b[0] - p[0]) * kb, p[1] + (b[1] - p[1]) * kb];
+            for (let t = 0; t <= 6; t++) { const u = t / 6; out.push([0, 1].map(j => (1 - u) * (1 - u) * s0[j] + 2 * u * (1 - u) * p[j] + u * u * s1[j])); }
+          }
+          if (closed) out.push(out[0]);
+          return out;
+        };
+        const word = (text, ybase, height, widths, gap) => {
+          const total = widths.reduce((a, b) => a + b, 0) + gap * (text.length - 1);
+          let cx = -total / 2;
+          [...text].forEach((ch2, i) => {
+            for (const path of GLYPH[ch2]) strokes.push(bend(path.map(([u, v]) => [cx + u * widths[i], ybase + v * height])));
+            cx += widths[i] + gap;
+          });
+        };
+        word('GAS', .24, .96, [.68, .74, .64], .24);
+        word('OIL', -.76, .74, [.60, .12, .46], .30);
+
+        const glowCanvas = document.createElement('canvas'); glowCanvas.width = CW; glowCanvas.height = CH;
+        const glow = glowCanvas.getContext('2d');
+        glow.fillStyle = '#000'; glow.fillRect(0, 0, CW, CH);
+        glow.lineJoin = glow.lineCap = 'round';
+        glow.shadowBlur = 26; glow.shadowColor = '#ff4a30'; glow.strokeStyle = '#7a1c14';
+        for (const path of strokes) { glow.beginPath(); path.forEach(([px, py], i) => { const [a, b] = toPx(px, py); i ? glow.lineTo(a, b) : glow.moveTo(a, b); }); glow.lineWidth = 16; glow.stroke(); glow.stroke(); }
+        glow.shadowColor = '#30d8ff'; glow.strokeStyle = '#0c4c60'; glow.lineWidth = 8;
+        trace(glow, inset(outline, .13)); glow.stroke(); glow.stroke();
+        const glowTexture = new qt(glowCanvas); glowTexture.colorSpace = 'srgb';
+        const mat = new ji({ map: tex, emissiveMap: glowTexture, roughness: .55, metalness: .08, emissive: new Me(0xffffff), emissiveIntensity: .65 });
+
+        for (const side of [-1, 1]) {
+          // face: a textured fan matching the cabinet outline
+          const pos = [], uv = [], nor = [], idx = [];
+          const pts = inset(outline, .03);
+          const push = (px, py) => { pos.push(side * px, cy + py, side * (ct / 2 + .006)); nor.push(0, 0, side); const [a, b] = toPx(px, py); uv.push(a / CW, 1 - b / CH); };
+          push(0, 0); for (const [px, py] of pts) push(px, py);
+          for (let i = 0; i < pts.length; i++) idx.push(0, 1 + (i + 1) % pts.length, 1 + i);
+          const geo = new It;
+          geo.setAttribute('position', new Et(new Float32Array(pos), 3));
+          geo.setAttribute('normal', new Et(new Float32Array(nor), 3));
+          geo.setAttribute('uv', new Et(new Float32Array(uv), 2));
+          geo.setIndex(idx);
+          const face = new dt(geo, mat);
+          face.name = side > 0 ? 'GAS west approach face' : 'GAS east approach face';
+          sign.add(face);
+          const zTube = side * (ct / 2 + .085);
+          for (const path of strokes) {
+            add('neonGasRed', { ...tubeGeom(path.map(([px, py]) => [side * px, cy + py, zTube]), .034, 8, true, [0, 0, 1]), matrix: matIdentity() });
+            for (const [px, py] of [path[0], path[path.length - 1]]) add('trimBand', boxPart(side * px, cy + py, side * (ct / 2 + .04), .04, .04, .08));
+          }
+          const border = inset(outline, .13).map(([px, py]) => [side * px, cy + py, side * (ct / 2 + .075)]);
+          border.push(border[0]);
+          add('signCyan', { ...tubeGeom(border, .026, 8, false, [0, 0, 1]), matrix: matIdentity() });
+        }
+
+        // the starburst: thin steel rays tipped with warm bulbs
+        const starY = cy + hUp + .62;
+        add('metal', { ...tubeGeom([[0, cy + hUp, 0], [0, starY, 0]], .035, 6, true, [0, 0, 1]), matrix: matIdentity() });
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .30 : .52;
+          const tip = [Math.cos(a) * r, starY + Math.sin(a) * r, 0];
+          add('signRay', { ...tubeGeom([[0, starY, 0], tip], .024, 5, true, [0, 0, 1]), matrix: matIdentity() });
+          add('signBulb', { ...latheGeom([[0, -.045], [.035, -.03], [.045, 0], [.035, .03], [0, .045]], 8), matrix: matTranslate(tip[0], tip[1], 0) });
+        }
+        add('signBulb', { ...latheGeom([[0, -.09], [.07, -.06], [.09, 0], [.07, .06], [0, .09]], 10), matrix: matTranslate(0, starY, 0) });
+
+        // a highway shield bolted to the column, one face each way
+        const sc2 = document.createElement('canvas'); sc2.width = sc2.height = 256;
+        const h = sc2.getContext('2d');
+        const shield = (k) => { h.beginPath(); h.moveTo(128, 8 + k); h.bezierCurveTo(170, 30 + k, 210, 22 + k, 244 - k, 18 + k); h.bezierCurveTo(258 - k, 70, 232 - k, 90, 240 - k, 140); h.bezierCurveTo(236 - k, 205, 170, 232 - k, 128, 250 - k); h.bezierCurveTo(86, 232 - k, 20 + k, 205, 16 + k, 140); h.bezierCurveTo(24 + k, 90, -2 + k, 70, 12 + k, 18 + k); h.bezierCurveTo(46 + k, 22 + k, 86, 30 + k, 128, 8 + k); h.closePath(); };
+        h.fillStyle = '#191715'; shield(0); h.fill(); h.fillStyle = '#e9e2cf'; shield(10); h.fill();
+        h.fillStyle = '#191715'; h.textAlign = 'center'; h.textBaseline = 'middle';
+        h.font = 'bold 30px Arial, sans-serif'; h.fillText('ARIZONA', 128, 58); h.fillRect(24, 80, 208, 6);
+        h.font = 'bold 30px Arial, sans-serif'; h.fillText('US', 128, 106);
+        h.font = 'bold 108px Arial, sans-serif'; h.fillText('66', 128, 174);
+        const shieldTex = new qt(sc2); shieldTex.colorSpace = 'srgb'; shieldTex.needsUpdate = true;
+        const shieldMat = new ji({ map: shieldTex, transparent: true, alphaTest: .5, roughness: .6, metalness: .05, emissive: new Me(0xffffff), emissiveMap: shieldTex, emissiveIntensity: .06 });
+        const shieldPlane = new ba(.92, .92);
+        for (const side of [-1, 1]) {
+          const m = new dt(shieldPlane, shieldMat);
+          m.position.set(0, 4.25, side * .15); m.rotation.y = side > 0 ? 0 : Math.PI;
+          sign.add(m);
+        }
+
         for (const role in parts) {
           const mesh = addRoleMesh(sign, role, parts[role]);
-          if (role === 'neonGasRed') mesh.castShadow = false;
+          if (role !== 'fadedRed' && role !== 'metal' && role !== 'wornMetal') mesh.castShadow = false;
         }
         // One quiet spill source under the cabinet serves both faces and the hum.
-        $n.position.set(x, ground + cy - 1.19, z);
+        $n.position.set(x, ground + cy - 1.9, z);
         Dt(x - .80, z - .80, x + .80, z + .80, ground, ground + .39);
         Dt(x - .21, z - .21, x + .21, z + .21, ground + .26, ground + cabinetBottom);
         Nt.userData.gasFaceMat = mat; // for flicker sync later
-        sign.userData.tubeCenter = cy + .37;
+        sign.userData.tubeCenter = cy + .65;
         return sign;
       })();
       const gasMothPoint = new P();
+
+      // Neon throws its colour on the ground after dark: soft additive pools, no extra lights.
+      (function neonPools() {
+        const pool = (name, cx, cz, w, d, rgb, peak) => {
+          const c = document.createElement('canvas'); c.width = c.height = 128;
+          const g = c.getContext('2d'), grad = g.createRadialGradient(64, 64, 2, 64, 64, 63);
+          grad.addColorStop(0, `rgba(${rgb},1)`); grad.addColorStop(.35, `rgba(${rgb},.55)`); grad.addColorStop(.7, `rgba(${rgb},.14)`); grad.addColorStop(1, `rgba(${rgb},0)`);
+          g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+          const map = new qt(c); map.colorSpace = 'srgb'; map.needsUpdate = true;
+          const mat = new wi({ map, transparent: true, opacity: 0, depthWrite: false, blending: 2, fog: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+          const mesh = new dt(new ba(w, d), mat);
+          mesh.name = name; mesh.rotation.x = -Math.PI / 2; mesh.position.set(cx, Math.max(os(cx, cz), visibleDesertHeight(cx, cz)) + .09, cz);
+          mesh.renderOrder = 2;
+          mesh.updateMatrix();
+          Nt.add(mesh);
+          return mat;
+        };
+        const mats = [
+          [pool('Neon pool under the sign', 9.5, -3.4, 13, 11, '255,62,58', 0), .16],
+          [pool('Canopy trim spill', 0, -3.7, 19, 4.6, '60,200,220', 0), .13],
+          [pool('Forecourt lamp pool', 0, -8.4, 16, 9, '255,186,108', 0), .12],
+        ];
+        const night = () => Xm.material.uniforms.uNight.value;
+        Nt.userData.neonPools = () => { const n = night(); for (const [m, peak] of mats) m.opacity = peak * (.18 + .82 * n); };
+      })();
 
       // ---- STOP + Route 66 road signs ---------------------------------------------------
       (function buildRoadSigns() {
@@ -8021,101 +8725,450 @@ void main() {
         return g;
       })();
 
-      // ---- Desert kit: grounded cacti, rocks, scrub, mesas ------------------------------
-      (function buildDesert() {
-        // Per-cell world hashes keep the layout deterministic from world position and
-        // leave the shared seeded stream (pn/Dn) untouched for downstream code.
-        const cellHash = (gx, gz, k) => Un(gx * 127.1 + k * 13.7, gz * 311.7 + k * 7.3);
+      // ---- Desert flora and stone: instanced, streamed around the walker ----------------
+      // Ribbed saguaros, creosote, sagebrush, dry bunch grass, prickly pear, ocotillo and
+      // weathered rock. Placement is a pure function of the world cell, so a plant is always
+      // where you left it, and the long drives between the three sites are no longer bare.
+      const desertFlora = (function buildDesert() {
+        const hash = (gx, gz, k) => {
+          let h = Math.imul((gx | 0) + 374761, 668265263) ^ Math.imul((gz | 0) + 917, 2246822519) ^ Math.imul(k + 11, 3266489917);
+          h = Math.imul(h ^ (h >>> 15), 2246822519);
+          h = Math.imul(h ^ (h >>> 13), 3266489917);
+          return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        };
+        const rgb = hex => [Math.pow((hex >> 16 & 255) / 255, 2.2), Math.pow((hex >> 8 & 255) / 255, 2.2), Math.pow((hex & 255) / 255, 2.2)];
+        const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        const shade3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
-        // cactus variants: tapered segments, rounded caps via lathe, seeded arms, varied yaw
-        function cactusParts(cx, cz, seed, yaw) {
-          const parts = [];
-          const gy = os(Math.round(cx), Math.round(cz));
-          const h = 1.8 + ((seed * 37) % 10) / 10 * 2.2;
-          const root = matMul(matTranslate(cx, gy, cz), matRotY(yaw));
-          const body = { ...latheGeom([[.16, 0], [.20, h * .3], [.17, h * .7], [.12, h], [.0, h + .02]], 7), matrix: root };
-          parts.push({ role: 'cactusA', part: body });
-          if (seed % 3 !== 0) {
-            const ah = 0.8 + (seed % 5) / 10;
-            const arm = {
-              ...latheGeom([[.10, 0], [.13, ah * .6], [.09, ah], [.0, ah + .02]], 6),
-              matrix: matMul(root, matMul(matTranslate(.34, h * .45, 0), matRotZ(0.5)))
-            };
-            parts.push({ role: 'cactusB', part: arm });
-          }
-          if (seed % 4 === 1) {
-            const ah = 0.7 + (seed % 7) / 10;
-            const arm2 = {
-              ...latheGeom([[.09, 0], [.12, ah * .6], [.08, ah], [.0, ah + .02]], 6),
-              matrix: matMul(root, matMul(matTranslate(-.30, h * .6, .1), matRotZ(-0.6)))
-            };
-            parts.push({ role: 'cactusC', part: arm2 });
-          }
-          return { parts, gy, h };
+        // tiny mesh builder with per-vertex colour and hand-set normals
+        function Builder() {
+          const pos = [], nor = [], col = [], idx = [];
+          return {
+            pos, nor, col, idx,
+            v(p, n, c) { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; },
+            tri(a, b, c) { idx.push(a, b, c); },
+            geo() {
+              const g = new It;
+              g.setAttribute('position', new Et(new Float32Array(pos), 3));
+              g.setAttribute('normal', new Et(new Float32Array(nor), 3));
+              g.setAttribute('color', new Et(new Float32Array(col), 3));
+              g.setIndex(idx);
+              return g;
+            }
+          };
         }
+        const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+        const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-        // scrub: cheap rounded tussock under half a meter; no collider needed
-        function scrubParts(cx, cz, s, yaw) {
-          const gy = os(Math.round(cx), Math.round(cz));
-          const g = latheGeom([[.03, 0], [.15 * s, .1 * s], [.24 * s, .26 * s], [.15 * s, .33 * s], [.0, .38 * s]], 5);
-          return { ...g, matrix: matMul(matTranslate(cx, gy, cz), matRotY(yaw)) };
-        }
-
-        // rocks: perturbed hulls (irregular extrusions), seeded per world cell
-        function rockParts(rx, rz, s) {
-          const pts = [];
-          const N = 6;
-          for (let i = 0; i < N; i++) {
-            const a = (i / N) * Math.PI * 2;
-            const rr = s * (.7 + Un(rx + i, rz) * .5);
-            pts.push([Math.cos(a) * rr, Math.sin(a) * rr * .55]);
-          }
-          const g = extrudeGeom(pts, s * .8);
-          // jitter vertices
-          for (let i = 0; i < g.pos.length; i += 3) {
-            g.pos[i] += (Un(g.pos[i], g.pos[i + 1]) - .5) * s * .3;
-            g.pos[i + 1] += (Un(g.pos[i + 1] * 3, g.pos[i + 2]) - .5) * s * .25;
-          }
-          return { ...g, matrix: matMul(matTranslate(rx, os(Math.round(rx), Math.round(rz)) + s * .2, rz), matRotY(Un(rx, rz) * 6)) };
-        }
-
-        // Procedural distribution: jittered grid over the visible desert with density
-        // that recedes into the distance, none on the road, plot, or driveway.
-        const CELL = 7, RADIUS = 150;
-        const spotBlocked = (x, z) =>
-          Math.abs(z) < 6.5 || poleDistance(x, z, false) < 2.6 || forecourt.some(([x0, z0, x1, z1]) =>
-            x >= x0 - 1.4 && x <= x1 + 1.4 && z >= z0 - 1.4 && z <= z1 + 1.4) || Math.hypot(x, z - 10) < 6 || Math.hypot(x - motelX, z - 10) < 6 || Math.hypot(x - dinerX, z - 10) < 6;
-        const cactusByRole = {}, rocksByRole = {}, scrubs = [];
-        for (const centerSiteX of [0, motelX, dinerX]) {
-          for (let gx = centerSiteX - RADIUS; gx <= centerSiteX + RADIUS; gx += CELL) {
-            for (let gz = -RADIUS; gz <= RADIUS; gz += CELL) {
-              const x = gx + (cellHash(gx, gz, 1) - .5) * CELL * .9;
-              const z = gz + (cellHash(gx, gz, 2) - .5) * CELL * .9;
-              const dStation = Math.hypot(x - centerSiteX, z + 13);
-              if (dStation > RADIUS || spotBlocked(x, z)) continue;
-              const falloff = 1 - .72 * xc(Math.min(Math.max((dStation - 45) / 105, 0), 1));
-              const r = cellHash(gx, gz, 3);
-              if (r < .055 * falloff) {
-                const seed = 1 + Math.floor(cellHash(gx, gz, 4) * 999);
-                const { parts, gy, h } = cactusParts(x, z, seed, cellHash(gx, gz, 5) * Math.PI * 2);
-                for (const { role, part } of parts) (cactusByRole[role] = cactusByRole[role] || []).push(part);
-                // tall-prop collision only in the walkable core; distant cacti stay decorative
-                if (dStation < 48) Dt(x - .35, z - .35, x + .35, z + .35, 0, gy + h);
-              } else if (r < .175 * falloff) {
-                const s = .4 + cellHash(gx, gz, 6) * 1.2;
-                const role = ['rockA', 'rockB', 'rockC'][Math.floor(cellHash(gx, gz, 7) * 3)];
-                (rocksByRole[role] = rocksByRole[role] || []).push(rockParts(x, z, s));
-              } else if (r < .35 * falloff) {
-                scrubs.push(scrubParts(x, z, .6 + cellHash(gx, gz, 8) * .8, cellHash(gx, gz, 9) * Math.PI * 2));
-              }
+        // A fluted column swept along a path: the saguaro's pleats are real geometry, so the low
+        // sun picks out every rib.
+        function fluted(B, path, radii, ribs, depth, baseCol, tipCol) {
+          const seg = ribs * 4, n = path.length;
+          const start = B.pos.length / 3;
+          let prevSide = null;
+          for (let i = 0; i < n; i++) {
+            const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)];
+            const t = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+            let side = prevSide ? prevSide : norm(cross(t, [0, 0, 1]));
+            const d = side[0] * t[0] + side[1] * t[1] + side[2] * t[2];
+            side = norm([side[0] - t[0] * d, side[1] - t[1] * d, side[2] - t[2] * d]);
+            prevSide = side;
+            const up = cross(t, side);
+            for (let s = 0; s <= seg; s++) {
+              const ang = (s / seg) * Math.PI * 2;
+              const phase = (s % 4) / 4;                       // 0 ridge, .5 groove
+              const ridge = Math.cos(phase * Math.PI * 2);
+              const r = radii[i] * (1 + depth * ridge);
+              const dir = [side[0] * Math.cos(ang) + up[0] * Math.sin(ang), side[1] * Math.cos(ang) + up[1] * Math.sin(ang), side[2] * Math.cos(ang) + up[2] * Math.sin(ang)];
+              const tang = [-side[0] * Math.sin(ang) + up[0] * Math.cos(ang), -side[1] * Math.sin(ang) + up[1] * Math.cos(ang), -side[2] * Math.sin(ang) + up[2] * Math.cos(ang)];
+              const tilt = Math.sin(phase * Math.PI * 2) * depth * 3.2;
+              const nn = norm([dir[0] + tang[0] * tilt, dir[1] + tang[1] * tilt, dir[2] + tang[2] * tilt]);
+              let c = mix3(baseCol, tipCol, 0.5 + 0.5 * ridge);
+              if (s % 4 === 0 && i % 2 === 1) c = mix3(c, rgb(0xc9b98f), 0.45);   // spine clusters along each ridge
+              const age = Math.max(0, 1 - path[i][1] / 0.9);
+              c = mix3(c, rgb(0x5e4a37), age * 0.75);                              // corky old skin at the foot
+              B.v([path[i][0] + dir[0] * r, path[i][1] + dir[1] * r, path[i][2] + dir[2] * r], nn, c);
             }
           }
+          for (let i = 0; i < n - 1; i++) for (let s = 0; s < seg; s++) {
+            const a = start + i * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1;
+            B.tri(a, b, c); B.tri(b, d, c);
+          }
+          // domed crown
+          const top = path[n - 1], under = path[n - 2];
+          const t = norm([top[0] - under[0], top[1] - under[1], top[2] - under[2]]);
+          const apex = B.v([top[0] + t[0] * radii[n - 1] * 0.85, top[1] + t[1] * radii[n - 1] * 0.85, top[2] + t[2] * radii[n - 1] * 0.85], t, mix3(tipCol, rgb(0xb9ad86), 0.5));
+          const last = start + (n - 1) * (seg + 1);
+          for (let s = 0; s < seg; s++) B.tri(last + s, last + s + 1, apex);
         }
-        for (const role in cactusByRole) addRoleMesh(Nt, role, cactusByRole[role]);
-        for (const role in rocksByRole) addRoleMesh(Nt, role, rocksByRole[role]);
-        addRoleMesh(Nt, 'scrub', scrubs);
 
-        // Mountains are distant angular sky layers, not nearby box geometry.
+        function saguaro(variant) {
+          const B = Builder(), rnd = Vm(400 + variant);
+          const H = [6.2, 4.8, 5.6, 2.9][variant], R = [0.42, 0.34, 0.39, 0.29][variant];
+          const dark = rgb(0x3b5238), light = rgb(0x72885a);
+          const column = (x0, z0, y0, h, r) => {
+            const path = [], radii = [], N = 14;
+            for (let i = 0; i <= N; i++) {
+              const u = i / N;
+              path.push([x0 + Math.sin(u * 2.1 + variant) * 0.04, y0 + h * u, z0 + Math.cos(u * 1.7) * 0.03]);
+              radii.push(r * (u < 0.12 ? 0.82 + u * 1.5 : (u > 0.86 ? Math.sqrt(Math.max(0.1, 1 - Math.pow((u - 0.86) / 0.17, 2))) : 1)));
+            }
+            fluted(B, path, radii, 13, 0.085, dark, light);
+          };
+          column(0, 0, 0, H, R);
+          const arms = [3, 2, 1, 0][variant];
+          for (let k = 0; k < arms; k++) {
+            const ang = k * 2.35 + variant * 1.3 + rnd() * 0.5;
+            const at = H * (0.30 + 0.13 * k + rnd() * 0.17);
+            const out = R * 1.6 + 0.35 + rnd() * 0.3;
+            const rise = Math.min(H * 0.96 - at, 0.55 + rnd() * 1.9);
+            const ar = R * (0.66 + rnd() * 0.12);
+            const cx = Math.cos(ang), cz = Math.sin(ang);
+            const path = [], radii = [];
+            const M = 16;
+            for (let i = 0; i <= M; i++) {
+              const u = i / M;
+              let px, py;
+              if (u < 0.45) {                                  // the elbow
+                const e = u / 0.45 * Math.PI / 2;
+                px = R * 0.5 + (out - R * 0.5) * Math.sin(e); py = at + (out - R * 0.5) * 0.85 * (1 - Math.cos(e));
+              } else {
+                const e = (u - 0.45) / 0.55;
+                px = out + 0.04 * e; py = at + (out - R * 0.5) * 0.85 + rise * e;
+              }
+              path.push([cx * px, py, cz * px]);
+              radii.push(ar * (u > 0.88 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((u - 0.88) / 0.15, 2))) : 1));
+            }
+            fluted(B, path, radii, 11, 0.085, dark, light);
+          }
+          return B.geo();
+        }
+
+        // a leaf: a single two-sided diamond facing roughly outward
+        function leaf(B, p, out, len, wid, c, rnd) {
+          const n = norm([out[0] + (rnd() - 0.5) * 0.9, out[1] + 0.6 + (rnd() - 0.5) * 0.7, out[2] + (rnd() - 0.5) * 0.9]);
+          const t = norm(cross(n, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]));
+          const s = cross(n, t);
+          const a = B.v([p[0] - t[0] * len, p[1] - t[1] * len, p[2] - t[2] * len], n, c);
+          const b = B.v([p[0] + s[0] * wid, p[1] + s[1] * wid, p[2] + s[2] * wid], n, c);
+          const d = B.v([p[0] + t[0] * len, p[1] + t[1] * len, p[2] + t[2] * len], n, c);
+          const e = B.v([p[0] - s[0] * wid, p[1] - s[1] * wid, p[2] - s[2] * wid], n, c);
+          B.tri(a, b, d); B.tri(a, d, e);
+        }
+        function twig(B, a, b, r, c) {
+          const t = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+          const s = norm(cross(t, [0.3, 0.1, 0.95])), u = cross(t, s);
+          const ids = [];
+          for (let k = 0; k < 3; k++) {
+            const an = k / 3 * Math.PI * 2;
+            const d = [s[0] * Math.cos(an) + u[0] * Math.sin(an), s[1] * Math.cos(an) + u[1] * Math.sin(an), s[2] * Math.cos(an) + u[2] * Math.sin(an)];
+            ids.push(B.v([a[0] + d[0] * r, a[1] + d[1] * r, a[2] + d[2] * r], d, c));
+            ids.push(B.v([b[0] + d[0] * r * 0.4, b[1] + d[1] * r * 0.4, b[2] + d[2] * r * 0.4], d, c));
+          }
+          for (let k = 0; k < 3; k++) {
+            const i = k * 2, j = (k + 1) % 3 * 2;
+            B.tri(ids[i], ids[j], ids[i + 1]); B.tri(ids[j], ids[j + 1], ids[i + 1]);
+          }
+        }
+        // woody shrubs: a fan of crooked stems, each carrying a cloud of small leaves
+        function shrub(seed, o) {
+          const B = Builder(), rnd = Vm(seed);
+          const bark = rgb(o.bark);
+          for (let s = 0; s < o.stems; s++) {
+            const a = s / o.stems * Math.PI * 2 + rnd() * 0.8;
+            const lean = 0.2 + rnd() * o.lean;
+            const h = o.h * (0.6 + rnd() * 0.55);
+            const mid = [Math.cos(a) * lean * h * 0.45 + (rnd() - 0.5) * 0.12, h * 0.55, Math.sin(a) * lean * h * 0.45 + (rnd() - 0.5) * 0.12];
+            const tip = [Math.cos(a) * lean * h, h, Math.sin(a) * lean * h];
+            const foot = [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05];
+            twig(B, foot, mid, o.thick, bark); twig(B, mid, tip, o.thick * 0.6, bark);
+            for (let k = 0; k < o.leaves; k++) {
+              const u = 0.2 + 0.85 * Math.sqrt(rnd());
+              const base = u < 0.55 ? mix3(foot, mid, u / 0.55) : mix3(mid, tip, (u - 0.55) / 0.45);
+              const j = [(rnd() - 0.5) * o.spread, (rnd() - 0.5) * o.spread * 0.8, (rnd() - 0.5) * o.spread];
+              const p = [base[0] + j[0], Math.max(0.04, base[1] + j[1]), base[2] + j[2]];
+              const depth = Math.min(1, p[1] / o.h);
+              const c = shade3(mix3(rgb(o.c0), rgb(o.c1), rnd()), 0.55 + 0.55 * depth);
+              leaf(B, p, norm([p[0], p[1] - o.h * 0.4, p[2]]), o.len, o.wid, c, rnd);
+            }
+          }
+          // the crown: a dense shell of small leaves, so the bush reads as a rounded mass rather than sticks
+          const rx = o.h * 0.78, ry = o.h * 0.46;
+          for (let k = 0; k < o.dome; k++) {
+            const a = rnd() * Math.PI * 2, up = Math.pow(rnd(), 0.7), ring = Math.sqrt(Math.max(0, 1 - up * up));
+            const shell = 0.66 + 0.38 * rnd() + 0.1 * Math.sin(a * 3 + seed);
+            const p = [Math.cos(a) * ring * rx * shell, o.h * 0.38 + up * ry * shell, Math.sin(a) * ring * rx * shell];
+            const c = shade3(mix3(rgb(o.c0), rgb(o.c1), rnd()), 0.52 + 0.62 * up * shell);
+            leaf(B, p, norm([p[0], p[1] - o.h * 0.3, p[2]]), o.len * 1.05, o.wid * 1.15, c, rnd);
+          }
+          return B.geo();
+        }
+        // bunch grass: curved blades springing from one crown
+        function tuft(seed, blades, h, spread, c0, c1) {
+          const B = Builder(), rnd = Vm(seed);
+          for (let i = 0; i < blades; i++) {
+            const a = rnd() * Math.PI * 2, r = rnd() * spread * 0.35;
+            const base = [Math.cos(a) * r, 0, Math.sin(a) * r];
+            const lean = (0.15 + rnd() * 0.85) * spread;
+            const hh = h * (0.45 + rnd() * 0.6);
+            const mid = [base[0] + Math.cos(a) * lean * 0.35, hh * 0.68, base[2] + Math.sin(a) * lean * 0.35];
+            const tip = [base[0] + Math.cos(a) * lean, hh * (0.9 - 0.25 * rnd()), base[2] + Math.sin(a) * lean];
+            const side = [-Math.sin(a) * 0.0055, 0, Math.cos(a) * 0.0055];
+            const n = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]);
+            const c = mix3(rgb(c0), rgb(c1), rnd());
+            const i0 = B.v([base[0] - side[0], 0, base[2] - side[2]], n, shade3(c, 0.42)), i1 = B.v([base[0] + side[0], 0, base[2] + side[2]], n, shade3(c, 0.42));
+            const i2 = B.v([mid[0] - side[0] * 0.7, mid[1], mid[2] - side[2] * 0.7], n, c), i3 = B.v([mid[0] + side[0] * 0.7, mid[1], mid[2] + side[2] * 0.7], n, c);
+            const i4 = B.v(tip, n, shade3(c, 1.35));
+            B.tri(i0, i1, i3); B.tri(i0, i3, i2); B.tri(i2, i3, i4);
+          }
+          return B.geo();
+        }
+        // prickly pear: stacked flat pads, a few carrying ripe fruit
+        function pad(B, centre, rx, ry, rz, yaw, roll, c) {
+          const NU = 14, NV = 8, start = B.pos.length / 3;
+          const cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
+          const xf = p => { const x = p[0] * cr - p[1] * sr, y = p[0] * sr + p[1] * cr; return [x * cy + p[2] * sy, y, -x * sy + p[2] * cy]; };
+          for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+            const th = j / NV * Math.PI, ph = i / NU * Math.PI * 2;
+            const local = [rx * Math.sin(th) * Math.cos(ph), ry * Math.cos(th), rz * Math.sin(th) * Math.sin(ph)];
+            const nl = norm([local[0] / (rx * rx), local[1] / (ry * ry), local[2] / (rz * rz)]);
+            const q = xf(local);
+            const dot = (i % 3 === 1 && j % 2 === 1) ? 0.5 : 0;
+            B.v([centre[0] + q[0], centre[1] + q[1], centre[2] + q[2]], xf(nl), mix3(shade3(c, 0.85 + 0.3 * (1 - j / NV)), rgb(0xcdbf92), dot));
+          }
+          for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+            const a = start + j * (NU + 1) + i, b = a + 1, d = a + NU + 1, e = d + 1;
+            B.tri(a, b, d); B.tri(b, e, d);
+          }
+        }
+        function pricklyPear(seed) {
+          const B = Builder(), rnd = Vm(seed);
+          const green = rgb(0x55724a);
+          for (let k = 0; k < 4; k++) {
+            const a = k * 1.7 + rnd(), rr = 0.22 + rnd() * 0.18;
+            const base = [Math.cos(a) * rr * (k ? 1 : 0), 0.2, Math.sin(a) * rr * (k ? 1 : 0)];
+            pad(B, base, 0.19, 0.25, 0.05, a, (rnd() - 0.5) * 0.7, shade3(green, 0.85 + rnd() * 0.3));
+            const up = [base[0] + (rnd() - 0.5) * 0.24, 0.56 + rnd() * 0.08, base[2] + (rnd() - 0.5) * 0.2];
+            pad(B, up, 0.14, 0.19, 0.042, a + rnd() - 0.5, (rnd() - 0.5) * 1.1, shade3(green, 0.95 + rnd() * 0.3));
+            if (rnd() > 0.45) pad(B, [up[0] + (rnd() - 0.5) * 0.1, up[1] + 0.19, up[2]], 0.045, 0.062, 0.045, 0, 0, rgb(0xa8344a));
+          }
+          return B.geo();
+        }
+        function ocotillo(seed) {
+          const B = Builder(), rnd = Vm(seed);
+          for (let s = 0; s < 11; s++) {
+            const a = s / 11 * Math.PI * 2 + rnd() * 0.5, lean = 0.12 + rnd() * 0.33, h = 2.1 + rnd() * 1.5;
+            let prev = [0, 0, 0];
+            for (let i = 1; i <= 6; i++) {
+              const u = i / 6;
+              const p = [Math.cos(a) * lean * h * u * (0.6 + 0.5 * u) + (rnd() - 0.5) * 0.06, h * u, Math.sin(a) * lean * h * u * (0.6 + 0.5 * u) + (rnd() - 0.5) * 0.06];
+              twig(B, prev, p, 0.03 * (1.15 - u * 0.6), mix3(rgb(0x4a3f2e), rgb(0x6d6240), u));
+              for (let k = 0; k < 5; k++) leaf(B, mix3(prev, p, rnd()), [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], 0.035, 0.016, mix3(rgb(0x54672f), rgb(0x7d8a45), rnd()), rnd);
+              prev = p;
+            }
+            if (rnd() > 0.35) for (let k = 0; k < 7; k++) leaf(B, [prev[0], prev[1] + k * 0.025, prev[2]], [rnd() - 0.5, 0.3, rnd() - 0.5], 0.05, 0.022, rgb(0xd2442c), rnd);
+          }
+          return B.geo();
+        }
+        // weathered boulder: a displaced icosphere with flat facets, dark varnish above, pale dust below
+        function boulder(seed, detail, squash) {
+          const rnd = Vm(seed);
+          const t = (1 + Math.sqrt(5)) / 2;
+          let verts = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
+          let faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+          for (let d = 0; d < detail; d++) {
+            const mids = new Map(), next = [];
+            const mid = (a, b) => { const k = a < b ? a + ':' + b : b + ':' + a; if (!mids.has(k)) { mids.set(k, verts.length); verts.push(norm([verts[a][0] + verts[b][0], verts[a][1] + verts[b][1], verts[a][2] + verts[b][2]])); } return mids.get(k); };
+            for (const [a, b, c] of faces) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); next.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+            faces = next;
+          }
+          // a handful of planar cuts gives broken, angular faces rather than a potato
+          const cuts = [];
+          for (let i = 0; i < 7; i++) cuts.push([norm([rnd() - 0.5, rnd() - 0.35, rnd() - 0.5]), 0.62 + rnd() * 0.3]);
+          const sx = 0.85 + rnd() * 0.45, sz = 0.7 + rnd() * 0.4;
+          verts = verts.map(v => {
+            let r = 1 + (Un(v[0] * 3.1 + seed, v[1] * 3.7 + v[2] * 2.9) - 0.5) * 0.16;
+            for (const [n, d] of cuts) { const k = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; if (k * r > d) r = d / k; }
+            return [v[0] * r * sx, v[1] * r * squash, v[2] * r * sz];
+          });
+          const B = Builder();
+          for (const [a, b, c] of faces) {
+            const p = verts[a], q = verts[b], s = verts[c];
+            const n = norm(cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [s[0] - p[0], s[1] - p[1], s[2] - p[2]]));
+            const y = (p[1] + q[1] + s[1]) / 3 / squash;
+            let col = mix3(rgb(0x9a7a5c), rgb(0x6c4a3c), Math.max(0, Math.min(1, n[1] * 0.8 + y * 0.4)));
+            col = mix3(col, rgb(0xb89a76), Math.max(0, Math.min(1, -y * 1.6)));
+            col = shade3(col, 0.86 + 0.28 * Un(p[0] * 17 + seed, q[2] * 13));
+            B.tri(B.v(p, n, col), B.v(q, n, col), B.v(s, n, col));
+          }
+          return B.geo();
+        }
+
+        // Plants fade into the ground as they reach the edge of their ring, so nothing pops.
+        const fadeUniforms = [];
+        function floraMaterial(radius, opts = {}) {
+          const m = new Lm({ color: 0xffffff });
+          m.vertexColors = true;
+          m.flatShading = !!opts.flat;
+          if (opts.two) m.side = 2;
+          const uR = { value: radius }, uSway = { value: opts.sway || 0 };
+          m.onBeforeCompile = shader => {
+            // sand bounces light back up into everything that grows here
+            shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          totalEmissiveRadiance += diffuseColor.rgb * vec3(0.075, 0.056, 0.05) * (1.0 - 0.88 * uNight);');
+            shader.uniforms.uNight = Xm.material.uniforms.uNight;
+            shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;');
+            shader.uniforms.uFadeR = uR;
+            shader.uniforms.uSway = uSway;
+            shader.uniforms.uSwayT = terrainTimeUniform;
+            shader.vertexShader = shader.vertexShader
+              .replace('#include <common>', '#include <common>\nuniform float uFadeR;\nuniform float uSway;\nuniform float uSwayT;')
+              .replace('#include <begin_vertex>', `#include <begin_vertex>
+          {
+            vec3 iw = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+            transformed *= 1.0 - smoothstep(uFadeR * 0.72, uFadeR * 0.96, distance(iw.xz, cameraPosition.xz));
+            float bend = max(position.y, 0.0) * uSway * sin(uSwayT * 1.3 + iw.x * 0.37 + iw.z * 0.23);
+            transformed.x += bend; transformed.z += bend * 0.4;
+          }`);
+          };
+          m.customProgramCacheKey = () => 'flora' + (opts.two ? 'D' : 'S') + (opts.flat ? 'F' : '');
+          return m;
+        }
+
+        const siteXs = [0, motelX, dinerX];
+        function blocked(x, z, margin) {
+          if (Math.abs(z) < 7.2 + margin) return true;
+          if (x < -9000 || x > 8500) return true;
+          for (const [x0, z0, x1, z1] of forecourt) if (x > x0 - 1.6 - margin && x < x1 + 1.6 + margin && z > z0 - 1.6 - margin && z < z1 + 1.6 + margin) return true;
+          if (poleDistance(x, z, false) < 1.2 + margin) return true;
+          for (const sx of siteXs) if (Math.hypot(x - sx, z - 10) < 4 + margin) return true;
+          if (Math.hypot(x + 72, z - 48) < 7 + margin) return true;                     // the saucer's clearing
+          return false;
+        }
+
+        const dummy = new $e, q = new wn(), posV = new P(), sclV = new P(), tint = new Me(), eul = new Ti();
+        const layers = [];
+        // kinds: [geometry, weight]; one InstancedMesh per geometry, filled from a shared cell walk
+        function layer(o) {
+          const meshes = o.kinds.map(([geo]) => {
+            const mesh = new ar(geo, o.mat, o.cap);
+            mesh.count = 0;
+            mesh.frustumCulled = false;
+            mesh.castShadow = !!o.shadow;
+            mesh.receiveShadow = !!o.receive;
+            mesh.name = 'desert-' + o.name;
+            for (let i = 0; i < o.cap; i++) mesh.setColorAt(i, tint.setRGB(1, 1, 1));
+            Nt.add(mesh);
+            return mesh;
+          });
+          const total = o.kinds.reduce((a, k) => a + k[1], 0);
+          layers.push(Object.assign({ meshes, total, x: Infinity, z: Infinity }, o));
+        }
+        function fill(L, camX, camZ) {
+          L.x = camX; L.z = camZ;
+          const counts = L.meshes.map(() => 0);
+          const c = L.cell, reach = Math.ceil(L.radius / c);
+          const cx = Math.round(camX / c), cz = Math.round(camZ / c);
+          for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
+            const gx = cx + dx, gz = cz + dz;
+            const x = (gx + (hash(gx, gz, L.salt) - 0.5) * 0.95) * c;
+            const z = (gz + (hash(gx, gz, L.salt + 1) - 0.5) * 0.95) * c;
+            const d = Math.hypot(x - camX, z - camZ);
+            if (d > L.radius || (L.inner && d < 0)) continue;
+            // broad patches: washes are crowded, flats are nearly bare
+            const patch = Hm(x * 0.021 + L.salt, z * 0.021);
+            const density = L.density * (L.even ? 1 : Math.max(0, Math.min(1.6, (patch - 0.28) * 3.2)));
+            if (hash(gx, gz, L.salt + 2) > density) continue;
+            if (blocked(x, z, L.margin)) continue;
+            let pick = hash(gx, gz, L.salt + 3) * L.total, k = 0;
+            while (k < L.kinds.length - 1 && pick > L.kinds[k][1]) { pick -= L.kinds[k][1]; k++; }
+            const n = counts[k];
+            if (n >= L.cap) continue;
+            const s = L.scale[0] + (L.scale[1] - L.scale[0]) * Math.pow(hash(gx, gz, L.salt + 4), L.skew || 1);
+            eul.set((hash(gx, gz, L.salt + 6) - 0.5) * (L.tilt || 0), hash(gx, gz, L.salt + 5) * Math.PI * 2, (hash(gx, gz, L.salt + 7) - 0.5) * (L.tilt || 0));
+            q.setFromEuler(eul);
+            posV.set(x, os(x, z) - (L.sink || 0) * s, z);
+            sclV.set(s, s * (0.85 + 0.3 * hash(gx, gz, L.salt + 8)), s);
+            dummy.compose(posV, q, sclV);
+            L.meshes[k].setMatrixAt(n, dummy);
+            const v = 0.84 + 0.32 * hash(gx, gz, L.salt + 9), w = (hash(gx, gz, L.salt + 10) - 0.5) * 0.16;
+            L.meshes[k].setColorAt(n, tint.setRGB(v + w, v, v - w * 0.7));
+            counts[k] = n + 1;
+          }
+          L.meshes.forEach((mesh, k) => {
+            mesh.count = counts[k];
+            mesh.instanceMatrix.needsUpdate = true;
+            if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+          });
+        }
+
+        layer({ name: 'saguaro', kinds: [[saguaro(0), 1], [saguaro(1), 1.3], [saguaro(2), 1], [saguaro(3), .8]], mat: floraMaterial(460), cell: 26, radius: 460, density: .22, even: false, salt: 100, cap: 90, scale: [.8, 1.15], margin: 1.6, shadow: true, receive: true, step: 40 });
+        const creoA = shrub(71, { stems: 11, leaves: 34, h: 1.25, lean: .75, spread: .34, thick: .022, len: .048, wid: .025, dome: 420, bark: 0x4a382a, c0: 0x45542f, c1: 0x737a4a });
+        const creoB = shrub(72, { stems: 9, leaves: 30, h: .95, lean: .9, spread: .3, thick: .019, len: .045, wid: .024, dome: 340, bark: 0x4a382a, c0: 0x556040, c1: 0x868456 });
+        const sage = shrub(73, { stems: 14, leaves: 30, h: .62, lean: .95, spread: .2, thick: .012, len: .036, wid: .018, dome: 360, bark: 0x6a5a46, c0: 0x707c66, c1: 0xa4a68a });
+        const brittle = shrub(74, { stems: 12, leaves: 28, h: .55, lean: .9, spread: .2, thick: .011, len: .036, wid: .02, dome: 300, bark: 0x6a5a46, c0: 0x747a58, c1: 0xaa9a66 });
+        layer({ name: 'shrubs', kinds: [[creoA, 1], [creoB, 1.2], [sage, 1.1], [brittle, .7]], mat: floraMaterial(170, { two: true, sway: .0035 }), cell: 4.6, radius: 170, density: .34, salt: 200, cap: 620, scale: [.55, 1.35], margin: .2, shadow: true, receive: false, step: 14 });
+        layer({ name: 'grass', kinds: [[tuft(81, 120, .46, .30, 0x7f6b45, 0xb49d6e), 1], [tuft(82, 84, .34, .26, 0x716543, 0xa89466), 1.2], [tuft(83, 50, .24, .2, 0x655c42, 0x948562), 1]], mat: floraMaterial(68, { two: true, sway: .018 }), cell: 1.7, radius: 68, density: .36, salt: 300, cap: 1600, scale: [.6, 1.4], margin: -.6, receive: true, step: 8 });
+        layer({ name: 'pear', kinds: [[pricklyPear(91), 1], [pricklyPear(92), 1]], mat: floraMaterial(120), cell: 11, radius: 120, density: .14, salt: 400, cap: 110, scale: [.7, 1.25], margin: .2, shadow: true, receive: true, step: 14 });
+        layer({ name: 'ocotillo', kinds: [[ocotillo(93), 1], [ocotillo(94), 1]], mat: floraMaterial(210, { two: true }), cell: 23, radius: 210, density: .12, salt: 500, cap: 60, scale: [.75, 1.2], margin: .8, shadow: true, step: 24 });
+        const rockA = boulder(11, 2, .62), rockB = boulder(12, 2, .5), rockC = boulder(13, 2, .72);
+        layer({ name: 'boulders', kinds: [[rockA, 1], [rockB, 1], [rockC, 1]], mat: floraMaterial(380, { flat: false }), cell: 17, radius: 380, density: .26, salt: 600, cap: 190, scale: [.35, 1.7], skew: 2.6, sink: .16, tilt: .3, margin: .8, shadow: true, receive: true, step: 34 });
+        layer({ name: 'stones', kinds: [[boulder(21, 1, .6), 1], [boulder(22, 1, .48), 1]], mat: floraMaterial(75), cell: 2.3, radius: 75, density: .26, salt: 700, cap: 700, scale: [.06, .24], skew: 2, sink: .25, tilt: .5, margin: -.9, shadow: true, receive: true, step: 9 });
+        layer({ name: 'pebbles', kinds: [[boulder(31, 0, .55), 1], [boulder(32, 0, .45), 1]], mat: floraMaterial(26), cell: .62, radius: 26, density: .15, even: true, salt: 800, cap: 1600, scale: [.018, .055], skew: 2, sink: .2, tilt: .6, margin: -3.0, receive: true, step: 3.5 });
+        // Hand-placed framing around Sunset Service: what a painter would put at the edges of the view.
+        {
+          const place = (geo, mat, x, z, sc, yaw, sink = 0) => {
+            const mesh = new dt(geo, mat);
+            mesh.position.set(x, os(x, z) - sink, z);
+            mesh.rotation.y = yaw; mesh.scale.setScalar(sc);
+            mesh.castShadow = mesh.receiveShadow = true;
+            mesh.name = 'desert-hero';
+            Nt.add(mesh);
+          };
+          const cactus = floraMaterial(9000), stone = floraMaterial(9000), bush = floraMaterial(9000, { two: true });
+          // floraMaterial fades by instance origin, so these plain meshes are given an identity instance matrix
+          for (const m of [cactus, stone, bush]) {
+            const hook = m.onBeforeCompile;
+            m.onBeforeCompile = shader => { hook(shader); shader.vertexShader = shader.vertexShader.replace('modelMatrix * instanceMatrix *', 'modelMatrix *'); };
+            m.customProgramCacheKey = () => 'floraHero' + m.side;
+          }
+          for (const [v, x, z, sc, yaw] of [[0, 11.6, -18.2, .9, .6], [3, 16.8, -20.5, .95, 2.1], [1, 10.5, 15.5, 1.05, 4.0], [2, -20, -16, 1.1, 1.2], [3, -22.5, -13.5, .9, 5.0]]) {
+            place(saguaro(v), cactus, x, z, sc, yaw);
+            Dt(x - .42 * sc, z - .42 * sc, x + .42 * sc, z + .42 * sc);
+          }
+          for (const [g, x, z, sc, yaw] of [[rockA, 13.6, -17.6, 1.35, .4], [rockC, 14.6, -15.6, .72, 2.2], [rockB, 10.2, -19.4, .9, 4.1],
+            [rockB, 11.9, 17.0, 1.25, 1.0], [rockA, 9.0, 14.1, .7, 3.3], [rockC, -19.2, -17.8, 1.3, 2.8], [rockA, -21.6, -15.4, .6, .9]]) {
+            place(g, stone, x, z, sc, yaw, .18 * sc);
+            if (sc > .8) Dt(x - .7 * sc, z - .6 * sc, x + .7 * sc, z + .6 * sc, 0, 1.0 * sc);
+          }
+          for (const [g, x, z, sc, yaw] of [[creoB, 15.9, -17.3, 1.1, .3], [brittle, 13.2, -12.6, 1.0, 1.9], [sage, 12.4, 13.6, 1.3, 2.7], [brittle, 9.6, 16.8, 1.2, .2], [creoA, -18.2, -15.0, 1.0, 4.4], [sage, 16.4, -13.9, .8, 3.0]])
+            place(g, bush, x, z, sc, yaw);
+        }
+
+        // The saguaros near each site are solid, exactly where the stream will draw them.
+        const big = layers[0];
+        for (const sx of siteXs) {
+          const reach = Math.ceil(60 / big.cell), cx = Math.round(sx / big.cell);
+          for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
+            const gx = cx + dx, gz = dz;
+            const x = (gx + (hash(gx, gz, big.salt) - 0.5) * 0.95) * big.cell, z = (gz + (hash(gx, gz, big.salt + 1) - 0.5) * 0.95) * big.cell;
+            const patch = Hm(x * 0.021 + big.salt, z * 0.021);
+            if (hash(gx, gz, big.salt + 2) > big.density * Math.max(0, Math.min(1.6, (patch - 0.28) * 3.2)) || blocked(x, z, big.margin)) continue;
+            Dt(x - .38, z - .38, x + .38, z + .38, 0, os(x, z) + 6);
+          }
+        }
+
+        function update(camX, camZ, everything) {
+          // one layer per frame, the one that has drifted furthest relative to its own step
+          let worst = null, score = 1;
+          for (const L of layers) {
+            const s = Math.hypot(camX - L.x, camZ - L.z) / L.step;
+            if (everything) fill(L, camX, camZ);
+            else if (s > score) { score = s; worst = L; }
+          }
+          if (worst) fill(worst, camX, camZ);
+        }
+        update(0, 10, true);
+        return { update, layers };
       })();
 
       // ---- Rare wind-driven tumbleweed (desert only) -----------------------------
@@ -8237,14 +9290,14 @@ void main() {
       Nt.add(coupe);
 
       const carMaterials = {
-        paint: new ji({ color: 0x396b64, roughness: .44, metalness: .24, emissive: 0x193027, emissiveIntensity: .21 }),
+        paint: new ji({ color: 0x4a857c, roughness: .34, metalness: .24, emissive: 0x193027, emissiveIntensity: .21 }),
         ivory: new ji({ color: 0xd9c9a8, roughness: .59, emissive: 0x322718, emissiveIntensity: .18 }),
         chrome: new ji({ color: 0xaab8b2, roughness: .32, metalness: .47 }),
         rubber: new Lm({ color: 0x242524 }),
         whitewall: new Lm({ color: 0xafa78d }),
         carpet: new Lm({ color: 0x4d332b }),
-        leather: new ji({ color: 0x9c603e, roughness: .88 }),
-        piping: new Lm({ color: 0xc28a5a }),
+        leather: new ji({ color: 0x6e3f2e, roughness: .82 }),
+        piping: new Lm({ color: 0xa6774f }),
         wood: new ji({ color: 0x633a26, roughness: .63 }),
         black: new Lm({ color: 0x262725 }),
         glass: new ji({ color: 0x8eb3ac, roughness: .27, transparent: true, opacity: .13, depthWrite: false, side: 2 }),
@@ -8256,6 +9309,11 @@ void main() {
         crackGlass: new ji({ color: 0xaec6c0, roughness: .70, transparent: true, opacity: .38, depthWrite: false, side: 2 }),
         darkLens: new ji({ color: 0x101c28, roughness: .14, metalness: .65 }),
       };
+      addSkyReflection(carMaterials.paint, .14, 1.15);
+      addSkyReflection(carMaterials.ivory, .05, .7);
+      addSkyReflection(carMaterials.chrome, .65, 1.0);
+      addSkyReflection(carMaterials.glass, .08, 3.0);
+      addSkyReflection(carMaterials.darkLens, .45, .8);
       function carMesh(parent, role, parts, shadow = false) {
         const data = mergeParts(parts);
         const geometry = new It();
@@ -8342,13 +9400,19 @@ void main() {
       const frontBumperHinge = new xi();
       frontBumperHinge.position.set(0, .53, 2.50);
       coupe.add(frontBumperHinge);
-      carMesh(frontBumperHinge, 'chrome', [boxPart(0, 0, 0, 1.94, .13, .15)]);
+      carMesh(frontBumperHinge, 'chrome', [
+        { ...tubeGeom([[-1.0, .01, -0.26], [-.985, 0, -0.07], [-.90, 0, 0], [0, 0, 0.025], [.90, 0, 0], [.985, 0, -0.07], [1.0, .01, -0.26]], .078, 12), matrix: matIdentity() },
+        ...[-.56, .56].map(x => ({ ...tubeGeom([[x, -.085, 0.055], [x, .10, 0.075], [x, .145, 0.05]], .038, 8), matrix: matIdentity() }))
+      ], true);
 
       // Rear bumper on dedicated crumple hinge for rear impact deformation
       const rearBumperHinge = new xi();
       rearBumperHinge.position.set(0, .53, -2.47);
       coupe.add(rearBumperHinge);
-      carMesh(rearBumperHinge, 'chrome', [boxPart(0, 0, 0, 1.94, .13, .15)]);
+      carMesh(rearBumperHinge, 'chrome', [
+        { ...tubeGeom([[-1.0, .01, 0.26], [-.985, 0, 0.07], [-.90, 0, 0], [0, 0, -0.025], [.90, 0, 0], [.985, 0, 0.07], [1.0, .01, 0.26]], .078, 12), matrix: matIdentity() },
+        ...[-.56, .56].map(x => ({ ...tubeGeom([[x, -.085, -0.055], [x, .10, -0.075], [x, .145, -0.05]], .038, 8), matrix: matIdentity() }))
+      ], true);
 
       // Front grille on dedicated deformation hinge for frontal impacts
       const frontGrilleHinge = new xi();
@@ -8515,10 +9579,48 @@ void main() {
         carMesh(wheel, 'rubber', [round([[0, -.115], [.29, -.115], [.36, -.086], [.37, -.048], [.37, .048], [.36, .086], [.29, .115], [0, .115]])], true);
         for (const sign of [-1, 1]) {
           const face = sign * .117;
-          carMesh(wheel, 'whitewall', [round([[.25, face], [.31, face], [.31, face + sign * .004], [.25, face + sign * .004]])]);
-          carMesh(wheel, 'chrome', [round([[0, face + sign * .016], [.18, face + sign * .012], [.24, face], [0, face]])]);
+          carMesh(wheel, 'whitewall', [round([[.228, face], [.278, face], [.278, face + sign * .005], [.228, face + sign * .005]])]);
+          carMesh(wheel, 'chrome', [round([[0, face + sign * .058], [.045, face + sign * .055], [.07, face + sign * .036], [.13, face + sign * .030], [.17, face + sign * .012], [.19, face + sign * .026], [.215, face + sign * .016], [.225, face], [0, face]])]);
+          carMesh(wheel, 'black', [round([[.132, face + sign * .031], [.150, face + sign * .030], [.150, face + sign * .033], [.132, face + sign * .034]])]);
         }
       }
+
+
+      // ---- Coachwork: the lines that make a slab read as a sixties sedan ----------------
+      (function dressCoachwork() {
+        const both = (a, b, c, d) => [carQuad(a, b, c, d), carQuad(d, c, b, a)];
+        const bar = (pts, r, sides = 10) => ({ ...carTube(pts, r, sides), matrix: matIdentity() });
+        const paint = [], chrome = [], black = [];
+        for (const side of [-1, 1]) {
+          for (const z of [-1.49, 1.51]) {
+            // dark wheel well, then a raised arch lip over it
+            const arc = [];
+            for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI; arc.push([side * .916, .40 + Math.sin(a) * .455, z + Math.cos(a) * .455]); }
+            for (let i = 0; i < 16; i++) black.push(...both([side * .916, .40, z], arc[i], arc[i + 1], arc[i + 1]));
+            paint.push(bar([[side * .93, .34, z + .47], ...arc.map(p => [side * .945, p[1] + .008, p[2]]), [side * .93, .34, z - .47]], .042, 8));
+            chrome.push(bar(arc.map(p => [side * .975, p[1] + .03, p[2]]), .010, 5));
+          }
+          // rounded fender shoulders along bonnet and boot, ending in a modest fin
+          paint.push(bar([[side * .885, .985, .72], [side * .895, .945, 1.45], [side * .895, .855, 2.10], [side * .885, .785, 2.42], [side * .87, .70, 2.50]], .062));
+          paint.push(bar([[side * .875, .975, -1.60], [side * .89, .94, -2.05], [side * .89, .90, -2.47]], .055));
+          paint.push(...both([side * .915, .975, -1.72], [side * .915, 1.085, -2.50], [side * .915, .86, -2.47], [side * .915, .86, -2.00]));
+          chrome.push(bar([[side * .915, .985, -1.72], [side * .915, 1.092, -2.51]], .012, 6));
+          // body sides ahead of and behind the doors, so the flank is one continuous skin
+          paint.push(...both([side * .905, .48, .68], [side * .905, 1.0, .68], [side * .905, .92, 1.05], [side * .905, .48, 1.05]));
+          paint.push(...both([side * .905, .48, -1.05], [side * .905, .98, -1.05], [side * .905, .98, -1.62], [side * .905, .48, -1.62]));
+          chrome.push(bar([[side * .93, .44, -1.02], [side * .93, .44, 1.04]], .026, 8));
+          // beltline spear on the fixed panels
+          chrome.push(bar([[side * .93, .775, 1.02], [side * .935, .745, 2.44]], .013, 6));
+          chrome.push(bar([[side * .93, .775, -1.04], [side * .93, .775, -2.44]], .013, 6));
+          // broad sail pillar, the period signature
+          paint.push(...both([side * .888, .99, -1.62], [side * .882, .99, -1.27], [side * .732, 1.555, -.98], [side * .732, 1.555, -1.22]));
+          // headlamp bezels and bumper guards
+          chrome.push({ ...latheGeom([[.114, -.02], [.140, -.02], [.150, .012], [.128, .05], [.114, .03]], 18), matrix: matMul(matTranslate(side * .74, .715, 2.522), matRotX(Math.PI / 2)) });
+        }
+        carMesh(coupe, 'paint', paint, true);
+        carMesh(coupe, 'chrome', chrome, true);
+        carMesh(coupe, 'black', black);
+      })();
 
       let suspPitch = 0, suspRoll = 0, suspBounce = 0, suspBounceVel = 0;
       function groundCoupe() {
@@ -8624,7 +9726,9 @@ void main() {
       carMesh(coupe, 'leather', cushions);
       carMesh(coupe, 'piping', seams);
       carMesh(coupe, 'ivory', [
-        boxPart(0, 1.58, -.49, 1.49, .073, 1.44),
+        ...cushion(0, 1.592, -.49, 1.55, .096, 1.52),
+        ...cushion(0, 1.652, -.49, 1.34, .05, 1.30),
+        ...cushion(0, 1.684, -.49, .98, .026, .94),
         carQuad([-.74, 1.545, -1.21], [.74, 1.545, -1.21], [.74, 1.545, .23], [-.74, 1.545, .23]),
         boxPart(0, 1.53, -.37, 1.43, .025, .07)
       ], true);
@@ -8995,6 +10099,73 @@ void main() {
       }, 'Period radio dial');
       const radioMaterial = radioPlate.material;
       var worldClockHours = 18.5, lastClockMinuteSig = -1, motelClockSetter = null;
+      // Sun height (sine of elevation) by clock hour. The evening is stretched so the disc sits on the
+      // western road for the opening minutes of a new game.
+      const SUN_EVENING = [[16, 0.50], [17, 0.262], [18.5, 0.082], [19.0, 0.042], [19.5, -0.004], [20.2, -0.085], [21.2, -0.20], [22, -0.34]];
+      function solarElevation(h) {
+        if (h <= 16 || h >= 22) {
+          const e = Math.sin(((h - 6.0) / 12.0) * Math.PI);
+          return h >= 22 ? Math.min(e, -0.34) : e;
+        }
+        for (let i = 1; i < SUN_EVENING.length; i++) if (h <= SUN_EVENING[i][0]) {
+          const [h0, e0] = SUN_EVENING[i - 1], [h1, e1] = SUN_EVENING[i];
+          return e0 + (e1 - e0) * (h - h0) / (h1 - h0);
+        }
+        return -0.34;
+      }
+      // Polished surfaces mirror the live evening sky: no environment map to bake, and chrome
+      // turns gold, rose and then blue along with the hour.
+      function addSkyReflection(material, f0, strength) {
+        const uF0 = { value: f0 }, uStr = { value: strength };
+        const prior = material.onBeforeCompile;
+        material.onBeforeCompile = shader => {
+          if (prior) prior.call(material, shader);
+          const u = Xm.material.uniforms;
+          Object.assign(shader.uniforms, { uDesert: u.uDesert, uZen: u.uZen, uMid: u.uMid, uHorSun: u.uHorSun, uHorAway: u.uHorAway, sunDir: u.sunDir, uF0: uF0, uRefl: uStr });
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', `#include <common>
+          uniform float uDesert, uF0, uRefl;
+          uniform vec3 uZen, uMid, uHorSun, uHorAway, sunDir;`)
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          {
+            vec3 V = normalize(vViewPosition);
+            vec3 R = (vec4(reflect(-V, normal), 0.0) * viewMatrix).xyz;
+            float t = pow(clamp(0.5 + 0.5 * dot(normalize(R.xz + 1e-5), normalize(sunDir.xz + 1e-5)), 0.0, 1.0), 2.2);
+            vec3 hz = mix(uHorAway, uHorSun, t);
+            vec3 env = mix(hz, uMid, smoothstep(0.02, 0.30, R.y));
+            env = mix(env, uZen, smoothstep(0.25, 0.85, R.y));
+            env = mix(env, hz * vec3(0.20, 0.13, 0.11), smoothstep(0.02, -0.12, R.y));
+            env += vec3(5.0, 2.2, 0.6) * pow(max(dot(R, sunDir), 0.0), 260.0) * smoothstep(-0.02, 0.02, sunDir.y);
+            float fr = uF0 + (1.0 - uF0) * pow(1.0 - clamp(dot(normal, V), 0.0, 1.0), 5.0);
+            totalEmissiveRadiance += env * fr * uRefl * uDesert;
+          }`);
+        };
+        material.customProgramCacheKey = () => 'skyrefl';
+        return material;
+      }
+      const duskKeyDir = new P(), duskTmp = new P(), duskKeyCol = new Me(), duskTmpC = new Me();
+      // Desert evening palette by sun height, linear light:
+      // [elevation, zenith, mid sky, low sky, horizon under the sun, horizon opposite, cloud lit, cloud shade]
+      const DESERT_SKY = [
+        [0.30, [.075, .170, .420], [.220, .330, .520], [.520, .460, .430], [.800, .520, .300], [.480, .400, .420], [.950, .720, .500], [.300, .260, .340]],
+        [0.082, [.026, .055, .190], [.150, .105, .300], [.640, .200, .210], [1.050, .420, .075], [.360, .165, .250], [1.250, .430, .120], [.135, .060, .165]],
+        [0.000, [.014, .030, .125], [.090, .055, .200], [.470, .100, .140], [.900, .210, .030], [.200, .095, .200], [1.100, .235, .100], [.075, .032, .120]],
+        [-0.085, [.0060, .0135, .068], [.034, .030, .115], [.165, .050, .130], [.480, .100, .048], [.072, .057, .140], [.420, .080, .110], [.026, .017, .066]],
+        [-0.20, [.0022, .0048, .026], [.008, .012, .046], [.022, .020, .064], [.075, .034, .070], [.020, .028, .064], [.040, .024, .058], [.006, .008, .026]],
+        [-0.34, [.0010, .0020, .0100], [.0035, .0058, .022], [.008, .012, .034], [.016, .020, .045], [.011, .017, .040], [.012, .015, .032], [.0022, .0032, .011]]
+      ];
+      const DESERT_SKY_KEYS = ['uZen', 'uMid', 'uLow', 'uHorSun', 'uHorAway', 'uCloudLit', 'uCloudDark'];
+      function updateDesertPalette(elev) {
+        const u = Xm.material.uniforms;
+        let i = 1;
+        while (i < DESERT_SKY.length - 1 && elev < DESERT_SKY[i][0]) i++;
+        const a = DESERT_SKY[i - 1], b = DESERT_SKY[i];
+        const f = Math.max(0, Math.min(1, (a[0] - elev) / (a[0] - b[0])));
+        for (let k = 0; k < DESERT_SKY_KEYS.length; k++) {
+          const ca = a[k + 1], cb = b[k + 1];
+          u[DESERT_SKY_KEYS[k]].value.setRGB(ca[0] + (cb[0] - ca[0]) * f, ca[1] + (cb[1] - ca[1]) * f, ca[2] + (cb[2] - ca[2]) * f);
+        }
+      }
       function drawAnalogClockDial(ctx, w, h, hours, darkFace) {
         ctx.clearRect(0, 0, w, h);
         const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.45;
@@ -9091,6 +10262,7 @@ void main() {
         coupe.add(hinge);
         carMesh(hinge, 'paint', [boxPart(0, .761, -.865, .098, .465, 1.72)], true);
         carMesh(hinge, 'leather', [boxPart(-side * .064, .78, -.85, .048, .35, 1.58)]);
+        carMesh(hinge, 'chrome', [{ ...carTube([[side * .056, .775, .0], [side * .056, .775, -1.72]], .013, 6), matrix: matIdentity() }]);
         carMesh(hinge, 'ivory', [boxPart(-side * .075, .93, -.85, .05, .075, 1.60)]);
         const doorChrome = [boxPart(side * .060, .906, -1.26, .031, .035, .21),
         boxPart(-side * .111, .89, -.79, .038, .040, .18),
@@ -13446,9 +14618,11 @@ void main() {
       (function initMilepostTemplates() {
         const postData = mergeParts([boxPart(0, 0.75, 0, 0.08, 1.5, 0.08)]);
         milepostPostMesh.geometry.setAttribute('position', new Et(new Float32Array(postData.pos), 3));
+        milepostPostMesh.geometry.setAttribute('normal', new Et(new Float32Array(postData.nor), 3));
         milepostPostMesh.geometry.setIndex(postData.idx);
         const boardData = mergeParts([boxPart(0, 1.25, 0.05, 0.28, 0.65, 0.03)]);
         milepostMesh.geometry.setAttribute('position', new Et(new Float32Array(boardData.pos), 3));
+        milepostMesh.geometry.setAttribute('normal', new Et(new Float32Array(boardData.nor), 3));
         milepostMesh.geometry.setIndex(boardData.idx);
         Nt.add(milepostPostMesh); Nt.add(milepostMesh);
       })();
@@ -15653,7 +16827,7 @@ void main() {
         for (const x of [-3, 3]) {
           prop([x, .48, -9.137], { size: [.25, .16, .018], material: 'enamel' });
         }
-        prop([.47, .27, -7.97], { size: [.44, .073, .035], material: 'rubber' });
+        prop([.47, .16, -8.375], { size: [.44, .073, .035], material: 'brass' });
         prop([-2, .79, -12.215], { size: [.09, .073, .05] });
         prop([-2, .56, -12.39], { size: [.105, .034, .054] });
         detailText(Nt, [-5.04, 1.15, -11.62], [.25, .08], ['SAE 30']);
@@ -15668,7 +16842,7 @@ void main() {
         const bracket = prop([-1.40, 1.72, -12.42]);
         for (const x of [-.09, .09]) interactionPlate(bracket, [x, 0, 0], [.022, .18, .13], 'steel');
         interactionPlate(bracket, [0, .09, 0], [.19, .022, .13], 'steel');
-        const seam = interactionPlate(Nt, [.82, .003, -5.22], [1.9, .004, .035], 'rubber');
+        const seam = interactionPlate(Nt, [0, .007, -5.22], [14.6, .012, .024], 'rubber');
         seam.rotation.y = .27;
 
         // Vendo 39 Coca-Cola coin-op bottle dispenser
@@ -21423,7 +22597,128 @@ void main() {
         Qt.shadow.needsUpdate = true;
       };
 
-      var ls = new yr(mn); ls.addPass(new Mr(Nt, Nn)); ls.addPass(new Sr);
+      // ---- Finishing pass: HDR bloom, filmic tone curve, dusk grade and dither. ----
+      // Replaces the plain output pass. Neon, lamps and the sun are the only things bright
+      // enough to bloom, so the glow reads as light in the air rather than a wash.
+      class NeonGradePass extends Ut {
+        constructor() {
+          super();
+          const vs = 'varying vec2 vUv; void main(){ vUv = position.xy*0.5+0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+          const make = (fs, uniforms) => new rt({ vertexShader: vs, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false });
+          this.levels = 6;
+          this.down = [];
+          this.up = [];
+          for (let i = 0; i < this.levels; i++) {
+            this.down.push(new wt(4, 4, { type: Xt, minFilter: Bt, magFilter: Bt, depthBuffer: false }));
+            this.up.push(new wt(4, 4, { type: Xt, minFilter: Bt, magFilter: Bt, depthBuffer: false }));
+          }
+          this.downMat = make(`
+            uniform sampler2D tSrc; uniform vec2 texel; uniform float uKnee; uniform float uThresh; varying vec2 vUv;
+            // comparisons are false for NaN, so one invalid pixel can never smear into a glowing blob
+            vec3 samp(vec2 o){ vec3 c = texture2D(tSrc, vUv + o*texel).rgb; return vec3(c.r < 1e4 ? c.r : 0.0, c.g < 1e4 ? c.g : 0.0, c.b < 1e4 ? c.b : 0.0); }
+            float karis(vec3 c){ return 1.0/(1.0+dot(c, vec3(0.2126,0.7152,0.0722))); }
+            void main(){
+              vec3 a=samp(vec2(-2.,2.)), b=samp(vec2(0.,2.)), c=samp(vec2(2.,2.));
+              vec3 d=samp(vec2(-2.,0.)), e=samp(vec2(0.,0.)), f=samp(vec2(2.,0.));
+              vec3 g=samp(vec2(-2.,-2.)), h=samp(vec2(0.,-2.)), i=samp(vec2(2.,-2.));
+              vec3 j=samp(vec2(-1.,1.)), k=samp(vec2(1.,1.)), l=samp(vec2(-1.,-1.)), m=samp(vec2(1.,-1.));
+              vec3 col;
+              if (uThresh > 0.0) {
+                // first level: Karis average stops single hot pixels from flickering, then a soft threshold
+                vec3 g0=(j+k+l+m)*0.25, g1=(a+b+d+e)*0.25, g2=(b+c+e+f)*0.25, g3=(d+e+g+h)*0.25, g4=(e+f+h+i)*0.25;
+                float w0=karis(g0)*0.5, w1=karis(g1)*0.125, w2=karis(g2)*0.125, w3=karis(g3)*0.125, w4=karis(g4)*0.125;
+                col=(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+                col=min(col, vec3(40.0));
+                float br=max(col.r, max(col.g, col.b));
+                float soft=clamp(br-uThresh+uKnee, 0.0, 2.0*uKnee);
+                soft=soft*soft/(4.0*uKnee+1e-4);
+                col*=max(soft, br-uThresh)/max(br, 1e-4);
+              } else {
+                col = e*0.125 + (a+c+g+i)*0.03125 + (b+d+f+h)*0.0625 + (j+k+l+m)*0.125;
+              }
+              gl_FragColor=vec4(col,1.0);
+            }`, { tSrc: { value: null }, texel: { value: new Te() }, uThresh: { value: 0 }, uKnee: { value: .5 } });
+          this.upMat = make(`
+            uniform sampler2D tSrc; uniform sampler2D tPrev; uniform vec2 texel; uniform float uRadius; varying vec2 vUv;
+            void main(){
+              vec3 s = texture2D(tPrev, vUv).rgb*4.0;
+              s += (texture2D(tPrev, vUv+vec2( texel.x,0.)).rgb + texture2D(tPrev, vUv+vec2(-texel.x,0.)).rgb + texture2D(tPrev, vUv+vec2(0., texel.y)).rgb + texture2D(tPrev, vUv+vec2(0.,-texel.y)).rgb)*2.0;
+              s += texture2D(tPrev, vUv+texel).rgb + texture2D(tPrev, vUv-texel).rgb + texture2D(tPrev, vUv+vec2(texel.x,-texel.y)).rgb + texture2D(tPrev, vUv+vec2(-texel.x,texel.y)).rgb;
+              gl_FragColor = vec4(texture2D(tSrc, vUv).rgb + s/16.0*uRadius, 1.0);
+            }`, { tSrc: { value: null }, tPrev: { value: null }, texel: { value: new Te() }, uRadius: { value: 1 } });
+          this.finalMat = make(`
+            uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform float uBloom; uniform float uExposure;
+            uniform float uNight; uniform float uDay; uniform float uTime; uniform vec2 uRes; varying vec2 vUv;
+            vec3 rrt(vec3 v){ vec3 a=v*(v+0.0245786)-0.000090537; vec3 b=v*(0.983729*v+0.4329510)+0.238081; return a/b; }
+            vec3 aces(vec3 c){
+              c = mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777)*c;
+              c = rrt(c);
+              c = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602)*c;
+              return clamp(c,0.0,1.0);
+            }
+            float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.06711056,0.00583715)))); }
+            void main(){
+              vec3 col = texture2D(tDiffuse, vUv).rgb;
+              vec3 bl = texture2D(tBloom, vUv).rgb;
+              col += bl * uBloom;
+              col = aces(col * uExposure / 0.6);
+              // grade: cool the shadows, warm the lights, a touch more colour in the middle
+              float l = dot(col, vec3(0.2126,0.7152,0.0722));
+              float dusk = 1.0 - uDay;
+              col += vec3(0.000, 0.0015, 0.0075) * (1.0 - smoothstep(0.0, 0.18, l)) * dusk;
+              col *= mix(vec3(1.0), vec3(1.035, 1.0, 0.955), smoothstep(0.25, 0.85, l) * dusk);
+              col = max(mix(vec3(dot(col, vec3(0.2126,0.7152,0.0722))), col, 1.0 + 0.10*dusk), 0.0);
+              vec2 d = vUv - 0.5;
+              col *= 1.0 - 0.34 * smoothstep(0.18, 0.85, dot(d,d)*1.9) * (1.0 - 0.6*uDay);
+              // sRGB transfer, then dither so the long sky gradients do not band
+              col = mix(col*12.92, 1.055*pow(col, vec3(1.0/2.4)) - 0.055, step(0.0031308, col));
+              col += (ign(gl_FragCoord.xy) - 0.5) / 255.0 * 1.4;
+              gl_FragColor = vec4(col, 1.0);
+            }`, { tDiffuse: { value: null }, tBloom: { value: null }, uBloom: { value: .09 }, uExposure: { value: 1 }, uNight: { value: 0 }, uDay: { value: 0 }, uTime: { value: 0 }, uRes: { value: new Te() } });
+          this.quad = new In(this.finalMat);
+        }
+        setSize(w, h) {
+          let x = Math.max(2, Math.floor(w)), y = Math.max(2, Math.floor(h));
+          for (let i = 0; i < this.levels; i++) {
+            x = Math.max(2, x >> 1); y = Math.max(2, y >> 1);
+            this.down[i].setSize(x, y); this.up[i].setSize(x, y);
+          }
+          this.finalMat.uniforms.uRes.value.set(w, h);
+        }
+        pass(renderer, material, target) {
+          this.quad.material = material;
+          renderer.setRenderTarget(target);
+          this.quad.render(renderer);
+        }
+        render(renderer, writeBuffer, readBuffer) {
+          const du = this.downMat.uniforms, uu = this.upMat.uniforms;
+          let src = readBuffer;
+          for (let i = 0; i < this.levels; i++) {
+            du.tSrc.value = src.texture;
+            du.texel.value.set(1 / src.width, 1 / src.height);
+            du.uThresh.value = i === 0 ? .85 : 0;
+            this.pass(renderer, this.downMat, this.down[i]);
+            src = this.down[i];
+          }
+          let prev = this.down[this.levels - 1];
+          for (let i = this.levels - 2; i >= 0; i--) {
+            uu.tSrc.value = this.down[i].texture;
+            uu.tPrev.value = prev.texture;
+            uu.texel.value.set(1 / prev.width, 1 / prev.height);
+            uu.uRadius.value = .9;
+            this.pass(renderer, this.upMat, this.up[i]);
+            prev = this.up[i];
+          }
+          const fu = this.finalMat.uniforms;
+          fu.tDiffuse.value = readBuffer.texture;
+          fu.tBloom.value = prev.texture;
+          fu.uExposure.value = renderer.toneMappingExposure;
+          this.pass(renderer, this.finalMat, this.renderToScreen ? null : writeBuffer);
+        }
+      }
+      var ls = new yr(mn); ls.addPass(new Mr(Nt, Nn)); const gradePass = new NeonGradePass(); ls.addPass(gradePass);
+      // Multisampled scene targets: without them every wire, roof edge and neon tube is a staircase.
+      for (const target of [ls.renderTarget1, ls.renderTarget2]) target.samples = 4;
 
       // ---- 1960s Polaroid Automatic Land Camera & Sun-Visor Instant Prints ----
       let polaroidMode = false, polaroidAlbumActive = false, polaroidDevTimer = null;
@@ -21894,7 +23189,7 @@ void main() {
         updateWorldClocks();
         let h = ((worldClockHours % 24) + 24) % 24;
         let uNight = 0, uDay = 0;
-        if (h >= 21.0 || h < 4.5) {
+        if (h >= 21.2 || h < 4.5) {
           uNight = 1.0; uDay = 0.0;
         } else if (h >= 4.5 && h < 6.5) {
           let p = (h - 4.5) / 2.0; uNight = 1.0 - p * p * (3 - 2 * p); uDay = 0.0;
@@ -21905,13 +23200,18 @@ void main() {
         } else if (h >= 17.0 && h < 18.5) {
           let p = (18.5 - h) / 1.5; uNight = 0.0; uDay = p * p * (3 - 2 * p);
         } else {
-          let p = (h - 18.5) / 2.5; uNight = p * p * (3 - 2 * p); uDay = 0.0;
+          let p = Math.max(0, Math.min(1, (h - 19.0) / 2.2)); uNight = p * p * (3 - 2 * p); uDay = 0.0;
         }
         let k = uNight;
+        // The sun rises at +x and sets at -x (west, the way to Cinder Court), lingering on the road's
+        // vanishing point for the first two minutes before it drops.
         let solarAngle = ((h - 6.0) / 12.0) * Math.PI;
-        let sunV = new P(-Math.cos(solarAngle), Math.sin(solarAngle), 0.22 * Math.sin(solarAngle) - 0.15).normalize();
-        let moonAngle = solarAngle + Math.PI;
-        let moonV = new P(-Math.cos(moonAngle) * 0.8 + 0.35, Math.max(0.12, Math.sin(moonAngle)), 0.25 * Math.sin(moonAngle) + 0.3).normalize();
+        const sunElev = solarElevation(h);
+        const sunFlat = Math.sqrt(Math.max(0, 1 - sunElev * sunElev));
+        const sunX = Math.cos(solarAngle), sunZ = -0.075 - 0.10 * Math.max(0, Math.sin(solarAngle));
+        const sunL = Math.hypot(sunX, sunZ) || 1;
+        let sunV = new P(sunX / sunL * sunFlat, sunElev, sunZ / sunL * sunFlat);
+        let moonV = new P(-Math.cos(solarAngle) * 0.8 + 0.2, Math.max(0.16, -0.75 * sunElev), 0.45).normalize();
         Xm.material.uniforms.sunDir.value.copy(sunV);
         Xm.material.uniforms.moonDir.value.copy(moonV);
 
@@ -21944,12 +23244,16 @@ void main() {
         Xm.material.uniforms.uCover.value = 0.18 + 0.50 * weatherSwing;   // some evenings carry more sky weather than others
         Xm.material.uniforms.uForestSkyline.value = nwBiome;
         Xm.material.uniforms.uPlaya.value = playaBiome;
+        const desertSkyW = ufoSpace ? 0 : (1 - nwH(Nn.position.x, 6000, 30000)) * (1 - Math.min(1, nwBiome * 3)) * (1 - playaBiome) * (1 - uDay);
+        Xm.material.uniforms.uDesert.value = desertSkyW;
+        updateDesertPalette(sunElev);
 
         Xm.position.copy(Nn.position);
         Nt.userData.stars.position.copy(Nn.position);
         if (!ufoSpace) {
           if (!(Nn.position.y > 160 && ufo.flying)) recenterDesert(Nn.position.x, Nn.position.z, 1.25);
           updateTelephoneLine(Nn.position.x, Nn.position.z);
+          desertFlora.update(Nn.position.x, Nn.position.z, false);
           updateRiverSurface(Nn.position.x, Nn.position.z);
           updateForestPool(Nn.position.x, Nn.position.z);
           updateMileposts(Nn.position.x, Nn.position.z);
@@ -22035,6 +23339,16 @@ void main() {
           const fc = Nt.fog.color, fl = 0.30 * fc.r + 0.55 * fc.g + 0.15 * fc.b, rw = rainCloud * 0.92;
           fc.r += (fl * 0.88 * 0.80 - fc.r) * rw; fc.g += (fl * 0.95 * 0.80 - fc.g) * rw; fc.b += (fl * 1.04 * 0.80 - fc.b) * rw;
         }
+        if (desertSkyW > 0) {
+          const u = Xm.material.uniforms;
+          Nn.getWorldDirection(plainsFwd);
+          const fl = Math.hypot(plainsFwd.x, plainsFwd.z) || 1, sl = Math.hypot(sunV.x, sunV.z) || 1;
+          const az = (plainsFwd.x * sunV.x + plainsFwd.z * sunV.z) / (fl * sl);
+          duskTmpC.copy(u.uHorAway.value).lerp(u.uHorSun.value, Math.pow(Math.max(0, .5 + .5 * az), 2.2));
+          Nt.fog.color.lerp(duskTmpC, desertSkyW);
+          Nt.fog.far += (2100 - Nt.fog.far) * desertSkyW;
+          Nt.fog.near += (55 - Nt.fog.near) * desertSkyW;
+        }
         terrainSkyTone.value.setRGB(Nt.fog.color.r, Nt.fog.color.g, Nt.fog.color.b).multiplyScalar(0.55);
         // Under cloud the fill light takes the cool grey-green of the overcast instead of the clear-dusk violet.
         {
@@ -22042,6 +23356,31 @@ void main() {
           hhem.color.setRGB(0.069 + (Nt.fog.color.r * 0.95 - 0.069) * hs, 0.044 + (Nt.fog.color.g * 0.95 - 0.044) * hs, 0.147 + (Nt.fog.color.b * 0.95 - 0.147) * hs);
           hhem.groundColor.setRGB(0.042 + (Nt.fog.color.r * 0.30 - 0.042) * hs, 0.023 + (Nt.fog.color.g * 0.32 - 0.023) * hs, 0.010 + (Nt.fog.color.b * 0.30 - 0.010) * hs);
         }
+        // Open desert (both motels and the diner): a real dusk rig. A grazing orange sun rakes the
+        // ground and the station, hands over to a rose afterglow, then to cold moonlight.
+        const desertW = ufoSpace ? 0 : (1 - nwH(Nn.position.x, 6000, 30000)) * (1 - Math.min(1, nwBiome * 3)) * (1 - playaBiome) * (1 - uDay);
+        if (desertW > 0) {
+          const sunUp = nwH(sunElev, -0.012, 0.075);
+          const glowOn = nwH(sunElev, -0.17, -0.005) * (1 - sunUp);
+          const moonOn = nwH(uNight, 0.45, 0.92);
+          duskKeyDir.set(sunV.x, Math.max(0.11, sunElev), sunV.z);
+          duskKeyDir.lerp(duskTmp.set(-0.86, 0.34, 0.34), 1 - sunUp);
+          duskKeyDir.lerp(duskTmp.set(moonV.x * 0.55 - 0.1, 0.62, 0.62), moonOn).normalize();
+          duskKeyCol.setRGB(1.0, 0.50, 0.21);
+          duskKeyCol.lerp(duskTmpC.setRGB(0.92, 0.40, 0.42), 1 - sunUp);
+          duskKeyCol.lerp(duskTmpC.setRGB(0.50, 0.66, 1.0), moonOn);
+          const keyI = (4.4 * sunUp + 1.5 * glowOn + 0.45 * (1 - sunUp) * (1 - moonOn) + 0.95 * moonOn) * (1 - 0.6 * gloom);
+          duskTmp.set(shadowX, 0, shadowZ).addScaledVector(duskKeyDir, 62);
+          Qt.position.lerp(duskTmp, desertW);
+          Qt.color.lerp(duskKeyCol, desertW);
+          Qt.intensity += (keyI - Qt.intensity) * desertW;
+          const dusk01 = 1 - nwH(uNight, 0.25, 1.0);
+          const skyFill = duskTmpC.setRGB(0.110 + 0.210 * dusk01, 0.155 + 0.100 * dusk01, 0.330 + 0.190 * dusk01);
+          hhem.color.lerp(skyFill, desertW);
+          hhem.groundColor.lerp(duskTmpC.setRGB(0.030 + 0.270 * dusk01, 0.028 + 0.120 * dusk01, 0.042 + 0.038 * dusk01), desertW);
+          hhem.intensity += ((0.62 + 1.45 * dusk01) - hhem.intensity) * desertW;
+        }
+
         let sk = Math.max(0, (uNight - .3) / .7);
         sk = sk * sk * (3 - 2 * sk) * (1.0 - uDay) * (1.0 - 0.95 * gloom);
         Nt.userData.stars.visible = sk > 0;
@@ -22309,7 +23648,7 @@ void main() {
           harvestSwingAngle += harvestSwingVel * i;
           harvestSwingHinge.rotation.x = harvestSwingAngle;
         }
-        let gfl = 1; if (gasDipEnd < 0 && t >= gasNextDip) { gasDipEnd = t + Dn(.1, .45); gasNextDip = gasDipEnd + Dn(15, 45); gasTick() } if (gasDipEnd >= 0) { if (t >= gasDipEnd) gasDipEnd = -1; else gfl = .18 + .4 * Math.abs(Math.sin(t * 67)) } $n.intensity = 10 * (.93 + .07 * Math.sin(t * 40)) * gfl; if (Nt.userData.gasFaceMat) { Nt.userData.gasFaceMat.emissiveIntensity = .15 + .5 * gfl } if (ROLE_MATS.neonGasRed) { ROLE_MATS.neonGasRed.emissiveIntensity = .4 + 1.9 * gfl } let mfl = .95 + .05 * Math.sin(t * 31), mwfk = 1 + .007 * Math.sin(t * 1.1); motelSignLight.intensity = 12 * mfl; motelTurqLight.intensity = 4.2 * (.96 + .04 * Math.sin(t * 43)); motelPorchLight.intensity = 3.8 * mwfk; motelRoomLamp.intensity = motelLampOn ? 7.5 * mwfk : 0; motelDoorSpill.intensity = (motelLampOn ? 1.15 : .18) * (motelDoorOpen ? 1 : .22) * mwfk; if (ROLE_MATS.motelShade) { ROLE_MATS.motelShade.emissiveIntensity = motelLampOn ? .95 * mwfk : .05 } if (Nt.userData.motelSignMat) { Nt.userData.motelSignMat.emissiveIntensity = 1.05 + .35 * mfl } let dfl = .95 + .05 * Math.sin(t * 29 + 1.2), dwfk = 1 + .007 * Math.sin(t * .95 + .6); dinerSignLight.intensity = 12 * dfl; dinerTurqLight.intensity = 4.2 * (.96 + .04 * Math.sin(t * 39 + .8)); dinerPorchLight.intensity = 3.8 * dwfk; dinerCounterLight.intensity = 9.2 * dwfk; dinerBarWindowLight.intensity = 4.6 * dfl; dinerBarLight.intensity = 4.4 * dwfk; dinerBarLamp.intensity = dinerLampOn ? 6.8 * dwfk : 0; if (ROLE_MATS.dinerLampShade) { ROLE_MATS.dinerLampShade.emissiveIntensity = dinerLampOn ? .95 * dwfk : .06 } if (Nt.userData.dinerSignMat) { Nt.userData.dinerSignMat.emissiveIntensity = 1.05 + .35 * dfl } if (audio.ctx && audio.ctx.state === "running") {
+        let gfl = 1; if (gasDipEnd < 0 && t >= gasNextDip) { gasDipEnd = t + Dn(.1, .45); gasNextDip = gasDipEnd + Dn(15, 45); gasTick() } if (gasDipEnd >= 0) { if (t >= gasDipEnd) gasDipEnd = -1; else gfl = .18 + .4 * Math.abs(Math.sin(t * 67)) } $n.intensity = 10 * (.93 + .07 * Math.sin(t * 40)) * gfl; if (Nt.userData.gasFaceMat) { Nt.userData.gasFaceMat.emissiveIntensity = .2 + .7 * gfl } if (ROLE_MATS.neonGasRed) { ROLE_MATS.neonGasRed.emissiveIntensity = .6 + 3.0 * gfl } let mfl = .95 + .05 * Math.sin(t * 31), mwfk = 1 + .007 * Math.sin(t * 1.1); motelSignLight.intensity = 12 * mfl; motelTurqLight.intensity = 4.2 * (.96 + .04 * Math.sin(t * 43)); motelPorchLight.intensity = 3.8 * mwfk; motelRoomLamp.intensity = motelLampOn ? 7.5 * mwfk : 0; motelDoorSpill.intensity = (motelLampOn ? 1.15 : .18) * (motelDoorOpen ? 1 : .22) * mwfk; if (ROLE_MATS.motelShade) { ROLE_MATS.motelShade.emissiveIntensity = motelLampOn ? .95 * mwfk : .05 } if (Nt.userData.motelSignMat) { Nt.userData.motelSignMat.emissiveIntensity = 1.05 + .35 * mfl } let dfl = .95 + .05 * Math.sin(t * 29 + 1.2), dwfk = 1 + .007 * Math.sin(t * .95 + .6); dinerSignLight.intensity = 12 * dfl; dinerTurqLight.intensity = 4.2 * (.96 + .04 * Math.sin(t * 39 + .8)); dinerPorchLight.intensity = 3.8 * dwfk; dinerCounterLight.intensity = 9.2 * dwfk; dinerBarWindowLight.intensity = 4.6 * dfl; dinerBarLight.intensity = 4.4 * dwfk; dinerBarLamp.intensity = dinerLampOn ? 6.8 * dwfk : 0; if (ROLE_MATS.dinerLampShade) { ROLE_MATS.dinerLampShade.emissiveIntensity = dinerLampOn ? .95 * dwfk : .06 } if (Nt.userData.dinerSignMat) { Nt.userData.dinerSignMat.emissiveIntensity = 1.05 + .35 * dfl } if (audio.ctx && audio.ctx.state === "running") {
           const { x, z } = Nn.position;
           const depthStation = Math.min(5.84 - Math.abs(x), z + 20.52, -12.72 - z);
           const depthMotel = Math.min(2.35 - Math.abs(x - (motelX + 1.15)), z + 21.2, -14.58 - z);
@@ -22471,13 +23810,14 @@ void main() {
             gasSign.userData.tubeCenter + seed.h + strike * .15 + .08 * Math.sin(angle * 17.3),
             .52 + Math.sin(angle) * radius * .5 + .10 * Math.sin(angle * 11.7));
           gasSign.localToWorld(gasMothPoint).toArray(mothPos, mi * 3);
-        } mothGeo.attributes.position.needsUpdate = !0; moths.material.opacity = .55 * Math.max(0, (k - .35) / .65); updateTumbleweed(i, t); renderInteractionMirror(i); ufoLateAudio(); shadersWarm && renderWithInspection()
+        } mothGeo.attributes.position.needsUpdate = !0; moths.material.opacity = .55 * Math.max(0, (k - .35) / .65); Nt.userData.neonPools(); updateTumbleweed(i, t); renderInteractionMirror(i); ufoLateAudio(); shadersWarm && renderWithInspection()
       } document.getElementById("app")._game = {
         ufo, ufoShip, spGroup, SP, ufoLamp, ufoWarp, ufoToggleLights, UFO_DOME, ufoBoard, ufoExit, ufoHome, spBuild, ufoSetSpace, UFO_HOME, ufoGroundAt, ufoInteraction,
         UFO_WARPS, ufoWarpList, Mc, Dt, spH, get renderInfo() { return mn.info; }, ufoInteraction, ufoDrawChart, ufoToggleChart, ufoChart, spLast, spWalkable, SPP, SPR, SPT, spScopes, spBenches,
         get spPumps() { return spPumps; }, get spBell() { return spBell; }, get spBellRingTimer() { return spBellRingTimer; },
         Nt, Nn, coupe, os, nwRoadZ, nwRoadSlopeZ, nwRoadY, nwSFromX, nwXFromS, carSurfaceAt,
         ROUTE_CATALOG, throughTurnout, sitInCar, leaveCar, setRoadMapOpen, driveCar, groundCoupe, recenterDesert,
+        desertFlora,
         updateTelephoneLine, fn, driverDoor, glovebox, roadMap,
         get worldClockHours() { return worldClockHours; },
         set worldClockHours(v) { worldClockHours = v; updateWorldClocks(); },

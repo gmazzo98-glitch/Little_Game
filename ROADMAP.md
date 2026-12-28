@@ -215,6 +215,17 @@ For each `index.html` change:
 
 ## Validation and decision record
 
+### 2026-12-28 — Sunset Service visual pass: light, desert, station, coupe, night (session branch `claude/eager-feynman-cw5l7x`, not on the playable branch)
+
+- Scope: `index.html` presentation of the Sunset Service core. Controls, travel, motel, diner, forest, plains, playa and outpost logic are unchanged.
+- Image pipeline: bloom, filmic tone curve, grade and antialiasing pass; western setting sun with a dusk light rig; new desert sky with clouds, mesa horizon, butte, sun disc and Milky Way; default start now looks west down the highway at the station.
+- Desert: streamed instanced saguaro, creosote, sage, brittlebush, grass, prickly pear, ocotillo, rocks and pebbles, plus hand-placed framing plants and boulders (with collision) beside the station. Reworked sand, road, forecourt and pump island surfaces.
+- Station: GAS/OIL shield sign with bent-tube lettering, new pumps with lit globes and relaxed hoses, painted side and back walls, service yard with water tank, weathered stucco, window lettering, neon and lamp colour pooling on the ground after dark.
+- Coupe: wheel arches, deeper wheels and hubcaps, fender and fin lines, body side chrome, tube bumpers, thicker roof.
+- Bug fixes: milepost instances lacked normals, which produced a bloom blob near the diner; bloom now ignores non-finite pixels.
+- Checks run: inline script `node --check` pass; `scripts/verify_offline.js` pass (zero runtime network calls); scripted offline play test (walk, sprint, jump, collision with the new props, enter and drive the coupe) with no page errors and no requests; consecutive-frame diffs at dusk and night show only cloud drift, plant sway and the intentional neon dip; a separate reviewer pass critiqued rendered frames and most items were addressed.
+- Unverified: frame time and fps (the sandbox has no GPU, rendering is SwiftShader); real pointer lock, mouse feel and audio; other browsers. Plant counts and the extra bloom pass may cost performance on a mid-range laptop, so G3 stays open.
+
 ### 2026-11-29 — Drift Outpost complete overhaul (published on `vibe/neon-gas-voxel-f660eb`)
 
 - **Geometry, shaders & constant-light budget:** Fixed partial-arc `ufoCircle`, replaced opaque sprite halos in `ufoHaloMat` with cached Fresnel-falloff `ShaderMaterial`s (opacity-quantized to merge cleanly), enforced front-only `ufoSign` text faces with dark backing boxes (`_ufoSignBackM`) to prevent reverse bleed-through, applied soft radial `ufoStarDiscTex` cutouts + `depthWrite: false` to Nova Nosh steam, Greenhouse spores, and Outpost moths, and eliminated all 3 pre-existing `NaN` `computeBoundingSphere()` warnings (Nova Nosh rotating taco shell and Observation Deck `ufoLatheGeo` sweeps). Light count stays strictly constant (`39 Pn`, `2 ts` unchanged), zero external runtime network requests.
