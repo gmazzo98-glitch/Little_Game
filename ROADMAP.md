@@ -215,6 +215,16 @@ For each `index.html` change:
 
 ## Validation and decision record
 
+### 2026-12-28 — Harvest Moon Drive-In rebuild (session branch `claude/gifted-mendel-jn5wd1`, not yet on the playable branch)
+
+- Owner asked for the drive-in to be built and treated like the rest of the biome. Implemented; owner acceptance and GPU frame times are still open.
+- Screen tower with a painted white face, mural and neon on its road side; two-faced roadside moon sign; ticket booth, canopy and half raised barrier; fenced frontage with one way in and one way out; letter board; snack bar and projection room; rest rooms; arced earth ramps with paired speaker posts; board fence, lot lamps and playground. All textures are painted in memory; no new real lights.
+- All earlier drive-in interactions are kept. Also fixed: the snack bar door lintel stopped a metre short, and the projector beam cut a hard edged wedge across the sky.
+- Reviewed by a separate agent from 26 frames, followed by a second pass.
+- Checks: inline script `node --check` passes; headless Chromium with SwiftShader at 960x540 and 1600x900, pixel ratio 1, no console errors; lamp and projector switches, door, walls, screen and fence tested by key input; consecutive frames change by under 0.02 percent.
+- Not checked: frame time on a GPU, driving the coupe through the entrance, touch controls, sound.
+- Known weak spots: the snack bar interior is still sparse; ramps are subtle from eye level; the field is dark after dusk.
+
 ### 2026-12-28 — Pacific Northwest and Great Plains rebuild (published on `vibe/neon-gas-voxel-f660eb`)
 
 - Owner asked for both biomes at professional quality. Implemented; owner acceptance and GPU frame times are still open.

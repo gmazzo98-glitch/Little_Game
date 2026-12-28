@@ -6332,6 +6332,27 @@ void main() {
         field *= 1.0 - lotG;
         base = mix(base, crop, field);
         base = mix(base, vec3(0.40, 0.34, 0.25) * (0.82 + 0.34 * gn(p * 0.3)), lotG * 0.85);
+        if (p.x > 64540.0 && p.x < 64700.0 && p.y < -3.5 && p.y > -216.0) {
+          float rr = length(p - vec2(64620.0, 20.0)) + 0.8 * (gn(p * 0.21) - 0.5);
+          float ph = fract((rr - 95.0) / 13.5);
+          float inField = step(88.0, rr) * step(rr, 212.0) * (1.0 - smoothstep(49.0, 54.0, abs(p.x - 64620.0))) * step(p.y, -68.0);
+          float lane = smoothstep(0.20, 0.30, ph) * (1.0 - smoothstep(0.70, 0.80, ph));
+          float ruts = exp(-pow((ph - 0.40) * 30.0, 2.0)) + exp(-pow((ph - 0.60) * 30.0, 2.0));
+          float speck = gn(p * 6.0), mott = gn(p * 0.6);
+          vec3 gravel = vec3(0.31, 0.285, 0.25) * (0.80 + 0.30 * speck) * (0.85 + 0.3 * mott);
+          vec3 earth = mix(vec3(0.34, 0.26, 0.16), vec3(0.47, 0.40, 0.22), smoothstep(0.3, 0.75, gn(p * 0.45))) * (0.80 + 0.38 * speck);
+          vec3 lotCol = mix(earth, gravel, lane * 0.92);
+          lotCol *= 1.0 - 0.20 * ruts * lane;
+          lotCol *= 0.90 + 0.16 * smoothstep(0.78, 1.0, ph) + 0.10 * (1.0 - smoothstep(0.0, 0.18, ph));
+          base = mix(base, lotCol, inField);
+          float drive = 1.0 - smoothstep(2.6, 3.6, abs(p.x - 64604.0 - 1.2 * sin(p.y * 0.05)));
+          drive *= step(-68.0, p.y);
+          float sides = 1.0 - smoothstep(2.2, 3.4, min(abs(p.x - 64558.0), abs(p.x - 64682.0)));
+          sides *= step(p.y, -50.0);
+          float cross = (1.0 - smoothstep(2.4, 3.6, abs(p.y + 66.0))) * step(abs(p.x - 64620.0), 63.0);
+          float way = clamp(max(drive, max(sides, cross)), 0.0, 1.0);
+          base = mix(base, gravel * (1.0 - 0.16 * exp(-pow((abs(p.x - 64604.0) - 1.0) * 2.2, 2.0)) * drive), way * 0.92);
+        }
         {
           float straw = dot(texture2D(uForestGround, p * 0.19).rgb, vec3(0.3, 0.55, 0.15));
           float clod = dot(texture2D(uForestGround, vec2(p.y, -p.x) * 0.047 + 0.31).rgb, vec3(0.3, 0.55, 0.15));
@@ -6612,7 +6633,7 @@ void main() {
         }
         if (p.x > 64510.0 && p.x < 64690.0) {
           plainsGravel = max(plainsGravel, desertRect(p, vec2(64520.0, -48.0), vec2(64680.0, -3.15), 0.75));
-          plainsGravel = max(plainsGravel, desertRect(p, vec2(64590.0, -145.0), vec2(64620.0, -125.0), 0.75));
+          plainsGravel = max(plainsGravel, desertRect(p, vec2(64592.0, -142.0), vec2(64609.0, -129.0), 2.5) * 0.7);
         }
         if (p.x > 60985.0 && p.x < 61015.0) {
           plainsGravel = max(plainsGravel, desertRect(p, vec2(60990.0, 3.2), vec2(61010.0, 8.5), 0.45));
@@ -16229,7 +16250,7 @@ void main() {
         mat.fog = false;
         mat.blending = 2;   // additive
         const m = new dt(geo, mat);
-        m.position.set(64570, 9.8, -14);
+        m.position.set(64570, 11.1, -14);
         m.renderOrder = 999;
         Nt.add(m);
         return m;
@@ -16515,149 +16536,501 @@ void main() {
       // HARVEST MOON DRIVE-IN BUILDER (x=64600, z=-14)
       // ===========================================================================
       (function buildHarvestMoonDriveIn() {
-        const parts = {}, add = (role, p) => (parts[role] = parts[role] || []).push(p);
+        // ----------------------------------------------------------------- textures (painted in memory)
+        const uN = Xm.material.uniforms.uNight, uD = Xm.material.uniforms.uDay;
+        const rand = Vm(6464);
+        const tex = (w, h, draw, repeat) => {
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const g = c.getContext('2d'); draw(g, w, h);
+          const t = new qt(c); t.colorSpace = 'srgb'; t.anisotropy = 4;
+          if (repeat) t.wrapS = t.wrapT = 1000;
+          t.needsUpdate = true; return t;
+        };
+        const speckle = (g, w, h, n, a, size = 2) => {
+          for (let i = 0; i < n; i++) {
+            const v = rand() < 0.5 ? '0,0,0' : '255,245,225';
+            g.fillStyle = `rgba(${v},${a * rand()})`;
+            g.fillRect(rand() * w, rand() * h, 1 + rand() * size, 1 + rand() * size);
+          }
+        };
+        const blotches = (g, w, h, n, col, a, r) => {
+          for (let i = 0; i < n; i++) {
+            const x = rand() * w, y = rand() * h, rr = r * (0.3 + rand());
+            const gr = g.createRadialGradient(x, y, 0, x, y, rr);
+            gr.addColorStop(0, `rgba(${col},${a * (0.4 + rand() * 0.6)})`); gr.addColorStop(1, `rgba(${col},0)`);
+            g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+          }
+        };
+        const streaks = (g, w, h, n, col, a, len, top = 0) => {
+          for (let i = 0; i < n; i++) {
+            const x = rand() * w, y = top + rand() * h * 0.25, l = len * (0.3 + rand()), ww = 1 + rand() * 4;
+            const gr = g.createLinearGradient(0, y, 0, y + l);
+            gr.addColorStop(0, `rgba(${col},${a * rand()})`); gr.addColorStop(1, `rgba(${col},0)`);
+            g.fillStyle = gr; g.fillRect(x, y, ww, l);
+          }
+        };
+        const flakes = (g, w, h, n, col, r) => {          // peeling paint down to the substrate
+          g.fillStyle = col;
+          for (let i = 0; i < n; i++) {
+            const x = rand() * w, y = h - Math.pow(rand(), 2.2) * h;
+            g.beginPath();
+            for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, q = r * (0.3 + rand()); g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q * 0.6); }
+            g.closePath(); g.fill();
+          }
+        };
 
-        // -------------------------------------------------------------
-        // 1. Roadside Pylon Sign (x=64570, z=-14)
-        // -------------------------------------------------------------
+        const T = {};
+        T.screen = tex(1024, 652, (g, w, h) => {
+          g.fillStyle = '#d9d6cb'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) {          // plywood sheets, each weathered a little differently
+            g.fillStyle = `rgba(${rand() < 0.5 ? '120,105,80' : '255,255,250'},${rand() * 0.09})`;
+            g.fillRect(i * w / 8, j * h / 6, w / 8, h / 6);
+          }
+          g.strokeStyle = 'rgba(70,64,52,0.28)'; g.lineWidth = 1.5;
+          for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.stroke(); }
+          for (let j = 1; j < 6; j++) { g.beginPath(); g.moveTo(0, j * h / 6); g.lineTo(w, j * h / 6); g.stroke(); }
+          streaks(g, w, h, 90, '110,90,60', 0.30, 260);
+          blotches(g, w, h, 26, '110,96,70', 0.10, 110); speckle(g, w, h, 5000, 0.16);
+          g.strokeStyle = '#1d1c1a'; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16);
+        });
+        T.mural = tex(1536, 1024, (g, w, h) => {
+          const sky = g.createLinearGradient(0, 0, 0, h * 0.72);
+          sky.addColorStop(0, '#1d2b4e'); sky.addColorStop(0.55, '#3f4d78'); sky.addColorStop(0.85, '#b97f72'); sky.addColorStop(1, '#e6ab6c');
+          g.fillStyle = sky; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(245,232,200,${0.25 + rand() * 0.55})`; g.beginPath(); g.arc(rand() * w, rand() * h * 0.34, 1 + rand() * 2.2, 0, 6.3); g.fill(); }
+          const mx = w * 0.5, my = h * 0.60, mr = h * 0.33;                    // the harvest moon, rising behind the fields
+          const halo = g.createRadialGradient(mx, my, mr * 0.9, mx, my, mr * 1.7);
+          halo.addColorStop(0, 'rgba(255,196,110,0.55)'); halo.addColorStop(1, 'rgba(255,196,110,0)');
+          g.fillStyle = halo; g.fillRect(0, 0, w, h);
+          const moon = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+          moon.addColorStop(0, '#fff0c4'); moon.addColorStop(0.7, '#f4bd63'); moon.addColorStop(1, '#dd8c42');
+          g.fillStyle = moon; g.beginPath(); g.arc(mx, my, mr, 0, 6.3); g.fill();
+          g.save(); g.beginPath(); g.arc(mx, my, mr, 0, 6.3); g.clip(); blotches(g, w, h, 190, '168,98,52', 0.22, 46); g.restore();
+          const hill = (y0, amp, col, f) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 12) g.lineTo(x, y0 + Math.sin(x * f) * amp + Math.sin(x * f * 2.7 + 1) * amp * 0.4); g.lineTo(w, h); g.fill(); };
+          hill(h * 0.70, 16, '#6d5a3c', 0.006); hill(h * 0.77, 14, '#a9752f', 0.004); hill(h * 0.86, 18, '#c99338', 0.0052);
+          for (let i = 0; i < 40; i++) {                                       // furrows running to the horizon
+            const x = (i - 20) * 110 + w / 2;
+            g.strokeStyle = i % 2 ? 'rgba(92,58,24,0.5)' : 'rgba(240,190,90,0.35)'; g.lineWidth = 9;
+            g.beginPath(); g.moveTo(w / 2 + (x - w / 2) * 0.18, h * 0.80); g.lineTo(x * 1.6 - w * 0.3, h); g.stroke();
+          }
+          g.fillStyle = '#2a2230';                                             // barn and windmill silhouettes
+          g.beginPath(); g.moveTo(170, 735); g.lineTo(170, 660); g.lineTo(215, 625); g.lineTo(262, 615); g.lineTo(310, 625); g.lineTo(355, 660); g.lineTo(355, 735); g.fill();
+          g.fillRect(370, 600, 52, 135); g.beginPath(); g.arc(396, 602, 26, Math.PI, 0); g.fill();
+          g.strokeStyle = '#2a2230'; g.lineWidth = 7;
+          g.beginPath(); g.moveTo(1250, 750); g.lineTo(1288, 540); g.lineTo(1326, 750); g.moveTo(1262, 690); g.lineTo(1314, 640); g.moveTo(1314, 690); g.lineTo(1262, 640); g.stroke();
+          for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; g.lineWidth = 12; g.beginPath(); g.moveTo(1288 + Math.cos(a) * 18, 540 + Math.sin(a) * 18); g.lineTo(1288 + Math.cos(a) * 66, 540 + Math.sin(a) * 66); g.stroke(); }
+          g.textAlign = 'center';
+          const word = (s, y, px) => {
+            g.font = `italic bold ${px}px Georgia,"Times New Roman",serif`;
+            g.fillStyle = '#5c1712'; g.fillText(s, w / 2 + 9, y + 10);
+            g.lineWidth = 13; g.strokeStyle = '#8f2a1e'; g.strokeText(s, w / 2, y);
+            g.fillStyle = '#f6e7bd'; g.fillText(s, w / 2, y);
+          };
+          word('Harvest Moon', 260, 168);
+          g.fillStyle = '#8f2a1e'; g.fillRect(w / 2 - 430, 905, 860, 86);
+          g.strokeStyle = '#f6e7bd'; g.lineWidth = 5; g.strokeRect(w / 2 - 418, 915, 836, 66);
+          g.fillStyle = '#f6e7bd'; g.font = 'bold 56px Arial,sans-serif'; g.fillText('D R I V E · I N   T H E A T R E', w / 2, 968);
+          for (let i = 0; i <= 12; i++) { g.strokeStyle = 'rgba(30,20,20,0.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(i * w / 12, 0); g.lineTo(i * w / 12, h); g.stroke(); }
+          streaks(g, w, h, 150, '225,215,200', 0.22, 340); blotches(g, w, h, 46, '190,175,150', 0.14, 120);
+          flakes(g, w, h, 240, 'rgba(176,168,150,0.75)', 9); speckle(g, w, h, 9000, 0.18);
+        });
+        T.block = tex(512, 512, (g, w, h) => {                                 // 4 m x 4 m of painted cinder block with two bands
+          g.fillStyle = '#e3d9c0'; g.fillRect(0, 0, w, h);
+          const Y = (m) => h - m / 4 * h;
+          g.fillStyle = '#9c362b'; g.fillRect(0, Y(1.02), w, Y(0) - Y(1.02));
+          g.fillStyle = '#2f6f73'; g.fillRect(0, Y(1.20), w, Y(1.04) - Y(1.20));
+          g.fillStyle = '#9c362b'; g.fillRect(0, Y(3.55), w, Y(3.30) - Y(3.55));
+          for (let r = 0; r < 20; r++) {
+            const y = r * h / 20;
+            for (let c = -1; c < 10; c++) { g.fillStyle = `rgba(${rand() < 0.5 ? '60,45,30' : '255,250,235'},${rand() * 0.07})`; g.fillRect((c + (r % 2) * 0.5) * w / 10, y, w / 10, h / 20); }
+            g.fillStyle = 'rgba(70,56,40,0.30)'; g.fillRect(0, y, w, 1.6);
+            for (let c = 0; c < 10; c++) g.fillRect((c + (r % 2) * 0.5) * w / 10, y, 1.6, h / 20);
+          }
+          streaks(g, w, h, 60, '90,70,45', 0.28, 190); blotches(g, w, h, 20, '110,85,55', 0.16, 70);
+          const d = g.createLinearGradient(0, Y(0.5), 0, h); d.addColorStop(0, 'rgba(120,92,60,0)'); d.addColorStop(1, 'rgba(120,92,60,0.55)');
+          g.fillStyle = d; g.fillRect(0, Y(0.5), w, h - Y(0.5));
+          flakes(g, w, h, 90, 'rgba(150,140,120,0.7)', 5); speckle(g, w, h, 6000, 0.2);
+        }, true);
+        T.boards = tex(512, 512, (g, w, h) => {                                // 2 m of weathered vertical boards
+          for (let i = 0; i < 12; i++) {
+            const x = i * w / 12, v = 112 + rand() * 44;
+            g.fillStyle = `rgb(${v + 14},${v + 4},${v - 10})`; g.fillRect(x, 0, w / 12, h);
+            for (let k = 0; k < 26; k++) { g.strokeStyle = `rgba(50,40,30,${rand() * 0.3})`; g.lineWidth = 1; const gx = x + rand() * w / 12; g.beginPath(); g.moveTo(gx, rand() * h); g.lineTo(gx + rand() * 4 - 2, rand() * h); g.stroke(); }
+            g.fillStyle = 'rgba(20,14,10,0.7)'; g.fillRect(x, 0, 3, h);
+            g.fillStyle = 'rgba(40,28,20,0.6)'; for (const ny of [60, 440]) g.fillRect(x + w / 24, ny, 4, 4);
+          }
+          blotches(g, w, h, 18, '200,190,170', 0.18, 80); speckle(g, w, h, 4000, 0.22);
+        }, true);
+        const paint = (base, chip = 'rgba(120,70,40,0.8)') => tex(256, 256, (g, w, h) => {
+          g.fillStyle = base; g.fillRect(0, 0, w, h);
+          blotches(g, w, h, 16, '255,250,235', 0.12, 60); blotches(g, w, h, 12, '40,30,20', 0.16, 50);
+          streaks(g, w, h, 40, '110,60,30', 0.3, 110); flakes(g, w, h, 70, chip, 3.5); speckle(g, w, h, 1800, 0.2);
+        }, true);
+        T.red = paint('#9b3429'); T.teal = paint('#3d7b80'); T.cream = paint('#ddd0ae'); T.mustard = paint('#c4942f');
+        T.steel = paint('#8d9296'); T.iron = paint('#3b3a3a', 'rgba(130,80,45,0.8)'); T.wood = paint('#6d543b', 'rgba(40,28,18,0.8)');
+        T.roof = tex(256, 256, (g, w, h) => { g.fillStyle = '#4a4743'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.45, 2.5); blotches(g, w, h, 8, '20,18,16', 0.3, 60); }, true);
+        T.check = tex(128, 128, (g, w, h) => { g.fillStyle = '#d9d0bc'; g.fillRect(0, 0, w, h); g.fillStyle = '#8b2f28'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64); speckle(g, w, h, 900, 0.2); }, true);
+        T.stripe = tex(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e6dcc0' : '#a8392c'; g.fillRect(i * 32, 0, 32, h); } streaks(g, w, h, 30, '90,60,40', 0.3, 50); speckle(g, w, h, 800, 0.2); }, true);
+        T.weed = tex(256, 128, (g, w, h) => {
+          for (let i = 0; i < 260; i++) {
+            const x = w / 2 + (rand() - 0.5) * w * 0.55, len = 30 + rand() * 90, lean = (x - w / 2) * (0.3 + rand() * 0.7) + (rand() - 0.5) * 30;
+            const c = rand(); g.strokeStyle = c < 0.55 ? '#e2cc85' : c < 0.85 ? '#c3ab62' : '#9aa058'; g.lineWidth = 2 + rand() * 2.5;
+            g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + lean * 0.3, h - len * 0.7, x + lean, h - len); g.stroke();
+          }
+        });
+
+        T.earth = tex(512, 512, (g, w, h) => {
+          g.fillStyle = '#8d7a58'; g.fillRect(0, 0, w, h);
+          blotches(g, w, h, 70, '185,165,105', 0.45, 60); blotches(g, w, h, 60, '80,62,42', 0.35, 50); blotches(g, w, h, 30, '110,108,100', 0.4, 45);
+          speckle(g, w, h, 14000, 0.45, 2.5);
+          for (let i = 0; i < 900; i++) { g.strokeStyle = rand() < 0.5 ? 'rgba(205,184,120,0.55)' : 'rgba(95,88,52,0.5)'; g.lineWidth = 1.2; const x = rand() * w, y = rand() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand() * 8 - 4, y - rand() * 9); g.stroke(); }
+        }, true);
+        T.moon = tex(256, 256, (g, w, h) => {
+          const gr = g.createRadialGradient(100, 96, 10, 128, 128, 128); gr.addColorStop(0, '#fff3cc'); gr.addColorStop(0.65, '#ffc65e'); gr.addColorStop(1, '#e8862e');
+          g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          blotches(g, w, h, 26, '175,92,40', 0.55, 30); blotches(g, w, h, 40, '190,105,45', 0.3, 12);
+          for (let i = 0; i < 16; i++) { const x = 40 + rand() * 176, y = 40 + rand() * 176, r = 3 + rand() * 9; g.strokeStyle = 'rgba(255,240,200,0.55)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 2.4, 5.6); g.stroke(); g.strokeStyle = 'rgba(150,80,35,0.5)'; g.beginPath(); g.arc(x, y, r, -0.7, 2.3); g.stroke(); }
+        });
+
+        // ----------------------------------------------------------------- materials
+        const mats = {};
+        function hmMat(key, texture, o = {}) {
+          if (mats[key]) return mats[key];
+          const m = new Lm({ color: 0xffffff });
+          m.map = texture || null; m.side = 2;
+          if (o.color !== undefined) m.color.setHex(o.color);
+          if (o.cut) m.alphaTest = 0.28;
+          const fill = new P(o.day ?? 0.20, o.dusk ?? 0.07, o.night ?? 0.015), glow = new P(o.glowDay || 0, o.glow || 0, 0);
+          m.onBeforeCompile = (shader) => {
+            shader.uniforms.uDay = uD; shader.uniforms.uNight = uN; shader.uniforms.uFill = { value: fill }; shader.uniforms.uGlow = { value: glow };
+            shader.fragmentShader = shader.fragmentShader
+              .replace('#include <common>', '#include <common>\nuniform float uDay; uniform float uNight; uniform vec3 uFill; uniform vec3 uGlow;')
+              .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float nf = uNight * (1.0 - uDay); totalEmissiveRadiance += diffuseColor.rgb * (uFill.x * uDay + uFill.y * (1.0 - uDay) * (1.0 - nf) + uFill.z * nf + mix(uGlow.y, uGlow.x, uDay)); }');
+          };
+          m.customProgramCacheKey = () => 'hm';
+          return (mats[key] = m);
+        }
+        const M = {
+          screen: hmMat('screen', T.screen, { day: 0.42, dusk: 0.20, night: 0.10 }),
+          mural: hmMat('mural', T.mural, { day: 0.34, dusk: 0.22, night: 0.07 }),
+          block: hmMat('block', T.block), boards: hmMat('boards', T.boards), red: hmMat('red', T.red), teal: hmMat('teal', T.teal),
+          cream: hmMat('cream', T.cream, { dusk: 0.12, night: 0.03 }), mustard: hmMat('mustard', T.mustard), steel: hmMat('steel', T.steel, { dusk: 0.16, night: 0.05 }), iron: hmMat('iron', T.iron, { night: 0.07, dusk: 0.12 }),
+          wood: hmMat('wood', T.wood, { night: 0.06 }), roof: hmMat('roof', T.roof), check: hmMat('check', T.check), stripe: hmMat('stripe', T.stripe),
+          weed: hmMat('weed', T.weed, { cut: true, day: 0.22, dusk: 0.07, night: 0.02 }),
+          dark: hmMat('dark', null, { color: 0x14181d, day: 0.1 }),
+          windowLit: hmMat('windowLit', null, { color: 0x8a6a42, day: 0.0, dusk: 0.0, night: 0.0, glowDay: 0.02, glow: 0.55 }),
+          ceil: hmMat('ceil', T.cream, { day: 0.3, dusk: 0.3, night: 0.16 }),
+          bulb: hmMat('bulb', null, { color: 0xffdca0, glowDay: 0.12, glow: 1.9 }),
+          bulbDead: hmMat('bulbDead', null, { color: 0x6b6254 }),
+          neonRed: hmMat('neonRed', null, { color: 0xff4a3a, glowDay: 0.25, glow: 1.7 }),
+          neonCyan: hmMat('neonCyan', null, { color: 0x58d8f0, glowDay: 0.20, glow: 1.4 }),
+          amber: hmMat('amber', null, { color: 0xffa844, glowDay: 0.05, glow: 1.5 }),
+          moon: hmMat('moon', T.moon, { day: 0.2, dusk: 0.0, night: 0.0, glowDay: 0.15, glow: 1.0 }),
+          earth: hmMat('earth', T.earth, { day: 0.16, dusk: 0.17, night: 0.06 }),
+          popcorn: hmMat('popcorn', null, { color: 0xf2dc8c, day: 0.3, dusk: 0.3, night: 0.2 })
+        };
+
+        // ----------------------------------------------------------------- batched geometry with UVs
+        const batches = new Map();
+        const bucket = (m) => { let b = batches.get(m); if (!b) batches.set(m, b = { pos: [], nor: [], uv: [], idx: [] }); return b; };
+        function quad(m, c, uvs) {                                            // c = [bl, br, tr, tl] seen from the front
+          const b = bucket(m), base = b.pos.length / 3;
+          const n = V3norm(V3cross(V3sub(c[1], c[0]), V3sub(c[3], c[0])));
+          const uv = uvs || [[0, 0], [1, 0], [1, 1], [0, 1]];
+          for (let i = 0; i < 4; i++) { b.pos.push(c[i][0], c[i][1], c[i][2]); b.nor.push(n[0], n[1], n[2]); b.uv.push(uv[i][0], uv[i][1]); }
+          b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+        const tiled = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        // upright rectangle facing '+x' '-x' '+z' '-z', centred at (x, y, z)
+        function face(m, x, y, z, w, h, dir, uvs) {
+          const r = dir === '+z' ? [1, 0, 0] : dir === '-z' ? [-1, 0, 0] : dir === '+x' ? [0, 0, -1] : [0, 0, 1];
+          const P3 = (a, b) => [x + r[0] * a * w / 2, y + b * h / 2, z + r[2] * a * w / 2];
+          quad(m, [P3(-1, -1), P3(1, -1), P3(1, 1), P3(-1, 1)], uvs);
+        }
+        // box with world-scaled UVs; `tile` metres per texture repeat, v measured from `ground`
+        function box(m, cx, cy, cz, sx, sy, sz, tile = 2, ground = 0) {
+          const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
+          const u = (a) => (a % 1024) / tile, v = (y) => (y - ground) / tile;
+          const side = (c, a, b) => quad(m, c, tiled(u(a), v(y0), u(a) + Math.abs(b - a) / tile, v(y1)));
+          side([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], x0, x1);
+          side([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], x0, x1);
+          side([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], z0, z1);
+          side([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], z0, z1);
+          quad(m, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], tiled(u(x0), z0 % 64 / tile, u(x0) + sx / tile, z0 % 64 / tile + sz / tile));
+          quad(m, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], tiled(0, 0, sx / tile, sz / tile));
+        }
+        function tube(m, pts, r, segs = 6) {
+          const g = tubeGeom(pts, r, segs, true), b = bucket(m), base = b.pos.length / 3;
+          b.pos.push(...g.pos); b.nor.push(...g.nor);
+          for (let i = 0; i < g.pos.length; i += 3) b.uv.push((i / 3 % (segs + 1)) / segs, g.pos[i + 1] * 0.5);
+          for (const i of g.idx) b.idx.push(base + i);
+        }
+        function ball(m, x, y, z, r) {                                        // small octahedron: bulbs and knobs
+          const p = [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]].map((d) => [x + d[0], y + d[1], z + d[2]]);
+          for (const [a, b, c] of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) quad(m, [p[a], p[b], p[c], p[c]]);
+        }
+        function disc(m, x, y, z, r, dir, n = 32) {
+          const rv = dir === '+x' ? [0, 0, -1] : dir === '-x' ? [0, 0, 1] : dir === '+z' ? [1, 0, 0] : [-1, 0, 0];
+          const at = (a, q) => [x + rv[0] * Math.cos(a) * q, y + Math.sin(a) * q, z + rv[2] * Math.cos(a) * q];
+          const uvA = (a, k) => [0.5 + Math.cos(a) * 0.5 * k, 0.5 + Math.sin(a) * 0.5 * k];
+          for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; quad(m, [[x, y, z], at(a, r), at(b, r), [x, y, z]], [[0.5, 0.5], uvA(a, 1), uvA(b, 1), [0.5, 0.5]]); }
+        }
+        const poolMat = new rt({
+          transparent: true, depthWrite: false, blending: 2, side: 2, uniforms: { uNight: uN, uDay: uD },
+          vertexShader: 'attribute vec3 tint; varying vec3 vT; varying vec2 vU; void main(){ vT = tint; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: 'uniform float uDay; varying vec3 vT; varying vec2 vU; void main(){ float d = length(vU - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 1.8) * (1.0 - 0.88 * uDay); gl_FragColor = vec4(vT, a); }'
+        });
+        const pools = { pos: [], uv: [], tint: [], idx: [] };
+        function pool(c, col, k = 1) {                                         // c = four corners of the lit patch
+          const base = pools.pos.length / 3;
+          c.forEach((v, i) => { pools.pos.push(...v); pools.uv.push(...[[0, 0], [1, 0], [1, 1], [0, 1]][i]); pools.tint.push(col[0] * k, col[1] * k, col[2] * k); });
+          pools.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+        const groundPool = (x, z, rx, rz, col, k) => { const y = os(x, z) + 0.035; pool([[x - rx, y, z + rz], [x + rx, y, z + rz], [x + rx, y, z - rz], [x - rx, y, z - rz]], col, k); };
+        const WARM = [1.0, 0.66, 0.30], PINK = [1.0, 0.30, 0.22];
+        const bulbRow = (a, b, n, r = 0.065) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; ball(rand() < 0.1 ? M.bulbDead : M.bulb, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, r); } };
+        const decal = (w, h, painter, x, y, z, ry, opts) => paintedSurface(w, h, painter, matMul(matTranslate(x, y, z), matRotY(ry)), Object.assign({ emissive: 0xffffff, intensity: 0.16, width: 768, height: Math.round(768 * h / w) }, opts));
+        const signPaint = (lines, bg, fg, size = 64) => (g, w, h) => {
+          g.fillStyle = bg; g.fillRect(0, 0, w, h);
+          g.strokeStyle = fg; g.lineWidth = 5; g.strokeRect(9, 9, w - 18, h - 18);
+          g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const px = Math.min(size, h * 0.68 / lines.length); g.font = `bold ${px}px Georgia,serif`;
+          lines.forEach((s, i) => g.fillText(s, w / 2, h / 2 + (i - (lines.length - 1) / 2) * px * 1.15, w - 34));
+          streaks(g, w, h, 30, '80,60,40', 0.35, h * 0.6); speckle(g, w, h, 1200, 0.18);
+        };
+
+        // ================================================================= 1. roadside moon sign, facing both ways down the road
         const px = 64570, pz = -14, py = os(px, pz);
-        // Twin tapered steel pylon columns (h 9.2m)
-        add('wornMetal', boxPart(px - 1.8, py + 4.6, pz, 0.35, 9.2, 0.35));
-        add('wornMetal', boxPart(px + 1.8, py + 4.6, pz, 0.35, 9.2, 0.35));
-        // Cross lace bracing
-        for (let h = 2.0; h <= 7.0; h += 2.0) {
-          add('wornMetal', boxPart(px, py + h, pz, 3.6, 0.12, 0.12));
+        for (const s of [-1, 1]) {
+          box(M.teal, px, py + 3.4, pz + s * 2.1, 0.4, 6.8, 0.4, 1);
+          box(M.cream, px, py + 0.35, pz + s * 2.1, 0.8, 0.7, 0.8, 1);
+          tube(M.iron, [[px, py + 9.6, pz + s * 2.1], [px, py + 12.3, pz + s * 0.6]], 0.07);
         }
-        // Large metal cabinet sign (5.2 x 2.4 x 0.55m) at h=7.5m
-        add('harvestCabinet', boxPart(px, py + 7.5, pz, 5.2, 2.4, 0.55));
-        // Red neon crescent moon (lathe arc)
-        const moonPts = [];
-        for (let i = 0; i <= 10; i++) {
-          const a = -Math.PI * 0.45 + (i / 10) * Math.PI * 0.9;
-          moonPts.push([1.1 * Math.cos(a), 1.1 * Math.sin(a)]);
+        for (const h of [1.6, 3.4, 5.2]) { tube(M.iron, [[px, py + h, pz - 2.1], [px, py + h + 1.5, pz + 2.1]], 0.04, 4); tube(M.iron, [[px, py + h + 1.5, pz - 2.1], [px, py + h, pz + 2.1]], 0.04, 4); }
+        box(M.red, px, py + 8.2, pz, 0.5, 3.15, 6.8, 2);
+        for (const [s, dir] of [[1, '+x'], [-1, '-x']]) {
+          const fx = px + s * 0.27;
+          bulbRow([fx + s * 0.03, py + 9.86, pz - 3.3], [fx + s * 0.03, py + 9.86, pz + 3.3], 30);
+          bulbRow([fx + s * 0.03, py + 6.54, pz - 3.3], [fx + s * 0.03, py + 6.54, pz + 3.3], 30);
+          // harvest moon: a warm glowing disc with a neon rim, riding above the cabinet
+          disc(M.moon, px + s * 0.16, py + 11.1, pz, 1.35, dir);
+          const ring = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.2832; ring.push([px + s * 0.19, py + 11.1 + Math.sin(a) * 1.45, pz + Math.cos(a) * 1.45]); }
+          tube(M.neonRed, ring, 0.045, 5);
+          // arrow cabinet below, pointing down into the lot
+          box(M.mustard, px + s * 0.18, py + 5.7, pz, 0.14, 0.82, 4.4, 1.5);
+          decal(4.2, 0.74, signPaint(['OPEN AT DUSK'], '#e8dcb6', '#8f2a1e', 92), px + s * 0.26, py + 5.7, pz, s * Math.PI / 2);
         }
-        // Script neon tubes: "HARVEST MOON"
-        // Cyan neon accent underline: "DRIVE-IN"
-        // Painted sign face: crescent, script and underline in glowing tube colours on a dark cabinet. The
-        // emissive map is the same canvas, so only the tubes light up; intensity follows the flicker each frame.
-        harvestSignFace = paintedSurface(5.0, 2.2, (ctx, w, h) => {
-          ctx.fillStyle = '#1a0b0e'; ctx.fillRect(0, 0, w, h);
-          ctx.strokeStyle = '#ff3a2e'; ctx.shadowColor = '#ff2418'; ctx.shadowBlur = 16; ctx.lineCap = 'round';
-          ctx.lineWidth = 9; ctx.strokeRect(22, 22, w - 44, h - 44);
-          // crescent moon
-          ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(190, h * .5, 130, -1.25, 1.25, false); ctx.stroke();
-          ctx.beginPath(); ctx.arc(235, h * .5, 118, 1.2, -1.2, true); ctx.stroke();
-          // script
-          ctx.fillStyle = '#ff4a3c'; ctx.shadowBlur = 20; ctx.textAlign = 'center';
-          ctx.font = 'italic bold 128px "Brush Script MT","Segoe Script","Snell Roundhand",cursive';
-          ctx.fillText('Harvest', 620, h * .43);
-          ctx.fillText('Moon', 640, h * .74);
-          ctx.fillStyle = '#35d8ff'; ctx.shadowColor = '#18c8ff'; ctx.shadowBlur = 12;
-          ctx.font = 'bold 44px Arial,sans-serif'; ctx.fillText('DRIVE-IN', 850, h * .90);
-        }, matMul(matTranslate(px, py + 7.5, pz + 0.29), matIdentity()),
-          { width: 1024, height: 450, emissive: 0xffffff, intensity: 0.6, name: 'Harvest Moon sign face' });
-        Dt(px - 2.2, pz - 0.4, px + 2.2, pz + 0.4, py, py + 9.5);
+        box(M.dark, px, py + 11.1, pz, 0.3, 2.2, 2.2);
+        groundPool(px, pz, 8, 8, PINK, 0.22);
+        harvestSignFace = paintedSurface(6.4, 2.85, (g, w, h) => {
+          g.fillStyle = '#22101a'; g.fillRect(0, 0, w, h);
+          g.textAlign = 'center'; g.lineCap = 'round';
+          g.shadowColor = '#ff3a20'; g.shadowBlur = 18; g.fillStyle = '#ffd9a0';
+          g.font = 'italic bold 168px Georgia,"Times New Roman",serif'; g.fillText('Harvest Moon', w / 2, h * 0.55);
+          g.strokeStyle = '#ff4a34'; g.lineWidth = 7; g.beginPath(); g.moveTo(130, h * 0.66); g.quadraticCurveTo(w / 2, h * 0.73, w - 130, h * 0.64); g.stroke();
+          g.shadowColor = '#18c8ff'; g.shadowBlur = 14; g.fillStyle = '#8fe6ff';
+          g.font = 'bold 74px Arial,sans-serif'; g.fillText('D R I V E - I N', w / 2, h * 0.90);
+        }, matMul(matTranslate(px + 0.27, py + 8.2, pz), matRotY(Math.PI / 2)), { width: 1024, height: 450, emissive: 0xffffff, intensity: 0.6, name: 'Harvest Moon sign face' });
+        {
+          const back = new dt(new ba(6.4, 2.85), harvestSignFace.material);
+          back.matrixAutoUpdate = false; back.matrix.fromArray(matMul(matTranslate(px - 0.27, py + 8.2, pz), matRotY(-Math.PI / 2))); Nt.add(back);
+        }
+        Dt(px - 0.5, pz - 2.5, px + 0.5, pz + 2.5, py, py + 12.5);
 
-        // -------------------------------------------------------------
-        // 2. Ticket Booth (x=64600, z=-34)
-        // -------------------------------------------------------------
+        // ================================================================= 2. ticket booth under a striped canopy
         const tbx = 64600, tbz = -34, tby = os(tbx, tbz);
-        // Concrete plinth
-        add('plaster', boxPart(tbx, tby + 0.08, tbz, 2.6, 0.16, 3.0));
-        // Booth walls (2.0 x 2.4 x 2.6m)
-        add('wallCream', boxPart(tbx, tby + 1.35, tbz, 2.0, 2.4, 2.4));
-        // Overhanging roof with soffit
-        add('soffit', boxPart(tbx, tby + 2.65, tbz, 2.8, 0.18, 3.2));
-        add('roofMetal', boxPart(tbx, tby + 2.78, tbz, 2.9, 0.08, 3.3));
-        // Window shelf and slot facing incoming driveway
-        add('darkWood', boxPart(tbx + 1.05, tby + 1.05, tbz, 0.25, 0.08, 1.2));
-        // Ticket dispenser & cash drawer
-        add('brass', boxPart(tbx + 1.02, tby + 1.18, tbz - 0.25, 0.12, 0.18, 0.12));
-        add('brass', boxPart(tbx + 0.92, tby + 0.92, tbz, 0.32, 0.12, 0.45));
+        box(M.cream, tbx + 0.2, tby + 0.07, tbz, 2.8, 0.14, 4.6, 2);
+        box(M.block, tbx, tby + 0.75, tbz, 2.0, 1.22, 2.4, 4, tby);
+        for (const [dx, dz] of [[-0.95, -1.15], [0.95, -1.15], [-0.95, 1.15], [0.95, 1.15]]) box(M.cream, tbx + dx, tby + 1.95, tbz + dz, 0.12, 1.2, 0.12, 1);
+        box(M.cream, tbx - 0.96, tby + 1.95, tbz, 0.06, 1.2, 2.2, 2);
+        for (const s of [-1, 1]) box(M.teal, tbx, tby + 1.42, tbz + s * 1.18, 1.9, 0.08, 0.05, 1);
+        box(M.red, tbx, tby + 2.66, tbz, 2.3, 0.24, 2.7, 1.5);
+        box(M.wood, tbx + 1.05, tby + 1.32, tbz, 0.28, 0.07, 1.3, 0.8);
+        box(M.steel, tbx + 1.02, tby + 1.44, tbz - 0.25, 0.12, 0.18, 0.12, 0.4);
+        box(M.mustard, tbx + 0.92, tby + 0.92, tbz, 0.32, 0.12, 0.45, 0.4);
+        // canopy over the ticket lane
+        for (const dz of [-2.3, 2.3]) { tube(M.steel, [[tbx + 5.4, tby, tbz + dz], [tbx + 5.4, tby + 3.15, tbz + dz]], 0.09, 8); Dt(tbx + 5.25, tbz + dz - 0.15, tbx + 5.55, tbz + dz + 0.15, tby, tby + 3.2); tube(M.steel, [[tbx - 1.0, tby + 2.7, tbz + dz * 0.5], [tbx - 1.0, tby + 3.15, tbz + dz]], 0.05, 5); }
+        box(M.cream, tbx + 2.1, tby + 3.28, tbz, 7.2, 0.16, 5.2, 3);
+        for (const [dir, x, z, w] of [['+z', tbx + 2.1, tbz + 2.62, 7.2], ['-z', tbx + 2.1, tbz - 2.62, 7.2], ['+x', tbx + 5.72, tbz, 5.2], ['-x', tbx - 1.52, tbz, 5.2]]) face(M.stripe, x, tby + 3.18, z, w, 0.46, dir, tiled(0, 0, w / 2.4, 1));
+        bulbRow([tbx - 1.5, tby + 2.93, tbz + 2.66], [tbx + 5.7, tby + 2.93, tbz + 2.66], 30);
+        bulbRow([tbx + 5.76, tby + 2.93, tbz - 2.6], [tbx + 5.76, tby + 2.93, tbz + 2.6], 22);
+        bulbRow([tbx - 1.5, tby + 2.93, tbz - 2.66], [tbx + 5.7, tby + 2.93, tbz - 2.66], 30);
+        for (const [dx, dz] of [[2.6, 0], [4.2, -1.2], [4.2, 1.2]]) ball(M.bulb, tbx + dx, tby + 3.16, tbz + dz, 0.13);
+        groundPool(tbx + 2.8, tbz, 5.5, 4.8, WARM, 0.55);
+        pool([[tbx - 1.4, tby + 3.19, tbz + 2.5], [tbx + 5.6, tby + 3.19, tbz + 2.5], [tbx + 5.6, tby + 3.19, tbz - 2.5], [tbx - 1.4, tby + 3.19, tbz - 2.5]], WARM, 0.75);
+        pool([[tbx - 0.92, tby + 0.9, tbz + 1.6], [tbx - 0.92, tby + 0.9, tbz - 1.6], [tbx - 0.92, tby + 3.0, tbz - 1.6], [tbx - 0.92, tby + 3.0, tbz + 1.6]], WARM, 0.95);
+        pool([[tbx + 1.22, tby + 0.3, tbz + 1.7], [tbx + 1.22, tby + 0.3, tbz - 1.7], [tbx + 1.22, tby + 2.6, tbz - 1.7], [tbx + 1.22, tby + 2.6, tbz + 1.7]], WARM, 0.45);
+        decal(3.0, 0.62, signPaint(['TICKETS 75¢'], '#8f2a1e', '#f3e6c0', 104), tbx + 2.1, tby + 3.68, tbz + 2.63, 0);
+        decal(3.0, 0.62, signPaint(['TICKETS 75¢'], '#8f2a1e', '#f3e6c0', 104), tbx + 2.1, tby + 3.68, tbz - 2.63, Math.PI);
+        decal(1.5, 0.9, signPaint(['CHILDREN', 'UNDER 12 FREE'], '#e8dcb6', '#2a2622', 70), tbx, tby + 0.8, tbz + 1.215, 0, { width: 640, height: 384 });
+        // the lane barrier, stopped half way up
+        {
+          const bx = tbx + 6.1, bz = tbz + 4.6;
+          box(M.mustard, bx, tby + 0.55, bz, 0.34, 1.1, 0.34, 1);
+          box(M.iron, bx + 0.35, tby + 0.95, bz, 0.34, 0.24, 0.2, 0.6);
+          for (let i = 0; i < 7; i++) tube(i % 2 ? M.cream : M.red, [[bx - i * 0.5, tby + 1.0 + i * 0.2, bz], [bx - (i + 1) * 0.5, tby + 1.2 + i * 0.2, bz]], 0.06, 6);
+          Dt(bx - 0.25, bz - 0.25, bx + 0.6, bz + 0.25, tby, tby + 1.2);
+        }
+        // road frontage: a white rail with one way in and one way out, and curbs that funnel cars to the window
+        for (const [x0, x1] of [[64548, 64597], [64614, 64646], [64668, 64692]]) {
+          const n = Math.round((x1 - x0) / 2.6), z = -5.8;
+          for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = os(x, z); box(M.cream, x, y + 0.45, z, 0.12, 0.9, 0.12, 1); }
+          for (const hh of [0.45, 0.78]) box(M.cream, (x0 + x1) / 2, os(x0, z) + hh, z, x1 - x0, 0.1, 0.06, 2);
+          Dt(x0, z - 0.1, x1, z + 0.1, os(x0, z), os(x0, z) + 1.0);
+        }
+        for (const [ax, az, bx, bz] of [[64597, -5.8, 64601.4, -22], [64614, -5.8, 64606.6, -22], [64606.6, -22, 64606.6, -31]]) {
+          const n = 8;
+          for (let i = 0; i < n; i++) {
+            const x0 = ax + (bx - ax) * i / n, z0 = az + (bz - az) * i / n, x1 = ax + (bx - ax) * (i + 0.86) / n, z1 = az + (bz - az) * (i + 0.86) / n;
+            tube(i % 2 ? M.cream : M.red, [[x0, os(x0, z0) + 0.07, z0], [x1, os(x1, z1) + 0.07, z1]], 0.12, 6);
+          }
+        }
+        for (const [x, z] of [[64596.4, -7.4], [64614.6, -7.4]]) { const y = os(x, z); tube(M.iron, [[x, y, z], [x, y + 1.7, z]], 0.05, 6); decal(1.1, 0.5, signPaint([x < 64600 ? 'ENTRANCE' : 'NO EXIT'], x < 64600 ? '#1f3d42' : '#8f2a1e', '#f3e6c0', 130), x, y + 1.7, z, 0); decal(1.1, 0.5, signPaint([x < 64600 ? 'ENTRANCE' : 'NO EXIT'], x < 64600 ? '#1f3d42' : '#8f2a1e', '#f3e6c0', 130), x, y + 1.7, z - 0.02, Math.PI); }
         Dt(tbx - 1.1, tbz - 1.3, tbx + 1.1, tbz + 1.3, tby, tby + 2.9);
 
-        // -------------------------------------------------------------
-        // 3. The Great Screen (x=64620, z=-62)
-        // -------------------------------------------------------------
+        // ================================================================= 3. marquee letter board, read from either direction
+        const mqx = 64585, mqz = -25, mqy = os(mqx, mqz);
+        for (const s of [-1, 1]) box(M.teal, mqx, mqy + 1.9, mqz + s * 2.25, 0.22, 3.8, 0.22, 1);
+        box(M.red, mqx, mqy + 2.15, mqz, 0.26, 2.3, 4.5, 2);
+        const marqueePaint = (g, w, h) => {
+          g.fillStyle = '#efe8d2'; g.fillRect(0, 0, w, h);
+          g.fillStyle = 'rgba(60,50,40,0.22)'; for (let y = 118; y < h; y += 92) g.fillRect(18, y, w - 36, 3);
+          g.textAlign = 'center'; g.font = 'bold 72px "Arial Narrow",Arial,sans-serif';
+          const row = (s, y, col) => { let x = w / 2 - g.measureText(s).width / 2; g.fillStyle = col; g.textAlign = 'left'; for (const ch of s) { const cw = g.measureText(ch).width; if (ch !== '_') g.fillText(ch, x + (rand() - 0.5) * 3, y + (rand() - 0.5) * 6); x += cw; } };
+          row('THANKS FOR A', 104, '#1f1b18'); row('GREAT SEASON', 196, '#1f1b18'); row('SEE YOU IN MA_', 288, '#8f2a1e'); row('GOD BLESS', 380, '#1f1b18');
+          g.save(); g.translate(w / 2 + g.measureText('SEE YOU IN MA_').width / 2 - 12, 292); g.rotate(0.62); g.fillStyle = '#8f2a1e'; g.textAlign = 'center'; g.font = 'bold 72px Arial,sans-serif'; g.fillText('Y', 14, 44); g.restore();
+          streaks(g, w, h, 40, '110,90,60', 0.3, 200); speckle(g, w, h, 2500, 0.18);
+        };
+        for (const [s, ry] of [[1, Math.PI / 2], [-1, -Math.PI / 2]]) {
+          decal(4.3, 2.14, marqueePaint, mqx + s * 0.14, mqy + 2.15, mqz, ry, { width: 768, height: 420, intensity: 0.5 });
+          box(M.iron, mqx + s * 0.13, mqy + 3.34, mqz, 0.05, 0.1, 4.5, 1);
+          bulbRow([mqx + s * 0.16, mqy + 3.36, mqz - 2.2], [mqx + s * 0.16, mqy + 3.36, mqz + 2.2], 22);
+        }
+        box(M.mustard, mqx, mqy + 3.72, mqz, 0.2, 0.55, 3.2, 1.5);
+        for (const [s, ry] of [[1, Math.PI / 2], [-1, -Math.PI / 2]]) decal(3.05, 0.5, signPaint(['★ NOW SHOWING ★'], '#1f3d42', '#f3e6c0', 74), mqx + s * 0.11, mqy + 3.72, mqz, ry);
+        Dt(mqx - 0.3, mqz - 2.4, mqx + 0.3, mqz + 2.4, mqy, mqy + 4.0);
+
+        // ================================================================= 4. the screen tower
         const scx = 64620, scz = -62, scy = os(scx, scz);
-        // 4 massive vertical timber bents (w 22m, h 14m, bottom at y=3.5m)
-        for (const bx of [-8.5, -2.8, 2.8, 8.5]) {
-          add('screenTrussWood', boxPart(scx + bx, scy + 10.5, scz + 1.5, 0.55, 14.0, 0.55));
-          // Diagonal tie-back struts to concrete deadmen piers behind (+z)
-          add('screenTrussWood', boxPart(scx + bx, scy + 6.0, scz + 4.5, 0.35, 11.0, 0.35));
-          add('plaster', boxPart(scx + bx, scy + 0.4, scz + 7.5, 1.2, 0.8, 1.2));
+        box(M.cream, scx, scy + 10.4, scz + 0.62, 22.4, 14.9, 1.3, 4);
+        box(M.boards, scx, scy + 1.5, scz + 0.62, 22.4, 3.0, 1.3, 2, scy);
+        face(M.screen, scx, scy + 10.5, scz - 0.13, 22.0, 14.0, '-z');
+        face(M.mural, scx, scy + 10.4, scz + 1.29, 22.2, 14.7, '+z');
+        for (const [x, y, w, h] of [[0, 17.72, 22.9, 0.42], [0, 3.14, 22.9, 0.3], [-11.3, 10.4, 0.32, 14.9], [11.3, 10.4, 0.32, 14.9]]) box(M.red, scx + x, scy + y, scz + 0.62, w, h, 1.55, 2);
+        for (const s of [-1, 1]) tube(M.neonRed, [[scx + s * 11.05, scy + 3.45, scz + 1.42], [scx + s * 11.05, scy + 17.4, scz + 1.42]], 0.05, 5);
+        tube(M.neonRed, [[scx - 11.05, scy + 17.4, scz + 1.42], [scx + 11.05, scy + 17.4, scz + 1.42]], 0.05, 5);
+        for (let i = 0; i < 7; i++) {                                          // goose-neck lamps washing the mural
+          const x = scx - 9 + i * 3;
+          tube(M.iron, [[x, scy + 17.9, scz + 1.3], [x, scy + 18.35, scz + 1.75], [x, scy + 18.2, scz + 2.25]], 0.035, 4);
+          box(M.iron, x, scy + 18.14, scz + 2.3, 0.3, 0.16, 0.3, 0.5); ball(M.bulb, x, scy + 18.02, scz + 2.3, 0.09);
         }
-        // Cross bracing & catwalk behind screen
-        add('screenTrussWood', boxPart(scx, scy + 9.5, scz + 1.6, 22.0, 0.18, 1.2));
-        add('wornMetal', boxPart(scx, scy + 10.5, scz + 2.2, 22.0, 0.06, 0.06));
-        // Screen panel face facing field (-z): 22m wide x 14m tall
-        add('screenPanelWhite', boxPart(scx, scy + 10.5, scz, 22.0, 14.0, 0.25));
-        // Weathered top and bottom edge trim
-        add('screenTrussWood', boxPart(scx, scy + 17.6, scz, 22.4, 0.25, 0.35));
-        add('screenTrussWood', boxPart(scx, scy + 3.4, scz, 22.4, 0.25, 0.35));
-        // Massive ground piers
-        for (const px of [-10, -5, 0, 5, 10]) {
-          add('plaster', boxPart(scx + px, scy + 1.5, scz, 1.2, 3.2, 1.2));
+        for (const s of [-1, 1]) {                                             // side buttresses and their concrete feet
+          const x = scx + s * 11.5;
+          tube(M.iron, [[x, scy, scz + 6.6], [x, scy + 12.5, scz + 1.2]], 0.16, 6);
+          tube(M.iron, [[x, scy, scz + 3.8], [x, scy + 7.5, scz + 1.2]], 0.1, 6);
+          for (const [a, b] of [[2.6, 4.6], [5.2, 3.4], [7.8, 2.3]]) tube(M.iron, [[x, scy + a, scz + 1.2], [x, scy + a, scz + b + 0.9]], 0.06, 4);
+          box(M.cream, x, scy + 0.25, scz + 6.6, 0.9, 0.5, 0.9, 1);
         }
-        Dt(scx - 11.5, scz - 0.5, scx + 11.5, scz + 8.0, scy, scy + 18.0);
+        for (const x of [-7, 7]) {
+          box(M.teal, scx + x, scy + 1.2, scz + 1.3, 1.2, 2.1, 0.08, 1);
+          for (const [dx, dy, w, h] of [[-0.67, 1.2, 0.12, 2.3], [0.67, 1.2, 0.12, 2.3], [0, 2.32, 1.46, 0.14]]) box(M.cream, scx + x + dx, scy + dy, scz + 1.32, w, h, 0.1, 1);
+          face(M.windowLit, scx + x, scy + 1.75, scz + 1.345, 0.4, 0.3, '+z'); ball(M.mustard, scx + x + 0.4, scy + 1.15, scz + 1.37, 0.05);
+          box(M.cream, scx + x, scy + 0.08, scz + 1.6, 1.6, 0.18, 0.6, 1);
+        }
+        Dt(scx - 11.7, scz - 0.5, scx + 11.7, scz + 7.2, scy, scy + 18.0);
 
-        // -------------------------------------------------------------
-        // 4. Concession & Projection Building (x=64600, z=-135)
-        // -------------------------------------------------------------
+        // ================================================================= 5. snack bar and projection booth
         const cnx = 64600, cnz = -135, cny = os(cnx, cnz);
-        // Concrete foundation slab (12.5 x 7.5 x 0.15m)
-        add('plaster', boxPart(cnx, cny + 0.08, cnz, 12.5, 0.16, 7.5));
-        // Cinder block exterior walls (12.0 x 7.0 x 4.0m)
-        // South wall with entrance door opening
-        add('wallCream', boxPart(cnx - 4.0, cny + 2.0, cnz - 3.4, 3.8, 4.0, 0.3));
-        add('wallCream', boxPart(cnx + 3.5, cny + 2.0, cnz - 3.4, 4.8, 4.0, 0.3));
-        add('wallCream', boxPart(cnx - 1.0, cny + 3.3, cnz - 3.4, 2.2, 1.4, 0.3));
-        // North wall facing field with serving window
-        add('wallCream', boxPart(cnx - 4.2, cny + 2.0, cnz + 3.4, 3.4, 4.0, 0.3));
-        add('wallCream', boxPart(cnx + 4.2, cny + 2.0, cnz + 3.4, 3.4, 4.0, 0.3));
-        add('wallCream', boxPart(cnx, cny + 0.6, cnz + 3.4, 5.0, 1.2, 0.3));
-        add('wallCream', boxPart(cnx, cny + 3.2, cnz + 3.4, 5.0, 1.6, 0.3));
-        // East and West walls
-        add('wallCream', boxPart(cnx - 5.9, cny + 2.0, cnz, 0.3, 4.0, 7.0));
-        add('wallCream', boxPart(cnx + 5.9, cny + 2.0, cnz, 0.3, 4.0, 7.0));
-        // Flat gravel roof with metal coping
-        add('roofMetal', boxPart(cnx, cny + 4.1, cnz, 12.3, 0.22, 7.3));
-
-        // Concession counter (facing field)
-        add('darkWood', boxPart(cnx, cny + 1.1, cnz + 2.8, 4.8, 0.1, 0.8));
-        // Popcorn kettle on counter
-        add('wornMetal', boxPart(cnx - 1.2, cny + 1.35, cnz + 2.8, 0.55, 0.45, 0.45));
-        add('brass', boxPart(cnx - 1.2, cny + 1.60, cnz + 2.8, 0.52, 0.06, 0.42));
-        // Vintage 3-tap soda draft tower
-        add('wornMetal', boxPart(cnx + 1.1, cny + 1.4, cnz + 2.8, 0.22, 0.55, 0.22));
-        for (const tox of [-0.08, 0, 0.08]) {
-          add('brass', boxPart(cnx + 1.1 + tox, cny + 1.62, cnz + 2.92, 0.04, 0.12, 0.15));
+        box(M.cream, cnx, cny + 0.08, cnz, 12.5, 0.16, 7.5, 3);
+        for (const [x, y, z, sx, sy, sz] of [[-4.0, 2.0, -3.4, 3.8, 4.0, 0.3], [3.5, 2.0, -3.4, 4.8, 4.0, 0.3], [-0.5, 3.3, -3.4, 3.2, 1.4, 0.3], [-4.2, 2.0, 3.4, 3.4, 4.0, 0.3], [4.2, 2.0, 3.4, 3.4, 4.0, 0.3], [0, 0.6, 3.4, 5.0, 1.2, 0.3], [0, 3.2, 3.4, 5.0, 1.6, 0.3], [-5.9, 2.0, 0, 0.3, 4.0, 7.0], [5.9, 2.0, 0, 0.3, 4.0, 7.0]])
+          box(M.block, cnx + x, cny + y, cnz + z, sx, sy, sz, 4, cny);
+        box(M.roof, cnx, cny + 4.1, cnz, 12.3, 0.22, 7.3, 2);
+        for (const s of [-1, 1]) { box(M.steel, cnx, cny + 4.26, cnz + s * 3.62, 12.5, 0.14, 0.14, 1); box(M.steel, cnx + s * 6.12, cny + 4.26, cnz, 0.14, 0.14, 7.3, 1); }
+        box(M.steel, cnx - 3.6, cny + 4.6, cnz - 1.0, 1.1, 0.75, 1.3, 1);
+        tube(M.iron, [[cnx + 3.6, cny + 4.2, cnz - 1.6], [cnx + 3.6, cny + 5.3, cnz - 1.6]], 0.14, 8);
+        box(M.iron, cnx + 3.6, cny + 5.36, cnz - 1.6, 0.5, 0.1, 0.5, 0.5);
+        // floor, ceiling, counter, shelves
+        quad(M.ceil, [[cnx - 5.75, cny + 3.97, cnz - 3.25], [cnx + 5.75, cny + 3.97, cnz - 3.25], [cnx + 5.75, cny + 3.97, cnz + 3.25], [cnx - 5.75, cny + 3.97, cnz + 3.25]], tiled(0, 0, 6, 3));
+        quad(M.check, [[cnx - 5.75, cny + 0.17, cnz + 3.25], [cnx + 5.75, cny + 0.17, cnz + 3.25], [cnx + 5.75, cny + 0.17, cnz - 3.25], [cnx - 5.75, cny + 0.17, cnz - 3.25]], tiled(0, 0, 11.5, 6.5));
+        box(M.wood, cnx, cny + 1.1, cnz + 2.8, 4.8, 0.1, 0.8, 1);
+        box(M.red, cnx, cny + 0.6, cnz + 2.5, 4.8, 0.9, 0.08, 1.2);
+        box(M.steel, cnx, cny + 1.12, cnz + 2.39, 4.8, 0.07, 0.04, 1);
+        box(M.red, cnx - 1.2, cny + 1.35, cnz + 2.8, 0.55, 0.45, 0.45, 0.6);
+        box(M.mustard, cnx - 1.2, cny + 1.62, cnz + 2.8, 0.6, 0.08, 0.5, 0.6);
+        box(M.steel, cnx + 1.1, cny + 1.4, cnz + 2.8, 0.22, 0.55, 0.22, 0.4);
+        for (const tox of [-0.08, 0, 0.08]) box(M.mustard, cnx + 1.1 + tox, cny + 1.62, cnz + 2.92, 0.04, 0.12, 0.15, 0.3);
+        for (const y of [1.3, 1.9, 2.5]) { box(M.wood, cnx + 5.55, cny + y, cnz + 0.6, 0.35, 0.05, 2.6, 1); for (let i = 0; i < 9; i++) box([M.red, M.mustard, M.teal, M.cream][(i + y * 2) % 4 | 0], cnx + 5.55, cny + y + 0.16, cnz - 0.5 + i * 0.28, 0.18, 0.26 + (i % 3) * 0.05, 0.16, 0.3); }
+        decal(2.6, 1.3, signPaint(['POPCORN . . 15¢', 'COLA . . . . 10¢', 'HOT DOG . . 25¢', 'BBQ BEEF . . 35¢'], '#1d1b19', '#efe4c4', 54), cnx - 5.72, cny + 2.3, cnz + 0.4, Math.PI / 2, { width: 640, height: 320 });
+        {   // popcorn machine: glass case on corner posts, heaped corn, red crown
+          const x = cnx - 1.2, z = cnz + 2.8, y = cny + 1.58;
+          for (const [dx, dz] of [[-0.27, -0.22], [0.27, -0.22], [-0.27, 0.22], [0.27, 0.22]]) tube(M.steel, [[x + dx, y, z + dz], [x + dx, y + 0.62, z + dz]], 0.018, 5);
+          box(M.red, x, y + 0.7, z, 0.66, 0.16, 0.54, 0.5); box(M.mustard, x, y + 0.82, z, 0.4, 0.08, 0.32, 0.5);
+          for (let i = 0; i < 90; i++) ball(M.popcorn, x + (rand() - 0.5) * 0.46, y + 0.03 + rand() * rand() * 0.24, z + (rand() - 0.5) * 0.36, 0.03);
+          tube(M.steel, [[x, y + 0.62, z], [x, y + 0.45, z]], 0.012, 4); tube(M.steel, [[x - 0.1, y + 0.4, z], [x + 0.1, y + 0.4, z]], 0.08, 10);
+          // hot dog roller, cup stacks, straw jar and till
+          box(M.steel, cnx + 0.15, cny + 1.21, z, 0.62, 0.12, 0.42, 0.5);
+          for (let i = 0; i < 6; i++) tube(i % 2 ? M.red : M.steel, [[cnx - 0.12, cny + 1.29, z - 0.17 + i * 0.068], [cnx + 0.42, cny + 1.29, z - 0.17 + i * 0.068]], 0.022, 6);
+          for (let i = 0; i < 3; i++) tube(M.cream, [[cnx + 1.55 + i * 0.14, cny + 1.15, z + 0.12], [cnx + 1.55 + i * 0.14, cny + 1.42 - i * 0.05, z + 0.12]], 0.045, 8);
+          box(M.iron, cnx + 2.05, cny + 1.27, z, 0.42, 0.24, 0.34, 0.5); box(M.mustard, cnx + 2.05, cny + 1.44, z - 0.04, 0.3, 0.12, 0.18, 0.5);
+          // projector: reel arms, lamphouse vents, take-up motor
+          tube(M.steel, [[cnx + 0.24, cny + 1.85, cnz - 0.2], [cnx + 0.28, cny + 2.18, cnz - 0.15]], 0.035, 6);
+          tube(M.steel, [[cnx + 0.24, cny + 1.45, cnz - 0.45], [cnx + 0.28, cny + 1.28, cnz - 0.55]], 0.035, 6);
+          for (let i = 0; i < 4; i++) box(M.steel, cnx - 0.25, cny + 1.55 + i * 0.09, cnz - 0.55, 0.02, 0.035, 0.34, 0.3);
+          box(M.steel, cnx, cny + 1.36, cnz - 0.3, 0.64, 0.05, 0.8, 0.5);
         }
-        // Warm lamp fixture over counter
-        add('brass', boxPart(cnx, cny + 2.8, cnz + 2.8, 0.12, 0.55, 0.12));
-        add('harvestCabinet', boxPart(cnx, cny + 2.45, cnz + 2.8, 0.45, 0.22, 0.45));
-
-        // Projection booth in rear (+z interior): walkable low riser & sculpted 16mm carbon-arc projector
-        add('weatheredWood', boxPart(cnx, cny + 0.14, cnz - 0.1, 4.4, 0.12, 2.2));
-        // Projector pedestal, lamphouse, cooling chimney, brass lens barrel aimed at Great Screen (+z)
-        add('darkWood', boxPart(cnx, cny + 0.85, cnz - 0.3, 0.56, 1.30, 0.72));
-        add('wornMetal', boxPart(cnx, cny + 1.65, cnz - 0.35, 0.48, 0.56, 0.82));
-        add('wornMetal', cylinderPart(0.14, 0.16, 0.32, 10, cnx, cny + 1.93, cnz - 0.45));
-        add('brass', { ...latheGeom([[0, 0], [0.09, 0], [0.09, 0.36], [0.11, 0.40], [0, 0.40]], 12), matrix: matMul(matTranslate(cnx, cny + 1.68, cnz + 0.06), matRotX(Math.PI / 2)) });
-        // Wall breaker switch box beside booth doorway
-        add('wornMetal', boxPart(cnx - 1.55, cny + 1.48, cnz - 3.18, 0.30, 0.42, 0.14));
-        // Stack of 3 film cans on metal shelf
-        for (let c = 0; c < 3; c++) {
-          add('wornMetal', { ...latheGeom([[0.28, 0], [0.28, 0.07]], 12), matrix: matTranslate(cnx + 1.65, cny + 1.1 + c * 0.08, cnz - 0.5) });
+        for (const x of [-2.4, 0, 2.4]) { tube(M.iron, [[cnx + x, cny + 4.2, cnz + 2.4], [cnx + x, cny + 5.3, cnz + 3.35]], 0.04, 5); tube(M.iron, [[cnx + x, cny + 4.2, cnz + 3.35], [cnx + x, cny + 4.5, cnz + 3.35]], 0.05, 5); }
+        decal(5.6, 0.8, signPaint(['EAT · DRINK · BE MERRY'], '#8f2a1e', '#e9dcb4', 80), cnx, cny + 4.95, cnz + 3.34, Math.PI);
+        // lamp over the counter (switchable, shade glows through harvestLampWarm)
+        tube(M.iron, [[cnx, cny + 3.95, cnz + 2.8], [cnx, cny + 2.6, cnz + 2.8]], 0.02, 4);
+        addRoleMesh(harvestMoonGroup, 'harvestLampWarm', [cylinderPart(0.3, 0.12, 0.22, 14, cnx, cny + 2.38, cnz + 2.8)]);
+        // projection riser and projector
+        box(M.wood, cnx, cny + 0.14, cnz - 0.1, 4.4, 0.12, 2.2, 1);
+        box(M.wood, cnx, cny + 0.85, cnz - 0.3, 0.56, 1.30, 0.72, 0.8);
+        box(M.iron, cnx, cny + 1.65, cnz - 0.35, 0.48, 0.56, 0.82, 0.6);
+        tube(M.iron, [[cnx, cny + 1.9, cnz - 0.45], [cnx, cny + 2.28, cnz - 0.45]], 0.14, 10);
+        tube(M.mustard, [[cnx, cny + 1.68, cnz + 0.06], [cnx, cny + 1.68, cnz + 0.46]], 0.09, 12);
+        box(M.steel, cnx - 1.55, cny + 1.48, cnz - 3.18, 0.30, 0.42, 0.14, 0.4);
+        for (let c = 0; c < 3; c++) tube(M.steel, [[cnx + 1.65, cny + 1.1 + c * 0.08, cnz - 0.5], [cnx + 1.65, cny + 1.17 + c * 0.08, cnz - 0.5]], 0.28, 14);
+        box(M.wood, cnx + 1.65, cny + 1.05, cnz - 0.5, 0.8, 0.06, 0.7, 1);
+        for (const [dx, dz] of [[-0.34, -0.3], [0.34, -0.3], [-0.34, 0.3], [0.34, 0.3]]) box(M.wood, cnx + 1.65 + dx, cny + 0.55, cnz - 0.5 + dz, 0.06, 0.95, 0.06, 1);
+        // field side: serving hatch frame, awning, projection port, sign, posters
+        for (const [x, y, w, h] of [[0, 2.45, 5.2, 0.12], [0, 1.16, 5.2, 0.1], [-2.55, 1.8, 0.12, 1.3], [2.55, 1.8, 0.12, 1.3]]) box(M.teal, cnx + x, cny + y, cnz + 3.57, w, h, 0.06, 1);
+        quad(M.stripe, [[cnx - 3.0, cny + 2.36, cnz + 4.8], [cnx + 3.0, cny + 2.36, cnz + 4.8], [cnx + 3.0, cny + 2.9, cnz + 3.56], [cnx - 3.0, cny + 2.9, cnz + 3.56]], tiled(0, 0, 2.5, 1));
+        face(M.stripe, cnx, cny + 2.24, cnz + 4.8, 6.0, 0.26, '+z', tiled(0, 0, 2.5, 1));
+        for (const s of [-1, 1]) tube(M.steel, [[cnx + s * 2.95, cny + 2.34, cnz + 4.78], [cnx + s * 2.95, cny + 1.3, cnz + 3.58]], 0.025, 4);
+        face(M.dark, cnx, cny + 2.72, cnz + 3.57, 0.55, 0.3, '+z');
+        box(M.red, cnx, cny + 4.95, cnz + 3.45, 6.4, 1.25, 0.18, 2);
+        decal(6.1, 1.05, (g, w, h) => {
+          g.fillStyle = '#e9dcb4'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = 'bold 118px Georgia,serif'; g.fillStyle = '#8f2a1e'; g.fillText('SNACK  BAR', w / 2, h / 2 + 6);
+          streaks(g, w, h, 40, '90,70,40', 0.35, 90); speckle(g, w, h, 1500, 0.2);
+        }, cnx, cny + 4.95, cnz + 3.56, 0, { width: 1024, height: 176, emissive: 0xffffff, intensity: 0.22 });
+        for (const [y, m] of [[5.66, M.neonRed], [4.24, M.neonRed]]) tube(m, [[cnx - 3.25, cny + y, cnz + 3.6], [cnx + 3.25, cny + y, cnz + 3.6]], 0.04, 5);
+        for (const s of [-1, 1]) tube(M.neonCyan, [[cnx + s * 3.3, cny + 4.24, cnz + 3.6], [cnx + s * 3.3, cny + 5.66, cnz + 3.6]], 0.04, 5);
+        bulbRow([cnx - 6.1, cny + 3.95, cnz + 3.72], [cnx + 6.1, cny + 3.95, cnz + 3.72], 36, 0.055);
+        groundPool(cnx, cnz + 5.6, 7.5, 4.0, WARM, 0.5);
+        for (const x of [-4.2, 4.2]) pool([[cnx + x - 2.4, cny + 1.2, cnz + 3.6], [cnx + x + 2.4, cny + 1.2, cnz + 3.6], [cnx + x + 2.4, cny + 4.8, cnz + 3.6], [cnx + x - 2.4, cny + 4.8, cnz + 3.6]], WARM, 0.28);
+        for (const x of [2.4, 4.6, -4.3]) face(M.windowLit, cnx + x, cny + 2.1, cnz - 3.572, 1.3, 1.0, '-z');
+        groundPool(cnx - 1.0, cnz - 5.0, 3.0, 2.6, WARM, 0.45);
+        const poster = (title, sub, c1, c2) => (g, w, h) => {
+          const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          g.fillStyle = 'rgba(250,225,160,0.9)'; g.beginPath(); g.arc(w * 0.5, h * 0.42, w * 0.24, 0, 6.3); g.fill();
+          g.fillStyle = '#141018'; g.beginPath(); g.moveTo(0, h * 0.74); g.quadraticCurveTo(w * 0.4, h * 0.56, w, h * 0.70); g.lineTo(w, h * 0.80); g.lineTo(0, h * 0.80); g.fill();
+          g.textAlign = 'center'; g.fillStyle = '#f6ecd0'; g.font = 'bold 40px Georgia,serif'; title.split('|').forEach((s, i) => g.fillText(s, w / 2, 56 + i * 44));
+          g.fillStyle = '#17131a'; g.fillRect(0, h * 0.80, w, h * 0.2); g.fillStyle = '#f0d890'; g.font = 'bold 24px Arial'; g.fillText(sub, w / 2, h * 0.90);
+          g.strokeStyle = '#e8dfc4'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); streaks(g, w, h, 24, '220,210,190', 0.35, h * 0.5); speckle(g, w, h, 900, 0.2);
+        };
+        const posters = [['PRAIRIE|MOON', 'IN TECHNICOLOR', '#1c2c55', '#a4584a'], ['THE LAST|COMBINE', 'SAT. NIGHT ONLY', '#4a1f2c', '#c98a3c'], ['NIGHT|ON ROUTE 66', 'DOUBLE FEATURE', '#123b3c', '#8a6a44']];
+        [[-4.9, 0], [-3.5, 1], [4.2, 2]].forEach(([x, i]) => decal(1.15, 1.7, poster(...posters[i]), cnx + x, cny + 2.25, cnz + 3.56, 0, { width: 320, height: 472 }));
+        // road side: door frame, windows, lettering
+        for (const x of [-2.15, 1.15]) box(M.teal, cnx + x, cny + 1.35, cnz - 3.57, 0.14, 2.6, 0.08, 1);
+        box(M.teal, cnx - 0.5, cny + 2.66, cnz - 3.57, 3.45, 0.14, 0.08, 1);
+        for (const x of [2.4, 4.6, -4.3]) {
+          face(M.dark, cnx + x, cny + 2.1, cnz - 3.565, 1.35, 1.05, '-z');
+          for (const [dx, dy, w, h] of [[0, 0.56, 1.5, 0.08], [0, -0.56, 1.5, 0.1], [-0.72, 0, 0.08, 1.15], [0.72, 0, 0.08, 1.15], [0, 0, 0.05, 1.1]]) box(M.cream, cnx + x + dx, cny + 2.1 + dy, cnz - 3.59, w, h, 0.05, 1);
         }
-
-        // Walkable perimeter colliders for concession building (south doorway x in [cnx-2.1, cnx+1.1] open)
-        Dt(cnx - 6.05, cnz - 3.60, cnx - 2.10, cnz - 3.20, cny, cny + 4.5);
-        Dt(cnx + 1.10, cnz - 3.60, cnx + 6.05, cnz - 3.20, cny, cny + 4.5);
-        Dt(cnx - 6.05, cnz + 3.20, cnx + 6.05, cnz + 3.60, cny, cny + 4.5);
-        Dt(cnx - 6.05, cnz - 3.60, cnx - 5.75, cnz + 3.60, cny, cny + 4.5);
-        Dt(cnx + 5.75, cnz - 3.60, cnx + 6.05, cnz + 3.60, cny, cny + 4.5);
-        Dt(cnx - 0.45, cnz - 0.78, cnx + 0.45, cnz + 0.32, cny, cny + 2.5);
+        decal(4.4, 0.6, signPaint(['REFRESHMENTS · RESTROOMS'], '#e8dcb6', '#2f5f63', 62), cnx + 2.9, cny + 3.05, cnz - 3.565, Math.PI, { width: 1024, height: 140 });
+        for (const [x0, z0, x1, z1] of [[-6.05, -3.60, -2.10, -3.20], [1.10, -3.60, 6.05, -3.20], [-6.05, 3.20, 6.05, 3.60], [-6.05, -3.60, -5.75, 3.60], [5.75, -3.60, 6.05, 3.60], [-0.45, -0.78, 0.45, 0.32]])
+          Dt(cnx + x0, cnz + z0, cnx + x1, cnz + z1, cny, cny + (z1 < 0.4 && x1 < 0.5 && x0 > -0.5 ? 2.5 : 4.5));
 
         // Articulated 16mm spoked reels, glowing carbon-arc slit, and wall knife-switch
         function makeSpokedReel() {
@@ -16733,17 +17106,20 @@ void main() {
       varying vec2 vUv;
       varying vec3 vN;
       varying vec3 vV;
+      varying float vDist;
       void main() {
         vUv = uv;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vN = normalize(normalMatrix * normal);
         vV = normalize(-mv.xyz);
+        vDist = length(mv.xyz);
         gl_Position = projectionMatrix * mv;
       }`,
           fragmentShader: `
       varying vec2 vUv;
       varying vec3 vN;
       varying vec3 vV;
+      varying float vDist;
       uniform float uTime;
       uniform float uFlicker;
       uniform float uNight;
@@ -16752,7 +17128,7 @@ void main() {
         float axial = smoothstep(0.0, 0.05, vUv.x) * pow(1.0 - vUv.x * 0.84, 1.8);
         float dust = 0.80 + 0.20 * sin(vUv.x * 28.0 - uTime * 1.4 + vUv.y * 12.0) * cos(vUv.y * 19.0 + uTime * 0.9);
         float nightBoost = 0.25 + 0.75 * uNight;
-        float alpha = edge * axial * dust * uFlicker * nightBoost * 0.22;
+        float alpha = edge * axial * dust * uFlicker * nightBoost * 0.16 * smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.65, vUv.y) * smoothstep(6.0, 60.0, vDist);
         vec3 col = mix(vec3(1.0, 0.88, 0.64), vec3(0.95, 0.80, 0.58), vUv.x);
         gl_FragColor = vec4(col, alpha);
       }`
@@ -16763,110 +17139,216 @@ void main() {
         projectorBeamMesh.visible = false;
         Nt.add(projectorBeamMesh);
 
-        // -------------------------------------------------------------
-        // 5. Playground (x=64650, z=-75)
-        // -------------------------------------------------------------
-        const pgx = 64650, pgz = -75, pgy = os(pgx, pgz);
-        // 3-swing timber A-frame (4 legs, cross beam at h=3.6m)
-        add('weatheredWood', boxPart(pgx - 4.0, pgy + 1.8, pgz - 1.2, 0.2, 3.8, 0.2));
-        add('weatheredWood', boxPart(pgx - 4.0, pgy + 1.8, pgz + 1.2, 0.2, 3.8, 0.2));
-        add('weatheredWood', boxPart(pgx + 4.0, pgy + 1.8, pgz - 1.2, 0.2, 3.8, 0.2));
-        add('weatheredWood', boxPart(pgx + 4.0, pgy + 1.8, pgz + 1.2, 0.2, 3.8, 0.2));
-        add('weatheredWood', boxPart(pgx, pgy + 3.6, pgz, 8.4, 0.22, 0.22));
-        // 2 static swing seats
-        for (const sx of [-2.4, 0.0]) {
-          add('wornMetal', boxPart(pgx + sx, pgy + 1.8, pgz, 0.03, 3.4, 0.03));
-          add('rubber', boxPart(pgx + sx, pgy + 0.45, pgz, 0.55, 0.05, 0.22));
-        }
-        // Galvanized steel slide at x=64660, z=-75
-        add('wornMetal', boxPart(pgx + 8.0, pgy + 1.6, pgz, 0.8, 3.2, 4.2));
-        Dt(pgx - 4.4, pgz - 1.5, pgx + 4.4, pgz + 1.5, pgy, pgy + 4.0);
-        Dt(pgx + 6.8, pgz - 1.0, pgx + 9.2, pgz + 1.0, pgy, pgy + 3.5);
-
-        // Dynamic swing (3rd swing at x=pgx+2.4)
-        harvestSwingHinge = new xi();
-        harvestSwingHinge.position.set(pgx + 2.4, pgy + 3.6, pgz);
-        const swParts = [];
-        swParts.push(boxPart(0, -1.6, 0, 0.04, 3.2, 0.04));
-        swParts.push(boxPart(0, -3.15, 0, 0.55, 0.05, 0.22));
-        addRoleMesh(harvestSwingHinge, 'rubber', swParts);
-        Nt.add(harvestSwingHinge);
-
-        // -------------------------------------------------------------
-        // 6. Marquee Board (x=64585, z=-25)
-        // -------------------------------------------------------------
-        const mqx = 64585, mqz = -25, mqy = os(mqx, mqz);
-        add('weatheredWood', boxPart(mqx - 1.8, mqy + 1.4, mqz, 0.2, 2.8, 0.2));
-        add('weatheredWood', boxPart(mqx + 1.8, mqy + 1.4, mqz, 0.2, 2.8, 0.2));
-        add('wallCream', boxPart(mqx, mqy + 1.8, mqz, 3.6, 1.4, 0.15));
-        Dt(mqx - 2.0, mqz - 0.25, mqx + 2.0, mqz + 0.25, mqy, mqy + 2.8);
-
-        // Painted marquee text
-        paintedSurface(3.4, 1.2, (ctx) => {
-          ctx.fillStyle = '#eae4d2';
-          ctx.fillRect(0, 0, 512, 256);
-          ctx.strokeStyle = '#8a2b22';
-          ctx.lineWidth = 6;
-          ctx.strokeRect(10, 10, 492, 236);
-          ctx.fillStyle = '#2a2622';
-          ctx.font = 'bold 32px Arial,sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('THANKS FOR A', 256, 95);
-          ctx.fillText('GREAT SEASON', 256, 155);
-          // Missing / fallen letters detail
-          ctx.fillStyle = '#a69e8b';
-          ctx.font = 'italic 18px Georgia,serif';
-          ctx.fillText('•  AUTUMN CLOSURE  •', 256, 210);
-        }, matTranslate(mqx, mqy + 1.8, mqz + 0.09));
-
-        // -------------------------------------------------------------
-        // 7. Decorative Restrooms (x=64625, z=-140)
-        // -------------------------------------------------------------
+        // ================================================================= 6. restrooms
         const rrx = 64625, rrz = -140, rry = os(rrx, rrz);
-        add('wallCream', boxPart(rrx, rry + 1.6, rrz, 4.5, 3.2, 3.2));
-        add('roofMetal', boxPart(rrx, rry + 3.25, rrz, 4.8, 0.12, 3.5));
-        // Two locked wooden doors
-        add('weatheredWood', boxPart(rrx - 1.1, rry + 1.1, rrz + 1.62, 0.95, 2.1, 0.06));
-        add('weatheredWood', boxPart(rrx + 1.1, rry + 1.1, rrz + 1.62, 0.95, 2.1, 0.06));
+        box(M.block, rrx, rry + 1.6, rrz, 4.5, 3.2, 3.2, 4, rry);
+        box(M.roof, rrx, rry + 3.28, rrz, 4.9, 0.16, 3.6, 2);
+        [['MEN', -1.1], ['LADIES', 1.1]].forEach(([name, x]) => {
+          box(M.teal, rrx + x, rry + 1.1, rrz + 1.62, 0.95, 2.1, 0.06, 1);
+          box(M.cream, rrx + x, rry + 2.22, rrz + 1.62, 1.12, 0.1, 0.08, 1);
+          ball(M.mustard, rrx + x + 0.32, rry + 1.05, rrz + 1.69, 0.05);
+          decal(0.8, 0.26, signPaint([name], '#e8dcb6', '#2a2622', 62), rrx + x, rry + 2.48, rrz + 1.62, 0, { width: 256, height: 84 });
+        });
+        ball(M.bulb, rrx, rry + 2.75, rrz + 1.75, 0.11);
+        for (const x of [-1.2, 1.2]) { face(M.windowLit, rrx + x, rry + 2.35, rrz - 1.612, 0.7, 0.4, '-z'); box(M.cream, rrx + x, rry + 2.6, rrz - 1.63, 0.84, 0.08, 0.06, 1); box(M.cream, rrx + x, rry + 2.1, rrz - 1.63, 0.84, 0.08, 0.06, 1); }
+        decal(2.6, 0.45, signPaint(['REST ROOMS'], '#e8dcb6', '#2f5f63', 110), rrx, rry + 1.6, rrz - 1.625, Math.PI);
+        groundPool(rrx, rrz + 2.8, 3.2, 2.2, WARM, 0.45);
         Dt(rrx - 2.4, rrz - 1.8, rrx + 2.4, rrz + 1.8, rry, rry + 3.5);
 
-        // -------------------------------------------------------------
-        // 8. Speaker Posts on Mound Rows
-        // -------------------------------------------------------------
-        // 70 speaker posts along 9 arced mound rows
+        // ================================================================= 7. playground under the screen
+        const pgx = 64650, pgz = -75, pgy = os(pgx, pgz);
+        for (const s of [-1, 1]) {
+          for (const d of [-1, 1]) tube(M.red, [[pgx + s * 4.3, pgy, pgz + d * 1.4], [pgx + s * 4.0, pgy + 3.65, pgz]], 0.09, 8);
+          tube(M.red, [[pgx + s * 4.22, pgy + 1.1, pgz - 1.0], [pgx + s * 4.22, pgy + 1.1, pgz + 1.0]], 0.05, 6);
+        }
+        tube(M.red, [[pgx - 4.25, pgy + 3.65, pgz], [pgx + 4.25, pgy + 3.65, pgz]], 0.1, 8);
+        for (const sx of [-2.4, 0.0]) {
+          for (const d of [-0.24, 0.24]) tube(M.iron, [[pgx + sx + d, pgy + 3.6, pgz], [pgx + sx + d, pgy + 0.48, pgz]], 0.018, 4);
+          box(sx < -1 ? M.teal : M.mustard, pgx + sx, pgy + 0.45, pgz, 0.55, 0.06, 0.24, 0.5);
+        }
+        {   // slide: ladder, platform and a polished chute
+          const sx = pgx + 8.0;
+          for (const s of [-0.36, 0.36]) {
+            tube(M.teal, [[sx + s, pgy, pgz - 2.6], [sx + s, pgy + 2.3, pgz - 1.5], [sx + s, pgy + 3.2, pgz - 1.45]], 0.05, 6);
+            tube(M.teal, [[sx + s, pgy, pgz - 0.9], [sx + s, pgy + 3.2, pgz - 0.95]], 0.05, 6);
+            tube(M.teal, [[sx + s, pgy + 3.2, pgz - 1.45], [sx + s, pgy + 3.2, pgz - 0.95]], 0.04, 6);
+          }
+          for (let i = 1; i < 9; i++) tube(M.iron, [[sx - 0.36, pgy + i * 0.255, pgz - 2.6 + i * 0.122], [sx + 0.36, pgy + i * 0.255, pgz - 2.6 + i * 0.122]], 0.028, 5);
+          box(M.steel, sx, pgy + 2.3, pgz - 1.2, 0.76, 0.06, 0.7, 0.6);
+          const prof = [[-0.85, 2.32], [0.0, 1.85], [0.9, 1.15], [1.7, 0.62], [2.3, 0.46], [2.8, 0.44]];
+          for (let i = 0; i < prof.length - 1; i++) {
+            const [z0, y0] = prof[i], [z1, y1] = prof[i + 1];
+            quad(M.steel, [[sx - 0.3, pgy + y0, pgz + z0], [sx + 0.3, pgy + y0, pgz + z0], [sx + 0.3, pgy + y1, pgz + z1], [sx - 0.3, pgy + y1, pgz + z1]]);
+            for (const s of [-0.32, 0.32]) tube(M.red, [[sx + s, pgy + y0 + 0.1, pgz + z0], [sx + s, pgy + y1 + 0.1, pgz + z1]], 0.04, 6);
+          }
+          tube(M.iron, [[sx, pgy, pgz + 2.3], [sx, pgy + 0.44, pgz + 2.3]], 0.05, 6);
+        }
+        {   // merry-go-round
+          const gx = pgx - 7, gz = pgz - 10, gy = os(gx, gz), rim = [];
+          tube(M.iron, [[gx, gy, gz], [gx, gy + 0.34, gz]], 0.55, 14);
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * 6.2832, b = (i + 1) / 8 * 6.2832, m = [M.red, M.mustard, M.teal, M.cream][i % 4];
+            quad(m, [[gx, gy + 0.38, gz], [gx + Math.cos(a) * 1.6, gy + 0.38, gz + Math.sin(a) * 1.6], [gx + Math.cos(b) * 1.6, gy + 0.38, gz + Math.sin(b) * 1.6], [gx, gy + 0.38, gz]]);
+            tube(M.steel, [[gx + Math.cos(a) * 1.45, gy + 0.38, gz + Math.sin(a) * 1.45], [gx + Math.cos(a) * 1.4, gy + 1.05, gz + Math.sin(a) * 1.4], [gx + Math.cos(a) * 0.15, gy + 1.1, gz + Math.sin(a) * 0.15]], 0.028, 5);
+          }
+          for (let i = 0; i <= 24; i++) rim.push([gx + Math.cos(i / 24 * 6.2832) * 1.6, gy + 0.36, gz + Math.sin(i / 24 * 6.2832) * 1.6]);
+          tube(M.iron, rim, 0.06, 6); tube(M.iron, [[gx, gy, gz], [gx, gy + 1.15, gz]], 0.09, 8);
+          Dt(gx - 1.6, gz - 1.6, gx + 1.6, gz + 1.6, gy, gy + 1.1);
+        }
+        {   // two seesaws
+          for (const [gz, m, tilt] of [[pgz + 5.6, M.teal, 1], [pgz + 7.6, M.mustard, -1]]) {
+            const gx = pgx + 1.5, gy = os(gx, gz);
+            tube(M.iron, [[gx, gy, gz], [gx, gy + 0.55, gz]], 0.12, 6);
+            tube(m, [[gx - 2.0, gy + 0.58 - tilt * 0.45, gz], [gx + 2.0, gy + 0.58 + tilt * 0.45, gz]], 0.09, 6);
+            for (const s of [-1.6, 1.6]) tube(M.iron, [[gx + s, gy + 0.6 + tilt * s * 0.22, gz], [gx + s, gy + 0.98 + tilt * s * 0.22, gz]], 0.025, 5);
+          }
+        }
+        {
+          const y = os(pgx, pgz) + 0.02, x0 = pgx - 10.5, x1 = pgx + 11, z0 = pgz - 13.5, z1 = pgz + 9.5;
+          quad(M.earth, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], tiled(0, 0, 6, 6));
+          for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z0, x0, z1], [x1, z0, x1, z1]]) {
+            const n = Math.round(Math.hypot(c - a, d - b) / 2.2);
+            for (let i = 0; i <= n; i++) { const x = a + (c - a) * i / n, z = b + (d - b) * i / n; tube(M.cream, [[x, y, z], [x, y + 0.6, z]], 0.05, 5); }
+            tube(M.cream, [[a, y + 0.55, b], [c, y + 0.55, d]], 0.04, 5);
+          }
+        }
+        Dt(pgx - 4.4, pgz - 1.5, pgx + 4.4, pgz + 1.5, pgy, pgy + 4.0);
+        Dt(pgx + 7.5, pgz - 2.6, pgx + 8.5, pgz + 2.6, pgy, pgy + 3.3);
+        harvestSwingHinge = new xi();
+        harvestSwingHinge.position.set(pgx + 2.4, pgy + 3.6, pgz);
+        addRoleMesh(harvestSwingHinge, 'rubber', [boxPart(-0.24, -1.56, 0, 0.035, 3.12, 0.035), boxPart(0.24, -1.56, 0, 0.035, 3.12, 0.035), boxPart(0, -3.15, 0, 0.55, 0.07, 0.24)]);
+        Nt.add(harvestSwingHinge);
+
+        // ================================================================= 8. ramps and speaker posts
+        const skip = (x, z) => (x > 64588 && x < 64613 && z > -145 && z < -124) || (x > 64618 && x < 64632 && z > -146 && z < -134) || (x > 64636 && x < 64668 && z > -92 && z < -62);
+        const arcZ = (r, dx) => 20 - Math.sqrt(r * r - dx * dx);
         for (let row = 0; row < 9; row++) {
-          const rz = -75 - row * 13.5;
-          const count = 7 + (row % 3);
-          for (let s = 0; s < count; s++) {
-            const u = (s / (count - 1)) - 0.5;
-            const spx = 64620 + u * (38 + row * 8);
-            const spz = rz + Math.abs(u) * 6.5;
-            const spy = os(spx, spz);
-            // Steel pipe post
-            add('wornMetal', boxPart(spx, spy + 0.6, spz, 0.07, 1.2, 0.07));
-            // Speaker junction box & hung speaker
-            add('wornMetal', boxPart(spx, spy + 1.18, spz, 0.18, 0.12, 0.14));
-            add('darkWood', boxPart(spx, spy + 1.05, spz - 0.09, 0.14, 0.22, 0.10));
+          const r = 95 + row * 13.5, half = Math.min(46, 23.5 + Math.floor(row / 2 + 0.5) * 7.5);
+          // a long bank that noses cars up toward the screen: gentle face in front, short drop behind
+          const prof = [[-4.6, 0.012], [-2.4, 0.17], [-0.7, 0.34], [0.35, 0.34], [1.7, 0.012]];
+          const n = Math.round(half * 2 / 2);
+          for (let i = 0; i < n; i++) {
+            const d0 = -half + i * 2 * half / n, d1 = -half + (i + 1) * 2 * half / n;
+            const xm = scx + (d0 + d1) / 2, zm = arcZ(r, (d0 + d1) / 2);
+            if (skip(xm, zm) || skip(xm, zm + 3)) continue;
+            const taper = (d) => Math.max(0.05, Math.min(1, (half - Math.abs(d)) / 3));
+            for (let k = 0; k < prof.length - 1; k++) {
+              const v = (d, j) => { const rr = r + prof[j][0], x = scx + d * rr / r, z = arcZ(rr, d * rr / r); return [x, os(x, z) + prof[j][1] * taper(d) + 0.004, z]; };
+              quad(M.earth, [v(d0, k), v(d1, k), v(d1, k + 1), v(d0, k + 1)], tiled((d0 + row * 3.1) / 6, (prof[k][0] + row * 5.7) / 6, (d1 + row * 3.1) / 6, (prof[k + 1][0] + row * 5.7) / 6));
+            }
+          }
+          for (let dx = -half + 2.5; dx <= half - 2; dx += 6) {
+            const x = scx + dx, z = arcZ(r, dx);
+            if (skip(x, z)) continue;
+            const y = os(x, z) + 0.34, yaw = -dx / r;                        // each post squares up to the screen
+            const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = -rz, fz = rx;
+            const gone = rand() < 0.05;
+            tube(M.steel, [[x, y - 0.1, z], [x, y + 1.14, z]], 0.038, 7);
+            box(M.cream, x, y + 0.03, z, 0.3, 0.12, 0.3, 0.5);
+            tube(M.mustard, [[x, y + 1.12, z], [x, y + 1.27, z]], 0.075, 9);   // cast junction head with its little lamp
+            ball(M.amber, x - fx * 0.078, y + 1.2, z - fz * 0.078, 0.032);
+            ball(M.mustard, x, y + 1.3, z, 0.06);
+            tube(M.iron, [[x - rx * 0.24, y + 1.12, z - rz * 0.24], [x, y + 1.17, z], [x + rx * 0.24, y + 1.12, z + rz * 0.24]], 0.016, 5);
+            for (const s of [-1, 1]) {
+              if (gone && s > 0) { tube(M.dark, [[x + rx * 0.24, y + 1.12, z + rz * 0.24], [x + rx * 0.3, y + 0.6, z + rz * 0.3], [x + rx * 0.19, y + 0.46, z + rz * 0.19]], 0.01, 4); continue; }
+              const sx = x + s * rx * 0.24, sz = z + s * rz * 0.24, sy = y + 0.97;
+              tube(M.steel, [[sx - fx * 0.05, sy, sz - fz * 0.05], [sx + fx * 0.05, sy, sz + fz * 0.05]], 0.105, 12);      // round die-cast speaker
+              tube(M.iron, [[sx - fx * 0.056, sy, sz - fz * 0.056], [sx - fx * 0.05, sy, sz - fz * 0.05]], 0.085, 12);
+              for (let g = -1; g <= 1; g++) tube(M.steel, [[sx - fx * 0.064 - rx * 0.07, sy + g * 0.038, sz - fz * 0.064 - rz * 0.07], [sx - fx * 0.064 + rx * 0.07, sy + g * 0.038, sz - fz * 0.064 + rz * 0.07]], 0.007, 4);
+              tube(M.iron, [[sx, sy + 0.1, sz], [sx, y + 1.12, sz]], 0.012, 4);
+              const cord = []; for (let c = 0; c <= 10; c++) { const t = c / 10; cord.push([sx - s * rx * 0.2 * t, sy - 0.1 - 0.3 * Math.sin(t * 3.1) + 0.13 * t, sz - s * rz * 0.2 * t]); }
+              tube(M.dark, cord, 0.009, 4);
+            }
+            for (let k = 0; k < 3; k++) weed(x + (rand() - 0.5) * 0.5, z + (rand() - 0.5) * 0.5, 0.07 + rand() * 0.1, 0.3);
           }
         }
-
-        // Add all Harvest Moon parts to harvestMoonGroup
-        for (const role in parts) {
-          addRoleMesh(harvestMoonGroup, role, parts[role]);
+        for (let row = 1; row < 9; row += 2) {                                 // litter barrels at the ramp ends
+          const r = 95 + row * 13.5, dx = (row % 4 === 1 ? -1 : 1) * 49, x = scx + dx, z = 20 - Math.sqrt(r * r - dx * dx), y = os(x, z);
+          tube(M.teal, [[x, y, z], [x, y + 0.9, z]], 0.3, 10); tube(M.iron, [[x, y + 0.9, z], [x, y + 0.94, z]], 0.32, 10);
+          Dt(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + 0.95);
         }
-        const lifted = new Map();
-        harvestMoonGroup.traverse((o) => {
-          const m = o.material;
-          if (!o.isMesh || !m || !m.isMeshLambertMaterial || m.map || m.transparent || m.emissive.r + m.emissive.g + m.emissive.b > 0.001) return;
-          if (!lifted.has(m)) {
-            const n = new Lm({ color: m.color, emissive: m.color });
-            n.flatShading = m.flatShading; n.side = m.side; n.vertexColors = m.vertexColors; n.emissiveIntensity = 0;
-            forestBarkMats.push(n);
-            lifted.set(m, n);
-          }
-          o.material = lifted.get(m);
-        });
 
+        // ================================================================= 9. board fence, lot lamps, weeds
+        const run = (x0, z0, x1, z1) => {
+          const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / 3), ux = (x1 - x0) / n, uz = (z1 - z0) / n;
+          for (let i = 0; i < n; i++) {
+            const ax = x0 + ux * i, az = z0 + uz * i, bx = ax + ux, bz = az + uz, ay = os(ax, az), by = os(bx, bz);
+            const h = 2.25 + rand() * 0.12, lean = rand() < 0.08 ? 0.35 : 0;
+            const nx = -uz / Math.hypot(ux, uz), nz = ux / Math.hypot(ux, uz);
+            const gap = rand() < 0.05 ? 0.78 : 1.0;
+            quad(M.boards, [[ax, ay + 0.06, az], [ax + ux * gap, ay + (by - ay) * gap + 0.06, az + uz * gap], [ax + ux * gap + nx * lean, ay + h, az + uz * gap + nz * lean], [ax + nx * lean, ay + h, az + nz * lean]], tiled(i * 1.5, 0, i * 1.5 + 1.5 * gap, h / 2));
+            tube(M.wood, [[ax, ay, az], [ax, ay + h + 0.15, az]], 0.09, 5);
+            tube(M.wood, [[ax, ay + h - 0.1, az], [bx, by + h - 0.1, bz]], 0.045, 4);
+          }
+          Dt(Math.min(x0, x1) - 0.15, Math.min(z0, z1) - 0.15, Math.max(x0, x1) + 0.15, Math.max(z0, z1) + 0.15, os(x0, z0), os(x0, z0) + 2.6);
+        };
+        run(64548, -54, 64548, -212); run(64692, -54, 64692, -212); run(64548, -212, 64692, -212);
+        run(64548, -54, 64578, -54); run(64662, -54, 64692, -54);
+        for (const [x, z] of [[64551, -90], [64551, -150], [64689, -90], [64689, -150], [64590, -209], [64650, -209]]) {
+          const y = os(x, z), s = x < 64620 ? 1 : -1;
+          tube(M.wood, [[x, y, z], [x, y + 6.2, z]], 0.12, 7);
+          tube(M.iron, [[x, y + 6.1, z], [x + s * 0.9, y + 6.25, z]], 0.035, 5);
+          tube(M.iron, [[x + s * 0.9, y + 6.25, z], [x + s * 0.9, y + 6.05, z]], 0.03, 5);
+          addRoleMesh(harvestMoonGroup, 'harvestCabinet', [cylinderPart(0.34, 0.1, 0.2, 12, x + s * 0.9, y + 5.86, z)]);
+          ball(M.amber, x + s * 0.9, y + 5.86, z, 0.11);
+          groundPool(x + s * 2.5, z, 11, 11, WARM, 0.34);
+          Dt(x - 0.15, z - 0.15, x + 0.15, z + 0.15, y, y + 6.2);
+        }
+        function weed(x, z, s, lift = 0) {
+          const y = os(x, z) - 0.02 + lift, a = rand() * 3.14;
+          for (const b of [a, a + 1.57]) {
+            const dx = Math.cos(b) * s, dz = Math.sin(b) * s;
+            const c = [[x - dx, y, z - dz], [x + dx, y, z + dz], [x + dx, y + s * 0.95, z + dz], [x - dx, y + s * 0.95, z - dz]];
+            quad(M.weed, c);                                                  // both windings, both lit as the ground is
+            quad(M.weed, [c[1], c[0], c[3], c[2]], [[1, 0], [0, 0], [0, 1], [1, 1]]);
+          }
+        }
+        for (let z = -55; z > -212; z -= 0.8) for (const x of [64548, 64692]) if (rand() < 0.75) weed(x + (rand() - 0.5) * 1.4, z + rand() * 0.8, 0.25 + rand() * 0.35);
+        for (let x = 64548; x < 64692; x += 0.8) if (rand() < 0.75) weed(x, -212 + (rand() - 0.5) * 1.4, 0.25 + rand() * 0.35);
+        for (const [cx, cz, rx, rz, n] of [[64620, -61, 11.5, 1.0, 40], [64600, -135, 6.6, 4.2, 40], [64625, -140, 2.8, 2.2, 14], [64600, -34, 1.6, 2.6, 14], [64570, -14, 1.6, 2.6, 22], [64585, -25, 0.5, 2.4, 10]])
+          for (let i = 0; i < n; i++) {
+            const a = rand() * 6.283, x = cx + Math.cos(a) * rx * (1 + rand() * 0.15), z = cz + Math.sin(a) * rz * (1 + rand() * 0.2);
+            if (!(Math.abs(x - 64600) < 2.4 && z < -137)) weed(x, z, 0.14 + rand() * 0.24);
+          }
+
+        { const b = batches.get(M.weed); if (b) for (let i = 0; i < b.nor.length; i += 3) { b.nor[i] = 0; b.nor[i + 1] = 1; b.nor[i + 2] = 0; } }
+        M.weed.side = 0;
+        {
+          const g = new It();
+          g.setAttribute('position', new Et(new Float32Array(pools.pos), 3));
+          g.setAttribute('uv', new Et(new Float32Array(pools.uv), 2));
+          g.setAttribute('tint', new Et(new Float32Array(pools.tint), 3));
+          g.setIndex(pools.idx); g.computeBoundingSphere();
+          const mesh = new dt(g, poolMat); mesh.renderOrder = 6; harvestMoonGroup.add(mesh);
+        }
+        {
+          const uLamp = { value: 1 };
+          const mat = new rt({
+            transparent: true, depthWrite: false, blending: 2, side: 2, uniforms: { uNight: uN, uDay: uD, uLamp },
+            vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+            fragmentShader: `uniform float uDay; uniform float uLamp; varying vec3 vW;
+              void main(){ vec3 d = vW - vec3(${cnx.toFixed(1)}, ${(cny + 2.3).toFixed(2)}, ${(cnz + 2.0).toFixed(1)});
+                float a = uLamp * (1.0 - 0.8 * uDay) / (1.0 + dot(d, d) * 0.09); gl_FragColor = vec4(1.0, 0.64, 0.30, a * 0.48); }`
+          });
+          const g = new It(), pos = [], idx = [];
+          const y0 = cny + 0.185, y1 = cny + 3.955, x0 = cnx - 5.73, x1 = cnx + 5.73, z0 = cnz - 3.23, z1 = cnz + 3.23;
+          for (const c of [[[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]], [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
+            [[x1, y0, z0], [cnx + 1.1, y0, z0], [cnx + 1.1, y1, z0], [x1, y1, z0]], [[cnx - 2.1, y0, z0], [x0, y0, z0], [x0, y1, z0], [cnx - 2.1, y1, z0]]]) {
+            const b = pos.length / 3; c.forEach((v) => pos.push(...v)); idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+          }
+          g.setAttribute('position', new Et(new Float32Array(pos), 3)); g.setIndex(idx); g.computeBoundingSphere();
+          const mesh = new dt(g, mat); mesh.renderOrder = 6; mesh.onBeforeRender = () => { uLamp.value = harvestLampOn ? 1 : 0; }; harvestMoonGroup.add(mesh);
+        }
+        for (const [m, b] of batches) {
+          const geo = new It();
+          geo.setAttribute('position', new Et(new Float32Array(b.pos), 3));
+          geo.setAttribute('normal', new Et(new Float32Array(b.nor), 3));
+          geo.setAttribute('uv', new Et(new Float32Array(b.uv), 2));
+          geo.setIndex(b.idx); geo.computeBoundingSphere();
+          const mesh = new dt(geo, m);
+          mesh.castShadow = m !== M.weed; mesh.receiveShadow = true;
+          harvestMoonGroup.add(mesh);
+        }
       })();
 
       function toggleProjector(force) {
@@ -19083,7 +19565,7 @@ void main() {
               });
             }
           } else {
-            target(Nt, 64605, os(64605, -98) + 1.15, -98, 0.45, 'Lift speaker', () => {
+            target(Nt, 64605, os(64605, -101.1) + 1.05, -101.1, 0.45, 'Lift speaker', () => {
               plainsSpeakerHung = true;
               if (hungSpeakerOnCoupe) hungSpeakerOnCoupe.visible = true;
               playInteractionSound('metal');
