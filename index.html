@@ -20038,7 +20038,7 @@ void main() {
         // underside: radial vanes and the drive ring
         for (let k = 0; k < 18; k++) {
           const a = k / 18 * Math.PI * 2;
-          ufoAdd(ufoHull, ufoTubeGeo([onHull(a, 1.18, -.585), onHull(a, 1.8, -.445), onHull(a, 2.3, -.275), onHull(a, 2.6, -.135)], .022, 5), chrome);
+          ufoAdd(ufoHull, ufoTubeGeo([onHull(a, 1.18, -.585), onHull(a, 1.8, -.445), onHull(a, 2.3, -.275), onHull(a, 2.6, -.135)], .028, 6), ufoM.hullDark);
         }
         const driveMat = new wi({ color: 0x8ff6ff, fog: false });
         for (const [r, y, t] of [[.79, -.592, .045], [.47, -.69, .022]]) {
@@ -20084,13 +20084,16 @@ void main() {
           const fin = ufoAdd(ufoHull, ufoGeo(pos, idx), redEnamel, 0, .2, 1.95 * 1.0);
           fin.material = redEnamel;
           ufoAdd(ufoHull, ufoTubeGeo(out.slice(1, 6).map(([u, v]) => [0, .2 + v, 1.95 + u]), .026, 8), chrome);
-          ufoBlink.push(ufoBall(ufoHull, .055, ufoM.red, 0, 1.04, 2.96));
+          ufoBlink.push(ufoBall(ufoHull, .05, ufoM.red, 0, 1.05, 2.96));
+          ufoAdd(ufoHull, ufoLatheGeo([[0, -.07], [.035, -.06], [.06, -.028], [.052, -.012], [0, -.012]], 20), chrome, 0, 1.05, 2.96);
+          ufoAdd(ufoHull, ufoTubeGeo(ufoCircle(0, 1.05, 2.96, .056, 'x', 24), .007, 5, true), chrome);
         }
         // whip antenna with a little dish, port side aft
         {
           const b = onHull(Math.PI * .72, 2.15, .24);
           ufoAdd(ufoHull, ufoTubeGeo([b, [b[0] - .1, .85, b[2] + .08], [b[0] - .25, 1.3, b[2] + .22]], .012, 6), chrome);
           ufoBall(ufoHull, .04, ufoM.amber, b[0] - .25, 1.31, b[2] + .22);
+          ufoAdd(ufoHull, ufoLatheGeo([[.14, -.04], [.11, .015], [.055, .05], [.03, .12], [0, .13]], 24), chrome, b[0], b[1], b[2]);
           ufoAdd(ufoHull, ufoLatheGeo([[0, 0], [.07, .012], [.14, .06]], 24), chrome, b[0] - .1, .85, b[2] + .08).rotation.z = .9;
         }
         // one honest repair: a riveted copper plate on the starboard quarter
