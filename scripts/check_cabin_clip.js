@@ -107,8 +107,8 @@ async function main() {
       let failures = [];
       let minMargin = 999;
       
-      // We check all descendant meshes in cabin except the canopy assembly (indices 0..5)
-      for (let cIdx = 6; cIdx < cabin.children.length; cIdx++) {
+      // We check all descendant meshes in cabin except the canopy assembly (indices 0..6: dome, ring, 3 ribs, glow, crown)
+      for (let cIdx = 7; cIdx < cabin.children.length; cIdx++) {
         const root = cabin.children[cIdx];
         root.traverse(obj => {
           if (!obj.isMesh || !obj.geometry) return;

@@ -19772,7 +19772,7 @@ void main() {
         const rug = new ji({ map: rugTex, roughness: 1, emissive: 0xffffff, emissiveMap: rugTex, emissiveIntensity: .1 });
         ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [1.22, 0], [1.27, -.04], [0, -.04]], 56), ufoM.floor, 0, FLOOR, -.1).scale.set(1, 1, 1.38);
         {
-          const g = new ba(1.9, 1.9);
+          const g = new ba(1.7, 1.7);
           const m = ufoAdd(ufoCabin, g, rug, -.05, FLOOR + .008, .05); m.rotation.x = -Math.PI / 2; m.scale.set(1, 1.25, 1);
           rug.transparent = false;
         }
@@ -19889,11 +19889,12 @@ void main() {
 
         // overhead: a brass pendant behind the seats and a short run of warm bulbs across the back of the bubble
         const LX = .1, LZ = .62;
-        ufoAdd(ufoCabin, ufoTubeGeo([[LX, 1.78, LZ], [LX, 1.66, LZ]], .006, 5), ufoM.brass);
-        ufoAdd(ufoCabin, ufoLatheGeo([[.025, 0], [.07, -.015], [.13, -.09], [.14, -.105]], 28), ufoM.brass, LX, 1.665, LZ);
-        ufoBall(ufoCabin, .045, ufoM.bulb, LX, 1.55, LZ, 1, 1.1, 1);
+        // a brass stalk from the rear rim carries the pendant, clear of the glass
+        ufoAdd(ufoCabin, ufoTubeGeo([[LX, .45, 1.45], [LX, 1.05, 1.38], [LX, 1.43, 1.08], [LX, 1.58, .82], [LX, 1.6, LZ]], .01, 6), ufoM.brass);
+        ufoAdd(ufoCabin, ufoLatheGeo([[.025, 0], [.07, -.015], [.13, -.09], [.14, -.105]], 28), ufoM.brass, LX, 1.6, LZ);
+        ufoBall(ufoCabin, .045, ufoM.bulb, LX, 1.485, LZ, 1, 1.1, 1);
         const ph = new wi({ color: 0xffb25a, transparent: true, opacity: .09, blending: 2, depthWrite: false });
-        ufoBall(ufoCabin, .1, ph, LX, 1.55, LZ); ufoLamp.halos.push({ m: ph, base: .09 });
+        ufoBall(ufoCabin, .1, ph, LX, 1.485, LZ); ufoLamp.halos.push({ m: ph, base: .09 });
         const str = [];
         for (let i = 0; i <= 36; i++) {
           const a = Math.PI * (.12 + i / 36 * .76), sag = .05 * Math.abs(Math.sin(i / 36 * Math.PI * 4));
@@ -19902,7 +19903,7 @@ void main() {
         }
         ufoAdd(ufoCabin, ufoTubeGeo(str, .003, 4), ufoM.hullDark);
 
-        const lamp = new Pn(0xffb05a, 2.6, 9, 1.7); lamp.position.set(LX, 1.5, .55); ufoCabin.add(lamp); ufoLamp.lamp = lamp;
+        const lamp = new Pn(0xffb05a, 2.6, 9, 1.7); lamp.position.set(LX, 1.43, .55); ufoCabin.add(lamp); ufoLamp.lamp = lamp;
         const glow = new Pn(0xffc27a, .75, 3.4, 2); glow.position.set(-.1, 1.2, -.4); ufoCabin.add(glow); ufoLamp.glow = glow;
       }
       // ---- the saucer -------------------------------------------------------------

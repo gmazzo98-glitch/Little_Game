@@ -223,7 +223,7 @@ For each `index.html` change:
 - Rock: one closed lumpy asteroid with fractured strata replaces the flat plate and ball. Town geometry gets baked neon bounce, contact darkening, panel seams and rivets. Event Horizon gained hull ribs and portholes (its patio slabs are gone); power yard tanks gained courses, ladders and relief stacks.
 - Saucer and cabin: rebuilt hull with reflective paint, rim lamps, thrusters, fin and retractable gear; rebuilt cockpit with three live gauges, radar scope, yoke and leather seats. Ship light count unchanged.
 - Budgets exceeded on purpose, to be re-locked or trimmed: `spGroup` holds about 381,000 triangles (ceiling 230,000), 299 meshes (ceiling 300) and 56.5 MB of textures (ceiling 24 MB).
-- Checked: `node --check` on every inline script; renders from `file://` in Chromium with SwiftShader, no page errors. Pending: cabin clip test, hill town walk test, offline script, play-through, motion and flicker review, independent critique. Frame time is **unmeasured** (no GPU here).
+- Checked: `node --check` on every inline script; renders from `file://` in Chromium with SwiftShader, no page errors. Cabin clip test passes (6.9 cm minimum margin; rug decal, pendant mount and crown fitting corrected). Hill town walk test and offline script pass (test bodies run under Playwright, the scripts themselves expect Windows Chrome). Pending: play-through, motion and flicker review, independent critique. Frame time is **unmeasured** (no GPU here).
 
 ### 2026-12-28 — Pacific Northwest and Great Plains rebuild (published on `vibe/neon-gas-voxel-f660eb`)
 
