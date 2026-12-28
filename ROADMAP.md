@@ -219,7 +219,7 @@ For each `index.html` change:
 
 - Scope: `index.html` presentation of the Sunset Service core. Controls, travel, motel, diner, forest, plains, playa and outpost logic are unchanged.
 - Image pipeline: bloom, filmic tone curve, grade and antialiasing pass; western setting sun with a dusk light rig; new desert sky with clouds, mesa horizon, butte, sun disc and Milky Way; default start now looks west down the highway at the station.
-- Desert: streamed instanced saguaro (mottled, scarred, spined), creosote, sage, brittlebush, grass, prickly pear, ocotillo, rocks and pebbles, plus hand-placed framing plants and boulders (with collision) beside the station. Reworked sand, road, forecourt and pump island surfaces.
+- Desert: streamed instanced saguaro (mottled, scarred, spined), creosote, sage, brittlebush, grass, prickly pear, ocotillo, weathered rocks and pebbles, plus hand-placed framing plants and boulders (with collision) beside the station. Reworked sand, road, forecourt and pump island surfaces.
 - Station: GAS/OIL shield sign with bent-tube lettering, new pumps with lit globes and relaxed hoses, painted side and back walls, service yard with water tank, weathered stucco, window lettering, neon and lamp colour pooling on the ground after dark.
 - Coupe: bodywork rebuilt as lofted curved panels with cut wheel arches, a crowned bonnet, boot and roof, curved doors, finned hubcaps, fins, side chrome and tube bumpers; hinges, controls and cargo unchanged.
 - Bug fixes: milepost instances lacked normals, which produced a bloom blob near the diner; bloom now ignores non-finite pixels; the existing shooting star reused one scratch vector for two points and could draw a white streak across the ground, it now stays in the sky.

@@ -9001,20 +9001,44 @@ void main() {
           const cuts = [];
           for (let i = 0; i < 7; i++) cuts.push([norm([rnd() - 0.5, rnd() - 0.35, rnd() - 0.5]), 0.62 + rnd() * 0.3]);
           const sx = 0.85 + rnd() * 0.45, sz = 0.7 + rnd() * 0.4;
+          const rough = detail > 1;
           verts = verts.map(v => {
-            let r = 1 + (Un(v[0] * 3.1 + seed, v[1] * 3.7 + v[2] * 2.9) - 0.5) * 0.16;
+            let r = 1 + (Un(v[0] * 3.1 + seed, v[1] * 3.7 + v[2] * 2.9) - 0.5) * (rough ? 0.24 : 0.16);
+            if (rough) r += (Hm(v[0] * 3.3 - seed, v[1] * 3.9 + v[2] * 3.1) - 0.5) * 0.14;
             for (const [n, d] of cuts) { const k = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; if (k * r > d) r = d / k; }
             return [v[0] * r * sx, v[1] * r * squash, v[2] * r * sz];
           });
           const B = Builder();
+          // large rocks are weathered round: blend each face normal with its neighbours so edges soften without vanishing
+          const soft = verts.map(() => [0, 0, 0]);
+          for (const [a, b, c] of faces) {
+            const p = verts[a], q = verts[b], s = verts[c];
+            const n = cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [s[0] - p[0], s[1] - p[1], s[2] - p[2]]);
+            for (const k of [a, b, c]) for (let j = 0; j < 3; j++) soft[k][j] += n[j];
+          }
           for (const [a, b, c] of faces) {
             const p = verts[a], q = verts[b], s = verts[c];
             const n = norm(cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [s[0] - p[0], s[1] - p[1], s[2] - p[2]]));
             const y = (p[1] + q[1] + s[1]) / 3 / squash;
             let col = mix3(rgb(0x9a7a5c), rgb(0x6c4a3c), Math.max(0, Math.min(1, n[1] * 0.8 + y * 0.4)));
             col = mix3(col, rgb(0xb89a76), Math.max(0, Math.min(1, -y * 1.6)));
-            col = shade3(col, 0.86 + 0.28 * Un(p[0] * 17 + seed, q[2] * 13));
-            B.tri(B.v(p, n, col), B.v(q, n, col), B.v(s, n, col));
+            if (!rough) {
+              col = shade3(col, 0.86 + 0.28 * Un(p[0] * 17 + seed, q[2] * 13));
+              B.tri(B.v(p, n, col), B.v(q, n, col), B.v(s, n, col));
+              continue;
+            }
+            // per-vertex colour: bedding bands, lichen blotches and a dusty skirt
+            const ids = [a, b, c].map(k => {
+              const v = verts[k], sn = norm(soft[k]), h = v[1] / squash;
+              const vn2 = norm([sn[0] * .62 + n[0] * .38, sn[1] * .62 + n[1] * .38, sn[2] * .62 + n[2] * .38]);
+              let vc = mix3(rgb(0x967558), rgb(0x6e4c3d), Math.max(0, Math.min(1, sn[1] * 0.8 + h * 0.4)));
+              vc = shade3(vc, 1 + .13 * Math.sin(h * 11 + v[0] * 2.3 + seed) + (Hm(v[0] * 2.2 + seed, v[2] * 2.2 - v[1] * 1.7) - .5) * .30);
+              const lichen = Hm(v[0] * 1.7 - seed, v[2] * 1.9 + v[1] * 1.3);
+              if (lichen > .68 && sn[1] > .1) vc = mix3(vc, rgb(0x8f8a66), Math.min(.7, (lichen - .68) * 2.2));
+              vc = mix3(vc, rgb(0xb0907a), Math.max(0, Math.min(1, (-h - .05) * 1.9)));
+              return B.v(v, vn2, vc);
+            });
+            B.tri(ids[0], ids[1], ids[2]);
           }
           return B.geo();
         }
@@ -9126,6 +9150,7 @@ void main() {
         layer({ name: 'pear', kinds: [[pricklyPear(91), 1], [pricklyPear(92), 1]], mat: floraMaterial(120), cell: 11, radius: 120, density: .14, salt: 400, cap: 110, scale: [.7, 1.25], margin: .2, shadow: true, receive: true, step: 14 });
         layer({ name: 'ocotillo', kinds: [[ocotillo(93), 1], [ocotillo(94), 1]], mat: floraMaterial(210, { two: true }), cell: 23, radius: 210, density: .12, salt: 500, cap: 60, scale: [.75, 1.2], margin: .8, shadow: true, step: 24 });
         const rockA = boulder(11, 2, .62), rockB = boulder(12, 2, .5), rockC = boulder(13, 2, .72);
+        const heroRockA = boulder(11, 3, .62), heroRockB = boulder(12, 3, .5), heroRockC = boulder(13, 3, .72);
         layer({ name: 'boulders', kinds: [[rockA, 1], [rockB, 1], [rockC, 1]], mat: floraMaterial(380, { flat: false }), cell: 17, radius: 380, density: .26, salt: 600, cap: 190, scale: [.35, 1.7], skew: 2.6, sink: .16, tilt: .3, margin: .8, shadow: true, receive: true, step: 34 });
         layer({ name: 'stones', kinds: [[boulder(21, 1, .6), 1], [boulder(22, 1, .48), 1]], mat: floraMaterial(75), cell: 2.3, radius: 75, density: .26, salt: 700, cap: 700, scale: [.06, .24], skew: 2, sink: .25, tilt: .5, margin: -.9, shadow: true, receive: true, step: 9 });
         layer({ name: 'pebbles', kinds: [[boulder(31, 0, .55), 1], [boulder(32, 0, .45), 1]], mat: floraMaterial(26), cell: .62, radius: 26, density: .15, even: true, salt: 800, cap: 1600, scale: [.018, .055], skew: 2, sink: .2, tilt: .6, margin: -3.0, receive: true, step: 3.5 });
@@ -9150,8 +9175,8 @@ void main() {
             place(saguaro(v), cactus, x, z, sc, yaw);
             Dt(x - .42 * sc, z - .42 * sc, x + .42 * sc, z + .42 * sc);
           }
-          for (const [g, x, z, sc, yaw] of [[rockA, 13.6, -17.6, 1.35, .4], [rockC, 14.6, -15.6, .72, 2.2], [rockB, 10.2, -19.4, .9, 4.1],
-            [rockB, 11.9, 17.0, 1.25, 1.0], [rockA, 9.0, 14.1, .7, 3.3], [rockC, -19.2, -17.8, 1.3, 2.8], [rockA, -21.6, -15.4, .6, .9]]) {
+          for (const [g, x, z, sc, yaw] of [[heroRockA, 13.6, -17.6, 1.35, .4], [heroRockC, 14.6, -15.6, .72, 2.2], [heroRockB, 10.2, -19.4, .9, 4.1],
+            [heroRockB, 11.9, 17.0, 1.25, 1.0], [heroRockA, 9.0, 14.1, .7, 3.3], [heroRockC, -19.2, -17.8, 1.3, 2.8], [heroRockA, -21.6, -15.4, .6, .9]]) {
             place(g, stone, x, z, sc, yaw, .18 * sc);
             if (sc > .8) Dt(x - .7 * sc, z - .6 * sc, x + .7 * sc, z + .6 * sc, 0, 1.0 * sc);
           }
