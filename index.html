@@ -20342,9 +20342,11 @@ void main() {
   float gNear = 1.;
   float rockH(vec3 p){
     vec3 q = p + (vec3(n3(p*.11), n3(p*.11+5.), n3(p*.11+9.))-.5)*4.;
-    float a = 1.-abs(n3(q*vec3(.16,.07,.16))*2.-1.);
-    float b = 1.-abs(n3(q*vec3(.45,.30,.45)+3.)*2.-1.);
-    return a*a*2.6 + b*b*.8 + n3(q*1.7)*.16*gNear;
+    float xa = n3(q*vec3(.16,.07,.16))*2.-1.; float a = 1.-sqrt(xa*xa+.04);
+    float xb = n3(q*vec3(.45,.30,.45)+3.)*2.-1.; float b = 1.-sqrt(xb*xb+.06);
+    float col = n3(q*vec3(.62,.045,.62)+17.); col = smoothstep(.25,.75,col);
+    float led = fract(p.y*.42 + n3(p*.055)*4.5 + n3(p*.3)*.6); led = smoothstep(0.,.85,led)*(1.-smoothstep(.88,1.,led));
+    return a*a*2.6 + b*b*.8 + col*1.3 + led*.55*gNear + (n3(q*1.7)*.22 + n3(q*5.)*.07)*gNear;
   }
   vec3 rockCol(vec3 p, vec3 n){
     float warp = n3(p*.022)*22. + n3(p*.09)*3.;
@@ -20357,10 +20359,14 @@ void main() {
     c = mix(c, vec3(.42,.29,.22), smoothstep(.62,.80,n3(p*.045+vec3(0.,p.y*.03,0.)+19.))*.6);
     c *= .74 + .5*n3(p*.21) ;
     c *= mix(1., .82 + .36*n3(p*1.3+n3(p*.4)*2.), gNear);
-    vec3 qq = p*vec3(.42,.75,.42) + (vec3(n3(p*.5), n3(p*.5+4.), n3(p*.5+8.))-.5)*1.3;
-    vec3 fc = fract(qq), ec = min(fc, 1.-fc);
-    float joint = smoothstep(.0, .07, min(ec.y, min(ec.x, ec.z)));
-    c *= mix(1., (.80 + .42*h31(floor(qq))) * (.66 + .34*joint), .3+.7*gNear);
+    // sedimentary ledges with a shadowed underside, then a few tall fractures
+    float s2 = p.y*.42 + n3(p*.055)*4.5 + n3(p*.3)*.6; float fl = fract(s2); float aw = fwidth(s2) + .02;
+    float under = smoothstep(.70,.96,fl) * (1.-smoothstep(1.-aw,1.,fl));
+    float cap = smoothstep(0.,aw,fl) * (1.-smoothstep(.10,.28,fl));
+    float keep = (.35+.65*gNear) * smoothstep(.3,.6,n3(p*.09+31.));
+    c *= 1. - .42*under*keep + .30*cap*keep;
+    float cr = abs(n3(vec3(p.x*.55, p.y*.05, p.z*.55) + n3(p*.35)*.35) - .5);
+    c *= 1. - .14*(1.-smoothstep(.0,.04+fwidth(cr),cr)) * gNear * smoothstep(.35,.65,n3(p*.07+13.));
     float up = smoothstep(.55,.95,n.y);
     c = mix(c, vec3(.30,.255,.30)*(.7+.55*n3(p*.6))*(.85+.3*n3(p*3.1)), up*.72);
     return c;
@@ -20397,8 +20403,9 @@ void main() {
       float det = dot(dpx, r1);
       vec3 grad = sign(det) * (dFdx(hb)*r1 + dFdy(hb)*r2);
       float flatness = uBody > .5 ? 0. : smoothstep(.93, .985, N.y);
-      N = normalize(abs(det)*N - grad*(1.-flatness)*(1.-smoothstep(500.,1400.,dist))*1.15);
-      base *= mix(1., .55 + .38*hb, (1.-flatness)*.7);
+      vec3 gb = grad / max(abs(det), 1e-7); gb *= min(1., 1.7 / max(length(gb), 1e-4));
+      N = normalize(N - gb*(1.-flatness)*(1.-smoothstep(500.,1400.,dist)));
+      base *= mix(1., .50 + .30*hb, (1.-flatness)*.75);
     }
     if (uBody < .5) {
       int kind = 0; vec2 lpk = vec2(0.); vec4 ak = vec4(0.); float dk = 0.;
@@ -20422,6 +20429,7 @@ void main() {
         float tier = step(4.5, p.y);
         vec2 tuv = vec2(uv.x, clamp(uv.y, 0.004, 0.996) * 0.5 + tier * 0.5);
         vec3 L = texture2D(uLM, tuv).rgb; L = L/(1.+L*1.7); float ao = texture2D(uAO, tuv).r;
+        float onFloor = smoothstep(.45, .85, Ng.y); ao *= onFloor; L *= .25 + .75*onFloor;
         col *= 1.-.72*ao; col += base*L*.95 + L*.03; em *= 1.-.5*ao;
       }
     }
@@ -20941,7 +20949,7 @@ void main() {
         dm.uniforms.uBody.value = 1;
         const deb = new ar(dg, dm, 44); deb.frustumCulled = false; spGroup.add(deb);
         const dd = [];
-        for (let i = 0; i < 44; i++) dd.push({ a: rnd() * 6.28, r: 700 + rnd() * 500, y: (rnd() - .5) * 220, s: 6 + rnd() * 26, w: (rnd() < .5 ? 1 : -1) * (.01 + rnd() * .02), sx: .6 + rnd() * .8, sz: .6 + rnd() * .8 });
+        for (let i = 0; i < 44; i++) dd.push({ a: rnd() * 6.28, r: 700 + rnd() * 500, y: (rnd() - .5) * 220, s: 6 + rnd() * 26, w: (rnd() < .5 ? 1 : -1) * (.0025 + rnd() * .005), sx: .6 + rnd() * .8, sz: .6 + rnd() * .8 });
         spGroup.userData.debris = { mesh: deb, data: dd };
       }
 
@@ -21855,7 +21863,7 @@ void main() {
         ufoNeon(sockG, sockPath, 0xff4fd8, .11, true);
         ufoNeon(sockG, [[1.4, 1.0, .02], [1.8, .8, .02], [2.0, .4, .02], [1.7, .1, .02], [1.1, .1, .02]], 0x4df3ff, .08);
         ufoNeon(sockG, [[-.5, 1.1, .02], [-.1, 1.5, .02], [.3, 1.1, .02]], 0x4df3ff, .08);
-        ufoSign(SC, 'SPIN CYCLE', 6.2, 2.2, '#2fe0d0', 0, 5.6, 2.8, 0, '24 HR QUANTUM WASH · FREE LINT');
+        ufoSign(SC, 'SPIN CYCLE', 6.2, 2.2, '#2fe0d0', 0, 6.25, 2.8, 0, '24 HR QUANTUM WASH · FREE LINT');
 
         const droppedSock = ufoBox(SC, .35, .03, .45, new ji({ color: 0xff4fd8, roughness: .8 }), 1.8, .02, 4.6);
         droppedSock.rotation.y = .38;
@@ -21939,7 +21947,8 @@ void main() {
         ufoBall(martG, .16, new wi({ color: 0x58ffa6 }), 0, 1.5, .05);
         ufoBall(martG, .06, new wi({ color: 0xff3b5c }), 0, 1.5, .2);
         ufoNeon(martG, [[-.2, 1.3, .05], [.4, 1.8, .05]], 0xffd24d, .05);
-        ufoSign(EH, 'EVENT HORIZON', 5.6, 1.8, '#c06bff', 0, 6.5, -4.2, Math.PI, 'ALL WELCOME · NO RETURN');
+        ufoSign(EH, 'EVENT HORIZON', 5.6, 1.8, '#c06bff', 0, 7.45, -4.2, Math.PI, 'ALL WELCOME · NO RETURN');
+        for (const sx of [-2.4, 2.4]) ufoAdd(EH, ufoTubeGeo([[sx, 3.3, -3.6], [sx, 6.6, -4.15]], .07, 6), ufoM.brass);
 
         const plaqueTex = ufoCanvasTex(128, 64, (pc, pw, ph) => {
           pc.fillStyle = '#b08a38'; pc.fillRect(0, 0, pw, ph);
@@ -22677,13 +22686,52 @@ void main() {
         {
           const FN = new xi(); FN.position.set(22, 0, -2); O.add(FN);
           ufoAdd(FN, ufoLatheGeo([[0, 0], [4.3, 0], [4.5, .2], [4.5, .8], [4.1, .85], [4.0, .4], [0, .4]], 28), sm.cream);
-          ufoAdd(FN, ufoLatheGeo([[0, .62], [4.02, .62]], 24), new wi({ color: 0x2fe0d0, transparent: true, opacity: .78 }));
+          // water: dark mirror, rings spreading from the jets, a sheen that follows the eye
+          const wg = ufoLatheGeo([[0, .62], [4.02, .62]], 48);
+          const water = new rt({
+            uniforms: { uTime: spShaderTime }, side: 2,
+            vertexShader: 'varying vec3 vP; varying vec3 vW; void main(){ vP = position; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+            fragmentShader: `uniform float uTime; varying vec3 vP; varying vec3 vW;
+              void main(){
+                vec2 g = vec2(0.);
+                for (int i=0;i<7;i++){ float a = float(i)*1.0472 + .52; vec2 c = i==6 ? vec2(0.) : vec2(cos(a), sin(a))*2.4;
+                  vec2 d = vP.xz - c; float r = length(d)+1e-3; float w = cos(r*13. - uTime*5. + float(i)*2.1) * exp(-r*1.5); g += d/r*w*.5; }
+                g += vec2(sin(vP.x*3.1+uTime*1.3)+sin(vP.z*5.3-uTime*.9), cos(vP.z*2.7+uTime*1.1)+sin(vP.x*4.7+uTime*.7))*.035;
+                vec3 n = normalize(vec3(-g.x*.6, 1., -g.y*.6)); vec3 v = normalize(cameraPosition - vW); vec3 r = reflect(-v, n);
+                float fr = .06 + .94*pow(1.-max(dot(n,v),0.), 4.);
+                vec3 sky = mix(vec3(.20,.07,.28), vec3(.015,.02,.07), smoothstep(0.,.6,r.y)) + vec3(.55,.25,.45)*pow(max(0.,sin(r.x*3.+r.z*2.)),6.)*.5;
+                float lamp = pow(max(dot(r, normalize(vec3(-vP.x, 3.6, -vP.z))),0.), 60.);
+                vec3 deep = mix(vec3(.02,.16,.19), vec3(.05,.42,.44), smoothstep(4.1,1.,length(vP.xz))*.6);
+                vec3 col = mix(deep, sky, fr) + vec3(1.,.75,.25)*lamp*1.4 + vec3(.6,.9,1.)*smoothstep(.35,.8,length(g))*.25 + vec3(.1,.8,.8)*smoothstep(3.6,4.02,length(vP.xz))*.35;
+                gl_FragColor = vec4(col, 1.);
+              }`
+          });
+          ufoAdd(FN, wg, water);
+          const jetMat = new rt({
+            uniforms: { uTime: spShaderTime }, transparent: true, depthWrite: false, blending: 2,
+            vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+            fragmentShader: 'uniform float uTime; varying vec2 vUv; void main(){ float d = fract(vUv.x*5. - uTime*1.6); float a = .28 + .6*smoothstep(.0,.25,d)*(1.-smoothstep(.35,.8,d)); gl_FragColor = vec4(.45,.85,.95, a*(1.-vUv.x*.5)); }'
+          });
+          for (let k = 0; k < 6; k++) {
+            const a = k * Math.PI / 3 + .52, ca = Math.cos(a), sa = Math.sin(a), pts = [];
+            for (let i = 0; i <= 14; i++) { const t = i / 14, r = 3.9 - 1.5 * t; pts.push([ca * r, .72 + 4.2 * t * (1 - t) * (1 - t * .1) - .1 * t, sa * r]); }
+            ufoAdd(FN, ufoTubeGeo(pts, .028, 5), jetMat);
+            ufoBall(FN, .09, ufoM.brass, ca * 3.95, .72, sa * 3.95);
+          }
+          for (const [ry, rr] of [[1.5, .42], [2.2, .34], [2.7, .31], [3.2, .28]]) ufoAdd(FN, ufoTubeGeo(ufoCircle(0, ry, 0, rr, 'y', 24), .06, 6, true), ufoM.brass);
           ufoAdd(FN, ufoTubeGeo(ufoCircle(0, .86, 0, 4.3, 'y', 28), .05, 5, true), new wi({ color: 0x4df3ff }));
-          ufoAdd(FN, ufoLatheGeo([[0, .4], [.7, .4], [.34, 1.5], [.22, 3.4], [0, 3.6]], 12), sm.mint);
+          ufoAdd(FN, ufoLatheGeo([[0, .4], [.7, .4], [.34, 1.5], [.22, 3.4], [0, 3.6]], 32), sm.mint);
           ufoBall(FN, .72, new wi({ color: 0xffc233 }), 0, 4.2, 0); ufoBall(FN, 1.6, ufoHaloMat(0xffc233, .16), 0, 4.2, 0);
           [[1.7, 0x6ffcff, .5], [2.8, 0xff7bd0, .32], [3.8, 0xb6ff5a, .21]].forEach(([r, c, sp], i) => {
             const arm = new xi(); arm.position.set(0, 2.2 + i * .5, 0); FN.add(arm);
-            ufoAdd(arm, ufoTubeGeo([[0, 0, 0], [r, 0, 0]], .03, 4), ufoM.brass); ufoBall(arm, .26 + i * .05, new wi({ color: c }), r, 0, 0);
+            ufoAdd(arm, ufoTubeGeo([[0, 0, 0], [r, 0, 0]], .03, 6), ufoM.brass);
+            const pm = new rt({
+              uniforms: { uC: { value: new Me(c) }, uS: { value: i * 3.7 + 1 } },
+              vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vW; void main(){ vP = normalize(position); vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+              fragmentShader: 'uniform vec3 uC; uniform float uS; varying vec3 vN; varying vec3 vP; varying vec3 vW; void main(){ float b = sin(vP.y*(9.+uS)+sin(vP.x*3.+uS)*1.3)*.5+.5; vec3 base = mix(uC*.45, mix(uC, vec3(1.,.95,.85), .35), b); vec3 n = normalize(vN); float l = smoothstep(-.25,.8,dot(n, normalize(vec3(.5,.55,.3)))); float rim = pow(1.-max(dot(n, normalize(cameraPosition-vW)),0.), 3.); gl_FragColor = vec4(base*(.18+.82*l) + uC*rim*.5, 1.); }'
+            });
+            ufoBall(arm, .26 + i * .05, pm, r, 0, 0);
+            if (i === 1) ufoAdd(arm, ufoTubeGeo(ufoCircle(r, 0, 0, .55, 'y', 28), .025, 5, true), ufoM.brass);
             spSpin.push({ obj: arm, axis: 'y', speed: sp, offset: i * 2 });
           });
           box(22, -2, 4.6, 4.6, 1.2, 0); spGlow(22, -2, 13, 0x4df3ff, .45); spGlow(22, -2, 8, 0xffc233, .35);
