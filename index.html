@@ -20450,7 +20450,7 @@ void main() {
       for (int i=0;i<NZ;i++){ vec4 a=uZa[i]; vec4 b=uZb[i]; if (b.x<.5) continue; vec2 lp = p.xz - a.xy; float sd;
         if (a.w < 0.) sd = length(lp) - a.z; else { vec2 q = abs(lp) - a.zw + b.y; sd = length(max(q,0.)) + min(max(q.x,q.y),0.) - b.y; }
         if (sd < 0.) { kind = int(b.x+.5); lpk = lp; ak = a; dk = -sd; } }
-      if (kind > 0 && Ng.y > .72) { base = paving(kind, lpk, ak, dk, p.xz, em); N = Ng; }
+      if (kind > 0 && Ng.y > .955) { base = paving(kind, lpk, ak, dk, p.xz, em); N = Ng; }
       for (int i=0;i<NS;i++){ vec4 s=uSg[i]; if (uSw[i]<.1) continue; vec2 v=s.zw-s.xy; float L=length(v); vec2 u=v/L; vec2 d=p.xz-s.xy; float t=dot(d,u); float o=dot(d,vec2(-u.y,u.x));
         if (t>-.5 && t<L+.5 && abs(o)<uSw[i]*.5+.35 && Ng.y>.7) {
           N = Ng; float inside=step(abs(o),uSw[i]*.5); float tr=fract(t/.42); vec3 sc=mix(vec3(.34,.31,.38),vec3(.47,.42,.46),h21(vec2(floor(t/.42),float(i)+1.)))*(.9+.2*vn(p.xz*6.));
@@ -20892,6 +20892,11 @@ void main() {
           vertexShader: 'varying vec3 vP; varying vec3 vW; void main(){ vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
           fragmentShader: `varying vec3 vP; varying vec3 vW; uniform vec3 uSun; uniform float uA; uniform sampler2D uMap; uniform sampler2D uCl;
       vec2 uvOf(vec3 d){ return vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5); }
+      float eh(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+      float en(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+        return mix(mix(mix(eh(i),eh(i+vec3(1,0,0)),f.x),mix(eh(i+vec3(0,1,0)),eh(i+vec3(1,1,0)),f.x),f.y),
+                   mix(mix(eh(i+vec3(0,0,1)),eh(i+vec3(1,0,1)),f.x),mix(eh(i+vec3(0,1,1)),eh(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      float ef(vec3 p){ return en(p)*.5+en(p*2.07+3.1)*.27+en(p*4.3+7.7)*.15+en(p*9.1+1.3)*.08; }
       void main(){
         vec3 n=normalize(vP);
         // continents turned so the daylit face toward the asteroid shows land and weather
@@ -20900,6 +20905,22 @@ void main() {
         vec4 s=texture2D(uMap,uv); vec3 base=s.rgb*s.rgb; float land=s.a;
         vec4 k=texture2D(uCl,uv);
         float cl=smoothstep(.02,.95,k.r*(.78+.44*k.b));
+        // weather structure below the bake's resolution: warped streaks and popcorn cells tear the decks
+        vec3 wq = q + (vec3(en(q*5.+1.), en(q*5.+9.), en(q*5.+17.))-.5)*.34;
+        float st = ef(wq*vec3(11.,27.,11.)), cells = ef(wq*38.);
+        float shape = st*.62 + cells*.38;
+        float swl = ef(wq*vec3(5.,13.,5.)+4.);
+        cl = clamp(min(cl,.8)*(.10+1.15*smoothstep(.38,.62,shape))*(.40+.85*smoothstep(.34,.62,swl)) - .06*(1.-cells), 0., .95);
+        // relief: compare with the same field a step toward the sun
+        vec3 ts = normalize(uSun - n*dot(uSun,n));
+        float toward = ef((wq + vec3(ts.x*.80+ts.z*.60, ts.y*.55-(ts.z*.80-ts.x*.60)*.835, ts.y*.835+(ts.z*.80-ts.x*.60)*.55)*.012)*vec3(11.,27.,11.))*.62 + cells*.38;
+        float relief = clamp(1.+(shape-toward)*7., .5, 1.18) * (.55+.75*swl);
+        // ground texture: ridges, dry basins and forest so land is never one flat tint
+        float rg = 1.-abs(ef(q*17.+5.)*2.-1.), biome = ef(q*6.+11.);
+        base = mix(base, base*vec3(.55,.82,.45), land*smoothstep(.48,.66,biome));
+        base = mix(base, base*vec3(1.55,1.16,.74), land*smoothstep(.50,.32,biome)*.8);
+        base *= mix(1., .62+.75*pow(rg,3.) + .22*en(q*90.), land);
+        base *= mix(1., .88+.26*ef(q*9.+2.), 1.-land);
         vec3 V=normalize(cameraPosition-vW);
         float lit=dot(n,uSun); float day=smoothstep(-.10,.22,lit);
         float shadow=texture2D(uCl, uv+vec2(.0022,-.0012)).r;
@@ -20908,7 +20929,7 @@ void main() {
         float spec=pow(max(dot(reflect(-uSun,n),V),0.),60.);
         col+=vec3(1.,.86,.62)*spec*(1.-land)*(1.-cl)*1.1 + vec3(.05,.09,.14)*pow(max(dot(reflect(-uSun,n),V),0.),6.)*(1.-land)*(1.-cl)*day;
         vec3 dusk=mix(vec3(1.,.48,.22), vec3(1.), smoothstep(.02,.38,lit));
-        col=mix(col, vec3(.66,.70,.76)*(sun*.9+.012)*dusk*(.82+.3*k.b), cl*.92);
+        col=mix(col, mix(vec3(.34,.42,.60), vec3(.55,.57,.62), cl)*(sun*.9*relief+.012)*dusk, cl*.92);
         float city=k.g*land*(1.-cl*.85)*(1.-smoothstep(-.14,.06,lit));
         col+=vec3(1.,.66,.28)*city*.9;
         // air: blue haze thickening toward the limb, a warm band at the terminator
@@ -20921,7 +20942,7 @@ void main() {
         col+=vec3(.0015,.0025,.006);
         gl_FragColor=vec4(col,uA); }`
         });
-        const eg2 = new lr(1, 160, 96);
+        const eg2 = new lr(1, 128, 72);
         const earth = new dt(eg2, earthMat); earth.scale.setScalar(SP.earthR); earth.renderOrder = 1;
         earth.position.set(SP.ex, SP.earthY, SP.ezc); spGroup.add(earth);
         const atmoMat = new rt({
@@ -20940,7 +20961,7 @@ void main() {
         float day=smoothstep(-.22,.16,lit);
         gl_FragColor=vec4(col*(dens*.95+outer*.22)*day, uA); }`
         });
-        const atmo = new dt(new lr(1.09, 128, 80), atmoMat); atmo.scale.setScalar(SP.earthR);
+        const atmo = new dt(new lr(1.09, 104, 56), atmoMat); atmo.scale.setScalar(SP.earthR);
         atmo.position.copy(earth.position); atmo.renderOrder = 2; spGroup.add(atmo);
         spGroup.userData.earthMat = earthMat; spGroup.userData.atmoMat = atmoMat;
 
@@ -21819,25 +21840,27 @@ void main() {
         });
 
         // 6. Preserved Handwritten Menu Board
-        const menuTex = ufoCanvasTex(256, 320, (mc, mw, mh) => {
-          mc.fillStyle = '#140f1d'; mc.fillRect(0, 0, mw, mh);
-          mc.strokeStyle = '#c06bff'; mc.lineWidth = 4; mc.strokeRect(6, 6, mw - 12, mh - 12);
-          mc.fillStyle = '#ffebd0'; mc.font = 'bold 18px "Courier New",monospace'; mc.textAlign = 'center';
-          mc.fillText('NOVA NOSH', mw / 2, 32);
-          mc.font = '12px "Courier New",monospace'; mc.textAlign = 'left';
-          mc.fillStyle = '#c4b0dc'; mc.fillText('COSMIC TACO', 14, 75); mc.fillText('STARDUST CRISP', 14, 125); mc.fillText('DRIFT SHAKE', 14, 175);
-          mc.textAlign = 'right'; mc.fillStyle = 'rgba(255,210,120,.45)'; mc.fillText('3.50', mw - 70, 75);
-          mc.strokeStyle = '#ff4d4d'; mc.lineWidth = 2.5; mc.beginPath(); mc.moveTo(mw - 105, 71); mc.lineTo(mw - 65, 71); mc.stroke();
-          mc.fillStyle = '#ffd24d'; mc.fillText('5.00', mw - 16, 75);
-          mc.fillText('2.00', mw - 16, 125);
-          mc.fillStyle = 'rgba(255,210,120,.45)'; mc.fillText('2.50', mw - 70, 175);
-          mc.strokeStyle = '#ff4d4d'; mc.lineWidth = 2.5; mc.beginPath(); mc.moveTo(mw - 105, 171); mc.lineTo(mw - 65, 171); mc.stroke();
-          mc.fillStyle = '#ffd24d'; mc.fillText('3.50', mw - 16, 175);
-          mc.fillStyle = '#9b86b2'; mc.font = 'italic 10px sans-serif'; mc.textAlign = 'center'; mc.fillText('"EXACT CREDIT ONLY"', mw / 2, 285);
+        const menuTex = ufoCanvasTex(384, 480, (mc, mw, mh) => {
+          mc.fillStyle = '#1c1430'; mc.fillRect(0, 0, mw, mh);
+          mc.strokeStyle = '#ff5fb8'; mc.lineWidth = 10; mc.strokeRect(10, 10, mw - 20, mh - 20);
+          mc.textAlign = 'center'; mc.fillStyle = '#58ffa6'; mc.font = '900 52px "Arial Black",sans-serif'; mc.fillText('NOVA NOSH', mw / 2, 78);
+          mc.fillStyle = '#8fdcff'; mc.font = 'italic bold 24px sans-serif'; mc.fillText("tonight's eats", mw / 2, 116);
+          [['COSMIC TACO', '5'], ['STARDUST CRISP', '2'], ['DRIFT SHAKE', '3']].forEach(([n, p], i) => {
+            const y = 190 + i * 76;
+            mc.textAlign = 'left'; mc.fillStyle = '#ffebd0'; mc.font = 'bold 32px sans-serif'; mc.fillText(n, 34, y);
+            mc.textAlign = 'right'; mc.fillStyle = '#ffd24d'; mc.font = '900 40px "Arial Black",sans-serif'; mc.fillText(p, mw - 34, y);
+            mc.fillStyle = '#4a3a68'; mc.fillRect(34, y + 20, mw - 68, 3);
+          });
+          mc.textAlign = 'center'; mc.fillStyle = '#c4b0dc'; mc.font = 'bold 26px sans-serif'; mc.fillText('EXACT CREDIT ONLY', mw / 2, 436);
         });
-        ufoBox(T, 1.22, 1.52, .06, sm.dark, -2.95, 2.5, 1.64);
-        const menuM = new dt(new ba(1.1, 1.4), new wi({ map: menuTex, side: 0, fog: false }));
-        menuM.position.set(-2.95, 2.5, 1.68); T.add(menuM);
+        {
+          // a sandwich board out on the forecourt, big enough to read while walking past
+          const mg = new xi(); mg.position.set(-4.9, 0, 3.4); mg.rotation.y = .34; T.add(mg);
+          kit(kitM.frame, mg, ufoRoundGeo(1.46, 1.82, .1, .05, 2), 0, 1.34, 0, -.08, 0, 0);
+          for (const sx of [-.62, .62]) { kit(ufoM.brass, mg, ufoTubeGeo([[sx, 2.1, -.08], [sx * 1.08, 0, .18]], .03, 6)); kit(ufoM.brass, mg, ufoTubeGeo([[sx, 2.1, -.08], [sx * 1.08, 0, -.5]], .03, 6)); }
+          const menuM = new dt(new ba(1.3, 1.64), new wi({ map: menuTex, side: 0, fog: false }));
+          menuM.position.set(0, 1.342, .065); menuM.rotation.x = -.08; mg.add(menuM);
+        }
 
         // 2 Outdoor Atomic Picnic Tables (batched)
         const tableDarkBatch = ufoBatch();
@@ -22438,8 +22461,22 @@ void main() {
           zc.font = 'bold 10px monospace'; zc.fillStyle = '#a01515';
           zc.fillText('"NO REASONABLE OFFER REFUSED"', zw / 2, 114);
         });
-        const zorpSignM = new dt(new ba(2.4, 1.2), new wi({ map: zorpSignTex, side: 0, fog: false }));
-        zorpSignM.position.set(-4.2, 4.1, -2.7); zorpSignM.rotation.y = .1; ZR.add(zorpSignM);
+        const zorpBigTex = ufoCanvasTex(512, 256, (zc, zw, zh) => {
+          zc.fillStyle = '#f4dc55'; zc.fillRect(0, 0, zw, zh);
+          zc.strokeStyle = '#c02828'; zc.lineWidth = 14; zc.strokeRect(10, 10, zw - 20, zh - 20);
+          zc.textAlign = 'center'; zc.fillStyle = '#a81414'; zc.font = '900 112px "Arial Black",sans-serif'; zc.fillText("ZORP'S", zw / 2, 126);
+          zc.fillStyle = '#241a38'; zc.font = '900 46px "Arial Black",sans-serif'; zc.fillText('USED ROCKETS', zw / 2, 188);
+          zc.fillStyle = '#a81414'; zc.font = 'bold 26px sans-serif'; zc.fillText('NO OFFER REFUSED', zw / 2, 228);
+        });
+        {
+          const sg = new xi(); sg.position.set(-4.4, 0, -6.2); sg.rotation.y = .1; ZR.add(sg);
+          const zorpSignM = new dt(new ba(5.2, 2.6), new wi({ map: zorpBigTex, side: 0, fog: false }));
+          zorpSignM.position.set(0, 5.5, .1); sg.add(zorpSignM);
+          kit(sm.red, sg, ufoRoundGeo(5.5, 2.9, .16, .07, 2), 0, 5.5, 0);
+          for (const sx of [-1.9, 1.9]) kit(kitM.metal, sg, ufoTubeGeo([[sx, 0, 0], [sx, 4.1, 0]], .09, 8));
+          const bulbA = new wi({ color: 0xfff0b8 });
+          for (let k = 0; k <= 16; k++) for (const y of [3.98, 7.02]) kit(bulbA, sg, new lr(.055, 8, 6), -2.72 + k * .34, y, .1);
+        }
 
         const dancerG = new xi(); dancerG.position.set(-5.6, 0, 4.6); ZR.add(dancerG);
         ufoAdd(dancerG, ufoLatheGeo([[0, 0], [.38, 0], [.38, .35], [.24, .45], [0, .45]], 12), sm.dark);
@@ -22487,6 +22524,25 @@ void main() {
           }
           ufoAdd(rkG, ufoLatheGeo([[0, .8], [rk.r, 1.2], [rk.r, rk.h - 1.5], [rk.r * .6, rk.h - .6], [0, rk.h]], 14), rk.col);
           rocketTrimBatch.add(ufoLatheGeo([[0, rk.h - .7], [rk.r * .62, rk.h - .7], [0, rk.h + .4]], 12), rk.x, 0, rk.z);
+          {
+            const R = rk.r;
+            for (let k = 0; k < 3; k++) {
+              const a = k * Math.PI * 2 / 3 + Math.PI / 3;
+              const outline = [[R * .9, 2.5], [R + .75, 1.25], [R + .62, .55], [R + .4, .55], [R * .7, 1.15]];
+              const pos = [], idx = [], n = outline.length;
+              for (const th of [.05, -.05]) for (const [rr, y] of outline) pos.push(rr, y, th);
+              for (let i = 1; i < n - 1; i++) idx.push(0, i, i + 1, n, n + i + 1, n + i);
+              for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(i, n + i, j, j, n + i, n + j); }
+              const fin = ufoGeo(pos, idx).toNonIndexed(); fin.computeVertexNormals();
+              fin.setIndex([...Array(fin.attributes.position.count).keys()]);
+              kit(sm.cream, rkG, fin, 0, 0, 0, 0, a, 0);
+            }
+            for (const y of [1.55, rk.h - 1.75]) kit(kitM.metal, rkG, ufoTubeGeo(ufoCircle(0, y, 0, R + .015, 'y', 28), .035, 6, true));
+            kit(kitM.dark, rkG, ufoLatheGeo([[R * .55, .45], [R * .38, .95], [R * .2, 1.0]], 18));
+            const py = rk.h * .56;
+            kit(kitM.frame, rkG, ufoTubeGeo(ufoCircle(0, py, R + .03, R * .34, 'z', 20), .045, 6, true));
+            ufoBall(rkG, R * .34, new wi({ color: 0x9fe8ff }), 0, py, R - .02, 1, 1, .2);
+          }
           rocketBrassBatch.add(ufoTubeGeo(ufoCircle(0, rk.h * .55, 0, rk.r + .03, 'y', 16), .035, 4, true), rk.x, 0, rk.z);
           rocketGlassBatch.add(new lr(.18, 8, 6), rk.x, rk.h * .62, rk.z + rk.r * .9, 0, 0, 0, 1, 1, .35);
           rocketDarkBatch.add(ufoLatheGeo([[0, .4], [rk.r * .55, .4], [rk.r * .35, .9], [0, .9]], 10), rk.x, 0, rk.z);
@@ -22739,14 +22795,14 @@ void main() {
           for (let k = 0; k < 3; k++) stb('brass').add(ufoTubeGeo([[.1, .95, 0], [.2, .55, 0], [.42, .02, 0]], .028, 5), x, y, z, 0, k * 2.094, 0);
           stb('mint').add(ufoLatheGeo([[0, lh - .5], [.34, lh - .46], [.55, lh - .36], [.5, lh - .31], [0, lh - .34]], 20), x, y, z);
           stb('brass').add(ufoLatheGeo([[0, lh - .06], [.16, lh], [.2, lh + .08], [0, lh + .1]], 16), x, y, z);
-          stb('bulb' + cc).add(new lr(.27, 14, 10), x, y + lh + .34, z);
-          stb('halo' + cc).add(new lr(.66, 10, 8), x, y + lh + .34, z);
+          stb('bulb' + cc).add(new lr(.27, 10, 7), x, y + lh + .34, z);
+          stb('halo' + cc).add(new lr(.66, 8, 6), x, y + lh + .34, z);
           for (let k = 0; k < 16; k++) {
             const yy = 1 - (k + .5) / 8, rr = Math.sqrt(1 - yy * yy), a = k * 2.39996, len = k % 3 ? .55 : .82;
             const dx = Math.cos(a) * rr, dz = Math.sin(a) * rr;
             if (yy < -.8) continue;
             stb('brass').add(ufoTubeGeo([[dx * .24, lh + .34 + yy * .24, dz * .24], [dx * len, lh + .34 + yy * len, dz * len]], .012, 4), x, y, z);
-            stb('bulb' + cc).add(new lr(.035, 6, 4), x + dx * len, y + lh + .34 + yy * len, z + dz * len);
+            stb('bulb' + cc).add(new lr(.038, 4, 2), x + dx * len, y + lh + .34 + yy * len, z + dz * len);
           }
           spGlow(x, z, 9, cc, .5); box(x, z, .35, .35, lh, y);
         }
@@ -23737,6 +23793,28 @@ void main() {
           }
         };
 
+        // roadside searchlights: the town's long-range landmark (additive cones, no lights, slow sweep)
+        {
+          const beamMat = c => new rt({
+            transparent: true, depthWrite: false, side: 2, blending: 2,
+            uniforms: { uC: { value: new Me(c) } },
+            vertexShader: 'varying vec2 vU; varying vec3 vN; varying vec3 vV; varying float vD; void main(){ vU = uv; vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalMatrix*normal; vV = -mv.xyz; vD = length(mv.xyz); gl_Position = projectionMatrix*mv; }',
+            fragmentShader: 'uniform vec3 uC; varying vec2 vU; varying vec3 vN; varying vec3 vV; varying float vD; void main(){ float core = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fade = pow(1.-vU.y, 1.7)*smoothstep(0.,.02,vU.y); float far = .35 + .65*smoothstep(40.,190.,vD); gl_FragColor = vec4(uC, core*fade*far*.72); }'
+          });
+          const cone = new It(); {
+            const pos = [], uv = [], idx = [], n = 24, m = 8, H = 135;
+            for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const v = j / m, a = i / n * Math.PI * 2, rad = .7 + v * 9.5; pos.push(Math.cos(a) * rad, v * H, Math.sin(a) * rad); uv.push(i / n, v); }
+            for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = j * (n + 1) + i, q = p + n + 1; idx.push(p, q, p + 1, q, q + 1, p + 1); }
+            cone.setAttribute('position', new Et(new Float32Array(pos), 3)); cone.setAttribute('uv', new Et(new Float32Array(uv), 2)); cone.setIndex(idx); cone.computeVertexNormals();
+          }
+          const beams = [[-116, -15, 0x6fd8ff, .0, .34], [38, -99, 0xff7ad0, 2.1, .26], [104, 11, 0xffc070, 4.2, .3]].map(([x, z, c, ph, sp]) => {
+            const g = new xi(); g.position.set(x, spH(x, z), z); O.add(g);
+            ufoAdd(g, ufoLatheGeo([[0, 0], [.9, 0], [.7, .35], [.45, .45], [.55, .9], [0, .75]], 16), kitM.metal);
+            const b = new dt(cone, beamMat(c)); b.position.y = .8; b.renderOrder = 3; b.frustumCulled = false; g.add(b);
+            return { b, ph, sp };
+          });
+          for (const k of beams) { const f = t => { k.b.rotation.z = Math.sin(t * k.sp * .35 + k.ph) * .42; k.b.rotation.x = Math.cos(t * k.sp * .27 + k.ph * 1.7) * .34; }; f(0); spSpin.push(f); }
+        }
         kitFlush();
         vegFlush();
         spGroup.userData.batch = spBatchStatic(O, [pumpBotG, cookG, clerkG, lizardG, mothPoints, spBreakerLever, ...hopHopCritters.map(h => h.group), ...skyJellies.map(j => j.group)]);

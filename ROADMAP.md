@@ -226,7 +226,8 @@ For each `index.html` change:
 - Budgets exceeded, to be re-locked or trimmed: `spGroup` holds about 416,000 triangles (ceiling 230,000), 323 meshes (ceiling 300) and 57.8 MB of textures (ceiling 24 MB). The scene light count is unchanged during play.
 - Checked on the final build: `node --check` on every inline script; renders from `file://` in Chromium with SwiftShader, no page errors; cabin clip test (6.9 cm minimum margin); hill town walk test and offline script (test bodies run under Playwright, the scripts expect Windows Chrome); keyboard play-through of board, lamp, fly, chart, descend and exit; jittered frame pairs showed no depth fighting.
 - Third pass: shared architecture kit (traced window interiors, swept roofs with neon lips, plinths, doors, roof units, fin pylons) on the garage, gas kiosk, arrivals tower, observatory and rocket lot office; curved-leaf alien plants in the greenhouse, planters, crest beds and terrace edges; atomic-burst street lamps; ribbed gas canopy soffit; furnished motel lobby and a new night clerk; star chart inlaid on the crest; distant cliff ledges no longer draw ruled lines.
-- Still open: far view of the town is small; Earth's largest cloud deck still reads flat; some buildings (rocket lot, garage yard) remain plain. Not checked: frame time on a GPU, motion by eye at full frame rate, sound, mouse look feel, long flights.
+- Also: three slow roadside searchlights mark the town from the air; Earth gained cloud and ground structure; readable Nova Nosh board and Zorp sign; finned rockets; paving stops at the cliff lip.
+- Cost: about 850,000 rendered triangles and 610 to 750 draw calls in outpost views, against about 400,000 and 540 to 630 before the rebuild. Not timed on a GPU. Not checked: frame time on a GPU, motion by eye at full frame rate, sound, mouse look feel, long flights.
 
 ### 2026-12-28 — Pacific Northwest and Great Plains rebuild (published on `vibe/neon-gas-voxel-f660eb`)
 
