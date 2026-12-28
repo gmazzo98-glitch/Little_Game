@@ -19519,13 +19519,26 @@ void main() {
       }
       // A round tube along a polyline (closed loops for rings and outlines).
       function ufoTubeGeo(pts, r, rad = 6, closed = false) {
-        const pos = [], idx = [], m = pts.length, ref = new P(0, 1, 0);
-        const t = new P(), nrm = new P(), bn = new P();
+        const pos = [], idx = [], m = pts.length;
+        const tan = [], nor = [], t = new P(), prev = new P();
         for (let i = 0; i < m; i++) {
           const a = pts[closed ? (i + m - 1) % m : Math.max(i - 1, 0)], b = pts[closed ? (i + 1) % m : Math.min(i + 1, m - 1)];
-          t.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
-          const rr2 = Math.abs(t.y) > .95 ? new P(1, 0, 0) : ref;
-          nrm.crossVectors(t, rr2).normalize(); bn.crossVectors(t, nrm).normalize();
+          t.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); tan.push(t.clone());
+          const n = new P();
+          if (i) n.copy(prev).addScaledVector(t, -prev.dot(t));
+          if (!i || n.lengthSq() < 1e-6) n.crossVectors(t, Math.abs(t.y) > .95 ? new P(1, 0, 0) : new P(0, 1, 0));
+          n.normalize(); nor.push(n); prev.copy(n);
+        }
+        // a closed loop that is not flat comes back rotated: spread that error along the loop
+        let twist = 0;
+        if (closed && m > 2) {
+          const n = prev.clone().addScaledVector(tan[0], -prev.dot(tan[0])).normalize();
+          twist = Math.atan2(new P().crossVectors(n, nor[0]).dot(tan[0]), n.dot(nor[0]));
+        }
+        const nrm = new P(), bn = new P(), side = new P();
+        for (let i = 0; i < m; i++) {
+          const ph = twist * i / m; side.crossVectors(tan[i], nor[i]);
+          nrm.copy(nor[i]).multiplyScalar(Math.cos(ph)).addScaledVector(side, Math.sin(ph)); bn.crossVectors(tan[i], nrm).normalize();
           for (let k = 0; k < rad; k++) {
             const an = k / rad * Math.PI * 2, ca = Math.cos(an) * r, sa = Math.sin(an) * r;
             pos.push(pts[i][0] + nrm.x * ca + bn.x * sa, pts[i][1] + nrm.y * ca + bn.y * sa, pts[i][2] + nrm.z * ca + bn.z * sa);
@@ -20390,8 +20403,8 @@ void main() {
       if (d < d1) { d2 = d1; d1 = d; id = i+g; off = -r; } else if (d < d2) d2 = d;
     }
     float tx = h21(id+3.1)-.5, ty = h21(id+7.9)-.5;
-    gCrev = 1. - smoothstep(.0, .09, d2-d1); gCell = h21(id+11.3);
-    return dot(off, vec2(tx, ty))*1.5 + h21(id+5.)*.55 - gCrev*.35;
+    gCrev = 1. - smoothstep(.0, .2, d2-d1); gCell = h21(id+11.3);
+    return (dot(off, vec2(tx, ty))*1.5 + h21(id+5.)*.55) * smoothstep(.0, .32, d2-d1) - gCrev*.06;
   }
   float rockH(vec3 p){
     vec3 q = p + (vec3(n3(p*.11), n3(p*.11+5.), n3(p*.11+9.))-.5)*4.;
@@ -20442,11 +20455,11 @@ void main() {
     else if (k==6){ float r=length(lp); c = vec3(.21,.25,.31)*(.85+.3*vn(wp*1.1)); vec2 g=abs(fract(wp/3.)-.5); c*=1.-.3*(lnA(g.x-.5+.03,.0)+lnA(g.y-.5+.03,.0)); float rim=smoothstep(2.4,.8,depth); float hz=step(.5,fract((lp.x+lp.y)/1.6)); c = mix(c, mix(vec3(.9,.7,.1),vec3(.08,.08,.1),hz), rim*.85);
       em += vec3(.95,.95,1.)*lnA(r-17.,.14)*.55 + vec3(1.,.3,.7)*lnA(r-15.4,.12)*.6 + vec3(.3,1.,.9)*lnA(r-6.8,.12)*.55 + vec3(1.,.8,.3)*(lnA(lp.x,.16)+lnA(lp.y,.16))*smoothstep(7.,6.5,r)*.4;
       float tick=step(.9,fract(ang(lp)/6.2832*48.)); em += vec3(.9,.9,1.)*tick*step(17.6,r)*step(r,19.)*.5; }
-    else if (k==7){ vec2 q=wp/1.3; vec2 r2=vec2(1.,1.732); vec2 h=r2*.5; vec2 ga=mod(q,r2)-h, gb=mod(q-h,r2)-h; vec2 gv=dot(ga,ga)<dot(gb,gb)?ga:gb; float hd=max(abs(gv.x)*1.732*.5+abs(gv.y)*.5,abs(gv.y)); vec2 id=floor(q-gv); c = mix(vec3(.28,.22,.34),vec3(.4,.3,.44),h21(id))*(.85+.2*vn(wp*5.)); c *= .55+.45*smoothstep(.0,.06,.5-hd); }
+    else if (k==7){ vec2 q=wp/.72; vec2 r2=vec2(1.,1.732); vec2 h=r2*.5; vec2 ga=mod(q,r2)-h, gb=mod(q-h,r2)-h; vec2 gv=dot(ga,ga)<dot(gb,gb)?ga:gb; float hd=max(abs(gv.x)*1.732*.5+abs(gv.y)*.5,abs(gv.y)); vec2 id=floor(q-gv); c = mix(vec3(.31,.25,.37),vec3(.37,.29,.42),h21(id))*(.8+.24*vn(wp*.6)+.12*vn(wp*5.)); c *= .8+.2*smoothstep(.0,.08,.5-hd); }
     else if (k==8){ float m1=vn(wp*.85), m2=vn(wp*2.9)*(1.-.7*smoothstep(.02,.1,fwidth(wp.x))); c = mix(vec3(.07,.20,.16),vec3(.17,.36,.24),m1*.7+m2*.3); c += vec3(.02,.05,.04)*vn(wp*8.); vec2 fc=fract(wp*1.65)-.5; float fid=h21(floor(wp*1.65)); float flw=step(.86,fid)*smoothstep(.12,.04,length(fc)); c = mix(c, mix(vec3(.88,.45,.66),vec3(.95,.82,.40),step(.5,h21(floor(wp*1.65)+3.))), flw*.3); float vein=smoothstep(.76,.93,vn(wp*.65+2.1)); em += vec3(.22,.78,.48)*vein*.14; }
     else if (k==9){ c = mix(vec3(.36,.29,.24),vec3(.48,.39,.31),vn(wp*1.6)) * (.86+.22*vn(wp*7.)); c *= .86+.24*vn(wp*.4); }
     else if (k==10){ c = vec3(.25,.26,.30)*(.86+.24*vn(wp*1.7)); float oil=smoothstep(.66,.78,vn(wp*.45+4.)); c = mix(c, vec3(.13,.12,.16), oil*.3); vec2 g=abs(fract(wp/4.)-.5); c*=1.-.28*(lnA(g.x-.5+.02,.0)+lnA(g.y-.5+.02,.0)); float edge=smoothstep(1.4,.5,depth); float hz=step(.5,fract((wp.x+wp.y)/1.4)); c = mix(c, mix(vec3(.9,.75,.1),vec3(.08),hz), edge*.8); }
-    else if (k==11){ float stripe=step(.5,fract(lp.x/1.0)); c = mix(vec3(.10,.10,.14), vec3(.56,.54,.62), stripe*.9) * (.85+.25*vn(wp*2.3)); }
+    else if (k==11){ float stripe=step(.5,fract(lp.y/1.0)); c = mix(vec3(.10,.10,.14), vec3(.56,.54,.62), stripe*.9) * (.85+.25*vn(wp*2.3)); }
     else if (k==12){ vec2 g=fract(wp/1.6); float seam=min(min(g.x,1.-g.x),min(g.y,1.-g.y)); vec2 id=floor(wp/1.6);
       vec2 cp = lp - vec2(0., 0.); float r = length(cp), an = atan(cp.y, cp.x);
       c = mix(vec3(.20,.20,.31),vec3(.28,.26,.38),h21(id))*(.85+.3*vn(wp*2.6)); c *= .66+.34*smoothstep(0.,.04,seam);
@@ -20513,7 +20526,7 @@ void main() {
       vec3 gb = grad / max(abs(det), 1e-7); gb *= min(1., 1.7 / max(length(gb), 1e-4));
       N = normalize(N - gb*(1.-flatness)*(1.-.82*smoothstep(45.,240.,dist)));
       base *= mix(1., .50 + .30*hb, (1.-flatness)*.75);
-      base *= mix(1., (.9 + .2*gCell) * (1. - .24*gCrev), (1.-flatness)*gNear*(uBody > .5 ? 0. : 1.));
+      base *= mix(1., (.9 + .2*gCell) * (1. - .1*gCrev), (1.-flatness)*gNear*(uBody > .5 ? 0. : 1.));
     }
     if (uBody < .5) {
       int kind = 0; vec2 lpk = vec2(0.); vec4 ak = vec4(0.); float dk = 0.;
@@ -20522,17 +20535,17 @@ void main() {
         if (sd < 0.) { kind = int(b.x+.5); lpk = lp; ak = a; dk = -sd; } }
       if (kind > 0 && Ng.y > .955) { base = weather(kind, paving(kind, lpk, ak, dk, p.xz, em), lpk, dk, p.xz); N = Ng; }
       for (int i=0;i<NS;i++){ vec4 s=uSg[i]; if (uSw[i]<.1) continue; vec2 v=s.zw-s.xy; float L=length(v); vec2 u=v/L; vec2 d=p.xz-s.xy; float t=dot(d,u); float o=dot(d,vec2(-u.y,u.x));
-        if (t>-.5 && t<L+.5 && abs(o)<uSw[i]*.5+.35 && Ng.y>.7) {
+        if (t>-.5 && t<L+.5 && abs(o)<uSw[i]*.5+.35 && Ng.y>.86) {
           N = Ng; float inside=step(abs(o),uSw[i]*.5); float tr=fract(t/.42); vec3 sc=mix(vec3(.34,.31,.38),vec3(.47,.42,.46),h21(vec2(floor(t/.42),float(i)+1.)))*(.9+.2*vn(p.xz*6.));
           sc *= .55+.45*smoothstep(0.,.18,tr)*(1.-.35*smoothstep(.8,1.,tr)); float edge=smoothstep(uSw[i]*.5-.35,uSw[i]*.5,abs(o));
-          vec3 sc2 = mix(sc, vec3(.12,.1,.16), edge*.8); em += vec3(.2,.8,.9)*smoothstep(uSw[i]*.5-.12,uSw[i]*.5-.02,abs(o))*inside*.5;
+          vec3 sc2 = mix(sc, vec3(.12,.1,.16), edge*.8); em += vec3(.2,.8,.9)*smoothstep(uSw[i]*.5-.12,uSw[i]*.5-.02,abs(o))*inside*.2;
           base = mix(base, sc2, inside*.96 + (1.-inside)*.4); } }
     }
     vec3 amb = mix(vec3(.040,.030,.085), vec3(.080,.080,.215), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
     float sh = smoothstep(.12, .88, spShadow(vW, Ng)), oc = spOcc(vW, Ng);
     vec3 col = base*(amb*(1.-.62*oc) + vec3(.84,.74,.84)*sd*sh*(Ng.y > .97 ? .42 : .52));
-    if (uBody < .5) { float rim = pow(1. - clamp(dot(N, normalize(cameraPosition - vW)), 0., 1.), 3.) * (1.-smoothstep(.8,.97,Ng.y)); col += vec3(.035,.065,.19)*rim*(1.-.6*oc); }
+    if (uBody < .5) { float rim = pow(1. - clamp(dot(Ng, normalize(cameraPosition - vW)), 0., 1.), 3.) * (1.-smoothstep(.8,.97,Ng.y)); col += vec3(.035,.065,.19)*rim*(1.-.6*oc); }
     if (uBody < .5) {
       vec2 uv = (p.xz-uLMr.xy)*uLMr.zw;
       if (uv.x>0. && uv.x<1. && uv.y>0. && uv.y<1.) {
@@ -21223,6 +21236,7 @@ void main() {
       function spBuildSkyWhale(parent) {
         const wg = new xi();
         wg.name = 'Bioluminescent Sky Whale';
+        wg.scale.setScalar(1.45);
         parent.add(wg);
 
         const pos = [], uAttr = [], finAttr = [], idx = [];
@@ -22230,6 +22244,9 @@ void main() {
             const cy = Math.cos(Math.PI / 2 - a), sy = Math.sin(Math.PI / 2 - a);
             const wlx = px + sx * cy - 1.55 * sy, wlz = pz + sx * sy + 1.55 * cy;
             portholeLightBatch.add(new ba(.7, .55), wlx, y + .05, wlz, 0, Math.PI / 2 - a, 0);
+            { const fx = wlx + sy * .02, fz = wlz + cy * .02, f = (u, v) => [fx + u * cy, y + .05 + v, fz - u * sy];
+              trussDarkBatch.add(ufoTubeGeo([f(-.38, -.3), f(.38, -.3), f(.38, .3), f(-.38, .3)], .06, 6, true));
+              trussDarkBatch.add(ufoTubeGeo([f(0, -.3), f(0, .3)], .03, 6)); }
             podDarkBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, .34, 'z', 16), .022, 6, true), wlx, y + .05, wlz, 0, Math.PI / 2 - a, 0);
           }
 
@@ -23462,7 +23479,7 @@ void main() {
           ufoBox(bg, 15.6, 6.4, .35, sm.dark, 0, 7.2, -.1);
           const bp = new dt(new ba(15, 5.9), new wi({ map: bTex, side: 0, fog: false })); bp.position.set(0, 7.2, .12); bg.add(bp);
           ufoNeon(bg, [[-7.6, 10.3, 0], [7.6, 10.3, 0], [7.6, 4.1, 0], [-7.6, 4.1, 0]], 0xff4fd8, .09, true);
-          for (const sx of [-5, 0, 5]) { ufoBox(bg, .5, .3, .5, sm.dark, sx, 10.7, .9); ufoBall(bg, .2, new wi({ color: 0xfff0b8 }), sx, 10.6, .95); }
+          for (const sx of [-5, 0, 5]) { ufoBox(bg, .5, .3, .5, sm.dark, sx, 10.7, .9); ufoBall(bg, .2, new wi({ color: 0xfff0b8 }), sx, 10.6, .95); ufoAdd(bg, ufoTubeGeo([[sx, 10.3, -.1], [sx, 11.0, .05], [sx, 11.1, .5], [sx, 10.85, .88]], .06, 8), sm.dark); }
           {
             const brace = ufoBatch(), Z = -.36;
             for (const y of [4.2, 6.2, 8.2, 10.2]) brace.add(ufoTubeGeo([[-7.6, y, Z], [7.6, y, Z]], .07, 5));
@@ -23956,6 +23973,21 @@ void main() {
           }
           for (const q of [-.9, 0]) ufoAdd(tr, ufoTubeGeo([[q, 3.86, 0], [q + .25, 3.66, 0], [q + .45, 3.6, 0], [q + .65, 3.66, 0], [q + .9, 3.86, 0]], .022, 6), sm.dark);
           ufoSign(tr, 'T-6', 1.2, .6, '#ffd24d', 0, 1.4, 1.16, 0, '');
+          {
+            const hz = new wi({ color: 0xc99a1e }), mesh = ufoBatch(), post = ufoBatch(), x0 = -3.2, x1 = 3.2, z0 = -2.6, z1 = 2.8;
+            for (const [a, b] of [[[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x0, z1], [x0, z0]]]) {
+              const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 1.3), at = (t, y) => [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t];
+              for (let i = 0; i <= n; i++) post.add(ufoTubeGeo([at(i / n, 0), at(i / n, 1.55)], .05, 8));
+              for (const y of [.25, 1.5]) post.add(ufoTubeGeo([at(0, y), at(1, y)], .035, 6));
+              for (let i = 0; i < l / .22; i++) { const t = i * .22 / l; mesh.add(ufoTubeGeo([at(t, .25), at(t, 1.5)], .008, 4)); }
+              ufoAdd(tr, ufoTubeGeo([at(0, .04), at(1, .04)], .09, 4), hz);
+            }
+            post.build(tr, sm.dark); mesh.build(tr, ufoM.brass);
+            ufoAdd(tr, ufoTubeGeo([[x0 + .4, 0, z0 + .4], [x0 + .4, 5.2, z0 + .4], [x0 + 1.2, 5.6, z0 + 1.0]], .09, 8), sm.dark);
+            ufoBall(tr, .24, new wi({ color: 0xffd9a0 }), x0 + 1.25, 5.5, z0 + 1.05, 1, .6, 1);
+            for (const q of [-.5, 0, .5]) ufoAdd(tr, ufoTubeGeo([[1.6, 1.2, q], [2.4, .25, q * 1.3], [2.6, .08, q * 2.2], [5.5, .08, q * 2.4 - 1]], .07, 6), sm.dark);
+          }
+          spGlow(85, -40, 6, 0xffc47a, .55, py); spGlow(97, -46, 8, 0xffa24d, .5, py);
           spGlow(88, -38, 9, 0x6ffcff, .35, py); Dt(SP.ax + 86.4, SP.az - 39.1, SP.ax + 89.6, SP.az - 36.9, SP.py + py, SP.py + py + 2.4);
           crate(106, -36, .3, 3); barrel(95, -34, 'orange'); barrel(96.2, -35.2, 'orange'); crate(70, -50, .8, 2); barrel(72, -40, 'plum');
           ufoSign(O, 'AUTHORISED STAFF', 3.0, 1.0, '#ffd24d', 114, spH(114, -34) + 1.8, -33.6, 1.1, '(OR ROUGHLY)');
