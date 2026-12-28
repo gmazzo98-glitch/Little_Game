@@ -23229,7 +23229,7 @@ void main() {
         if (!cursorMode) return;
         cursorX = event.clientX; cursorY = event.clientY;
         if (!drag) return;
-        Nn.rotation.order = 'YXZ';
+        Nn.rotation.reorder('YXZ');   // convert, never just relabel: relabelling rolls the view
         const lookSens = typeof gameSettings !== 'undefined' ? gameSettings.mouseSensitivity : 1.0;
         Nn.rotation.y -= (cursorX - drag[0]) * .003 * lookSens;
         Nn.rotation.x = Math.max(-1.52, Math.min(1.52, Nn.rotation.x - (cursorY - drag[1]) * .003 * lookSens));
@@ -23354,7 +23354,7 @@ void main() {
       mn.domElement.addEventListener('pointermove', event => {
         if (event.pointerId !== lookId) return;
         const sens = typeof gameSettings !== 'undefined' ? gameSettings.mouseSensitivity : 1.0;
-        Nn.rotation.order = 'YXZ';
+        Nn.rotation.reorder('YXZ');   // convert, never just relabel: relabelling rolls the view
         Nn.rotation.y -= (event.clientX - lookFrom[0]) * .0052 * sens;
         Nn.rotation.x = Math.max(-1.52, Math.min(1.52, Nn.rotation.x - (event.clientY - lookFrom[1]) * .0052 * sens));
         lookFrom = [event.clientX, event.clientY];
