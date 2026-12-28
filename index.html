@@ -5370,7 +5370,7 @@ void main() {
       }
 `;
       var Xm = new dt(new lr(900, 32, 20), new rt({
-        side: _t, depthWrite: !1, fog: !1, uniforms: { sunDir: { value: new P(-.985, .062, -.15).normalize() }, moonDir: { value: new P(52, 26, 20).normalize() }, uNight: { value: 0 }, uDay: { value: 0 }, uOvercast: { value: 0 }, uForestSkyline: { value: 0 }, uPlains: { value: 0 }, uPlaya: { value: 0 }, uStormGlow: { value: 0 }, uHeatLightning: { value: 0 }, uStormDrift: { value: 0 }, uStormPower: { value: 0 }, uRain: { value: 0 }, uBoltFlash: { value: 0 }, uBoltKind: { value: 0 }, uBoltOff: { value: 0 }, uBoltSeed: { value: 0 }, uTime: { value: 0 }, uCover: { value: .5 }, uDesert: { value: 0 }, uZen: { value: new Me() }, uMid: { value: new Me() }, uLow: { value: new Me() }, uHorSun: { value: new Me() }, uHorAway: { value: new Me() }, uCloudLit: { value: new Me() }, uCloudDark: { value: new Me() } }, vertexShader: `
+        side: _t, depthWrite: !1, fog: !1, uniforms: { sunDir: { value: new P(-.985, .062, -.15).normalize() }, moonDir: { value: new P(52, 26, 20).normalize() }, uDip: { value: 0 }, uHigh: { value: 0 }, uNight: { value: 0 }, uDay: { value: 0 }, uOvercast: { value: 0 }, uForestSkyline: { value: 0 }, uPlains: { value: 0 }, uPlaya: { value: 0 }, uStormGlow: { value: 0 }, uHeatLightning: { value: 0 }, uStormDrift: { value: 0 }, uStormPower: { value: 0 }, uRain: { value: 0 }, uBoltFlash: { value: 0 }, uBoltKind: { value: 0 }, uBoltOff: { value: 0 }, uBoltSeed: { value: 0 }, uTime: { value: 0 }, uCover: { value: .5 }, uDesert: { value: 0 }, uZen: { value: new Me() }, uMid: { value: new Me() }, uLow: { value: new Me() }, uHorSun: { value: new Me() }, uHorAway: { value: new Me() }, uCloudLit: { value: new Me() }, uCloudDark: { value: new Me() } }, vertexShader: `
       varying vec3 vDir;
       void main(){
         vDir = normalize(position);
@@ -5708,8 +5708,10 @@ void main() {
           col = mix(col, lc, 1.0 - smoothstep(h - aa, h + aa, y));
         }
       }
+      uniform float uDip;
+      uniform float uHigh;
       void main() {
-        vec3 direction = normalize(vDir);
+        vec3 direction = normalize(vDir + vec3(0.0, uDip, 0.0));   // from altitude the horizon sits below eye level
         float h = clamp(direction.y, -.05, 1.0);
         // derivatives must be taken outside any branch
         vec2 fwUV = fwidth(direction.xz / (max(direction.y, 0.0) + 0.06));
@@ -5817,8 +5819,9 @@ void main() {
           }
         }
         // Above the highest possible ridge, all three silhouette masks are zero.
-        if (uDesert > 0.5) desertHorizon(col, direction);
-        else if (direction.y < .18) {
+        if (uDesert > 0.5) { vec3 preH = col; desertHorizon(col, direction); col = mix(col, preH, uHigh); }
+        else if (direction.y < .18 && uHigh < .98) {
+          vec3 preR = col;
           float a = atan(direction.z, direction.x);
           float nwDir = smoothstep(-0.2, 0.85, -direction.x * 0.7 - direction.z * 0.5) * uForestSkyline;
           float serration = (0.5 + 0.5 * sin(a * 95.0) * cos(a * 143.0)) * 0.011 * nwDir;
@@ -5835,6 +5838,7 @@ void main() {
           col = mix(col, farColor, 1.0 - smoothstep(farRidge - .0014, farRidge + .0014, direction.y));
           col = mix(col, midColor, 1.0 - smoothstep(midRidge - .0010, midRidge + .0010, direction.y));
           col = mix(col, nearColor, 1.0 - smoothstep(nearRidge - .0008, nearRidge + .0008, direction.y));
+          col = mix(col, preR, uHigh);
         }
         if (uForestSkyline > 0.02 && direction.y < 0.17) {
           // Three timbered ranges, each a saw-tooth of firs, with cloud lying in the folds between them.
@@ -19474,7 +19478,7 @@ void main() {
       const UFO_TIERS = [8, 35, 140, 600, 2500, 9000];
       const UFO_TIER_NAMES = ['DRIFT', 'CRUISE', 'FAST', 'HYPER', 'WARP', 'LUDICROUS'];
       const SP = {
-        ex: UFO_HOME.x, ez: UFO_HOME.z, earthR: 14000, earthY: -14300,
+        ex: UFO_HOME.x, ez: UFO_HOME.z, earthR: 22000, earthY: -22300, ezc: UFO_HOME.z + 22000,
         ax: UFO_HOME.x + 2200, ay: 3950, az: UFO_HOME.z - 11500, aR: 260, cut: 260, plR: 236
       };
       SP.py = SP.ay + SP.cut;
@@ -19724,6 +19728,183 @@ void main() {
         flame2: new wi({ color: 0xffffff, transparent: true, opacity: .8, blending: 2, depthWrite: false, fog: false }),
       };
 
+      // One analytic sky for everything shiny on the saucer: warm dusk over the desert, cold blue over Earth in space.
+      const ufoEnv = {
+        uTop: { value: new Me(.19, .13, .36) }, uHor: { value: new Me(1.1, .55, .34) }, uGnd: { value: new Me(.13, .07, .06) },
+        uSunDir: { value: new P(-1, .12, 0).normalize() }, uSunCol: { value: new Me(1.4, .8, .4) }
+      };
+      const UFO_ENV_GLSL = `uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uGnd; uniform vec3 uSunDir; uniform vec3 uSunCol;
+      vec3 ufoSkyAt(vec3 d){
+        vec3 up=mix(uHor, uTop, smoothstep(0.,.55,d.y));
+        vec3 c=mix(up, uGnd, smoothstep(.04,-.22,d.y));
+        c+=uHor*.35*exp(-abs(d.y)*14.);
+        float s=max(dot(d,uSunDir),0.);
+        return c + uSunCol*(pow(s,350.)*5. + pow(s,12.)*.5);
+      }`;
+      // Rounded box: clamp each vertex to an inner box, then push out by the radius.
+      function ufoRoundGeo(w, h, d, r, n = 4) {
+        const g = new Cn(w, h, d, n * 2, n * 2, n * 2), p = g.attributes.position, v = new P(), c = new P();
+        const ix = w / 2 - r, iy = h / 2 - r, iz = d / 2 - r;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i);
+          // move the grid lines into the rounded band so the corners stay smooth
+          const fix = (a, half, inner) => { const k = Math.round((a / half + 1) * n); return k < n / 2 + .5 ? -half + (k / (n / 2)) * r : k > n * 1.5 - .5 ? half - ((n * 2 - k) / (n / 2)) * r : (k - n) / (n / 2) * inner; };
+          v.set(fix(v.x, w / 2, ix), fix(v.y, h / 2, iy), fix(v.z, d / 2, iz));
+          c.set(Math.max(-ix, Math.min(ix, v.x)), Math.max(-iy, Math.min(iy, v.y)), Math.max(-iz, Math.min(iz, v.z)));
+          v.sub(c);
+          if (v.lengthSq() > 1e-10) v.setLength(r);
+          v.add(c); p.setXYZ(i, v.x, v.y, v.z);
+        }
+        g.computeVertexNormals();
+        return g;
+      }
+      // ---- the cockpit: floor, two club seats, a wrap-round panel with real bezels, yoke and odds and ends ----
+      function ufoBuildCockpit(chrome) {
+        const D = UFO_DOME, FLOOR = .4, DX = -.1, DZ = .3;
+        const leather = new ji({ color: 0x6e3d26, roughness: .55, metalness: .05, emissive: 0x140904, emissiveIntensity: .8 });
+        const leatherDk = new ji({ color: 0x3e241a, roughness: .6, emissive: 0x0c0604, emissiveIntensity: .7 });
+        const panelPaint = new ji({ color: 0x1f4a4a, roughness: .38, metalness: .35, emissive: 0x081818, emissiveIntensity: .7, side: 2 });
+        const rugTex = ufoCanvasTex(256, 256, (c, w) => {
+          c.fillStyle = '#2b2622'; c.fillRect(0, 0, w, w);
+          for (const [r, col, lw] of [[118, '#8a5a34', 8], [104, '#c9a870', 3], [78, '#1f4a4a', 14], [52, '#8a5a34', 5], [30, '#c9a870', 3]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); }
+          const rnd = Vm(9); for (let i = 0; i < 4200; i++) { c.fillStyle = rnd() < .5 ? 'rgba(255,240,210,.07)' : 'rgba(0,0,0,.14)'; c.fillRect(rnd() * w, rnd() * w, 1.5, 3); }
+        });
+        const rug = new ji({ map: rugTex, roughness: 1, emissive: 0xffffff, emissiveMap: rugTex, emissiveIntensity: .1 });
+        ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [1.22, 0], [1.27, -.04], [0, -.04]], 56), ufoM.floor, 0, FLOOR, -.1).scale.set(1, 1, 1.38);
+        {
+          const g = new ba(1.9, 1.9);
+          const m = ufoAdd(ufoCabin, g, rug, -.05, FLOOR + .008, .05); m.rotation.x = -Math.PI / 2; m.scale.set(1, 1.25, 1);
+          rug.transparent = false;
+        }
+        const soft = (w, h, d, r, mat, x, y, z) => ufoAdd(ufoCabin, ufoRoundGeo(w, h, d, r), mat, x, y, z);
+        const seat = (sx, z) => {
+          ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [.2, 0], [.19, .025], [.07, .05], [.055, .25], [.16, .29], [0, .29]], 24), chrome, sx, FLOOR, z);
+          soft(.56, .13, .54, .055, leather, sx, FLOOR + .36, z);
+          soft(.18, .06, .46, .028, leatherDk, sx, FLOOR + .43, z - .02);
+          const back = soft(.56, .56, .13, .06, leather, sx, FLOOR + .70, z + .33); back.rotation.x = .13;
+          for (const dx of [-.14, 0, .14]) { const rb = soft(.11, .44, .06, .028, leather, sx + dx, FLOOR + .68, z + .265); rb.rotation.x = .13; }
+          soft(.34, .17, .11, .05, leatherDk, sx, FLOOR + 1.04, z + .39);
+          for (const s of [-1, 1]) { soft(.085, .07, .44, .032, leatherDk, sx + s * .31, FLOOR + .54, z + .03); ufoAdd(ufoCabin, ufoTubeGeo([[sx + s * .31, FLOOR + .36, z + .18], [sx + s * .31, FLOOR + .51, z + .18]], .016, 6), chrome); }
+          ufoAdd(ufoCabin, ufoTubeGeo([[sx - .27, FLOOR + .425, z - .268], [sx + .27, FLOOR + .425, z - .268]], .007, 5), ufoM.cream);
+        };
+        seat(-.42, .15); seat(.42, .15);
+        const blanket = soft(.46, .06, .3, .028, ufoM.blanket, .42, FLOOR + .455, .04); blanket.rotation.y = .12;
+        for (const dz of [-.07, .06]) ufoAdd(ufoCabin, ufoRoundGeo(.465, .008, .03, .003, 2), ufoM.cream, .42, FLOOR + .487, .04 + dz).rotation.y = .12;
+
+        // wrap-round console: painted teal skirt, chrome lip, padded leather brow
+        const arcA = Math.PI - .86, arcB = Math.PI + .86;
+        const skirt = ufoAdd(ufoCabin, ufoLatheGeo([[1.30, FLOOR], [1.30, .86], [1.27, .93]], 56, arcA, arcB), panelPaint, DX, 0, DZ);
+        ufoAdd(ufoCabin, ufoLatheGeo([[.99, FLOOR], [.985, .78], [1.02, .845], [1.155, .975]], 56, arcA, arcB), panelPaint, DX, 0, DZ);
+        ufoAdd(ufoCabin, ufoLatheGeo([[1.15, .972], [1.16, 1.0], [1.205, 1.016], [1.25, .995], [1.275, .928]], 56, arcA, arcB), leatherDk, DX, 0, DZ);
+        const arc = (r, y, a0 = arcA, a1 = arcB, n = 48) => { const p = []; for (let k = 0; k <= n; k++) { const a = a0 + k / n * (a1 - a0); p.push([DX + Math.sin(a) * r, y, DZ + Math.cos(a) * r]); } return p; };
+        ufoAdd(ufoCabin, ufoTubeGeo(arc(1.155, .974), .012, 8), chrome);
+        ufoAdd(ufoCabin, ufoTubeGeo(arc(.986, .775), .014, 8), chrome);
+        for (const a of [arcA, arcB]) ufoAdd(ufoCabin, ufoTubeGeo([[DX + Math.sin(a) * .99, FLOOR, DZ + Math.cos(a) * .99], [DX + Math.sin(a) * .99, .8, DZ + Math.cos(a) * .99], [DX + Math.sin(a) * 1.16, .975, DZ + Math.cos(a) * 1.16], [DX + Math.sin(a) * 1.25, .995, DZ + Math.cos(a) * 1.25], [DX + Math.sin(a) * 1.3, .86, DZ + Math.cos(a) * 1.3]], .024, 8), chrome);
+        const onDash = (phi, r, y) => [DX + Math.sin(phi) * r, y, DZ + Math.cos(phi) * r];
+
+        // a raised instrument binnacle in front of the pilot, tipped toward the eye
+        const yawOf = (x, z) => Math.atan2(UFO_EYE.x - x, UFO_EYE.z - z);
+        const mount = (x, y, z, tilt) => { const g = new xi(); g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.set(tilt, yawOf(x, z), 0); ufoCabin.add(g); return g; };
+        ufoDash.cluster = ufoGaugeCanvas(1024, 384);
+        const clM = new ji({ map: ufoDash.cluster.tx, roughness: .75, emissive: 0xffffff, emissiveMap: ufoDash.cluster.tx, emissiveIntensity: .78 });
+        ufoDash.cluster.tx.anisotropy = 8; ufoLamp.dashMats.push(clM);
+        const bin = mount(-.42, 1.015, -.735, -.5);
+        ufoAdd(bin, ufoRoundGeo(.6, .235, .07, .033), panelPaint, 0, 0, -.045);
+        ufoAdd(bin, ufoRoundGeo(.62, .032, .11, .015), leatherDk, 0, .128, -.025);
+        for (let i = 0; i < 3; i++) {
+          const gx = (i - 1) * .19;
+          const face = new ba(.168, .168), uv = face.attributes.uv;
+          const u0 = (512 + (i - 1) * 326 - 160) / 1024, u1 = u0 + 320 / 1024;
+          for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * (u1 - u0), (384 - 352) / 384 + uv.getY(k) * 320 / 384);
+          const disc = ufoLatheGeo([[.083, 0], [0, 0]], 48), dp = disc.attributes.position, duv = new Float32Array(dp.count * 2);
+          for (let k = 0; k < dp.count; k++) { duv[k * 2] = u0 + (dp.getX(k) / .168 + .5) * (u1 - u0); duv[k * 2 + 1] = (384 - 352) / 384 + (-dp.getZ(k) / .168 + .5) * 320 / 384; }
+          disc.setAttribute('uv', new Et(duv, 2));
+          ufoAdd(bin, disc, clM, gx, 0, .004).rotation.x = Math.PI / 2;
+          ufoAdd(bin, ufoTubeGeo(ufoCircle(gx, 0, .006, .086, 'z', 48), .009, 8, true), chrome);
+        }
+        for (const sx of [-.285, .285]) for (const sy of [-.095, .095]) ufoBall(bin, .007, chrome, sx, sy, -.008);
+        ufoBall(bin, .011, ufoM.green, -.095, -.094, -.004); ufoBall(bin, .011, ufoM.amber, .095, -.094, -.004);
+        ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [.09, 0], [.055, .09], [0, .09]], 20), panelPaint, -.42, .905, -.775);
+
+        // the radar scope in its own chrome pod
+        ufoDash.nav = ufoGaugeCanvas(512, 512);
+        const nvM = new ji({ map: ufoDash.nav.tx, roughness: .9, emissive: 0xffffff, emissiveMap: ufoDash.nav.tx, emissiveIntensity: .85 });
+        ufoDash.nav.tx.anisotropy = 8; ufoLamp.dashMats.push(nvM);
+        const pod = mount(.085, 1.035, -.775, -.52);
+        ufoAdd(pod, ufoLatheGeo([[0, -.09], [.09, -.08], [.135, -.03], [.14, .004], [0, .004]], 40), panelPaint).rotation.x = Math.PI / 2;
+        {
+          const disc = ufoLatheGeo([[.118, 0], [0, 0]], 48), dp = disc.attributes.position, duv = new Float32Array(dp.count * 2);
+          for (let k = 0; k < dp.count; k++) { duv[k * 2] = dp.getX(k) / .236 + .5; duv[k * 2 + 1] = -dp.getZ(k) / .236 + .5; }
+          disc.setAttribute('uv', new Et(duv, 2));
+          ufoAdd(pod, disc, nvM, 0, 0, .008).rotation.x = Math.PI / 2;
+        }
+        ufoAdd(pod, ufoTubeGeo(ufoCircle(0, 0, .012, .128, 'z', 48), .013, 10, true), chrome);
+        ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [.055, 0], [.03, .09], [0, .09]], 20), chrome, .085, .93, -.815);
+
+        // control yoke on a chrome column
+        ufoAdd(ufoCabin, ufoTubeGeo([[-.42, FLOOR, -.62], [-.42, .72, -.52], [-.42, .835, -.45]], .022, 10), chrome);
+        ufoBall(ufoCabin, .042, panelPaint, -.42, .84, -.445);
+        const yoke = new xi(); yoke.position.set(-.42, .84, -.43); yoke.rotation.x = -.35; ufoCabin.add(yoke); ufoDash.yoke = yoke;
+        const yp = []; for (let k = 0; k <= 24; k++) { const a = Math.PI * (1.0 + k / 24); yp.push([Math.cos(a) * .15, Math.sin(a) * .09 + .045, 0]); }
+        ufoAdd(yoke, ufoTubeGeo(yp, .019, 10), leatherDk);
+        for (const s of [-1, 1]) { ufoBall(yoke, .026, ufoM.cream, s * .15, .05, 0, 1, 1.5, 1); ufoAdd(yoke, ufoTubeGeo([[0, 0, 0], [s * .1, -.02, 0]], .012, 8), chrome); }
+
+        // toggle bank and the big cabin-lamp rocker on the port side
+        let p;
+        for (let k = 0; k < 4; k++) {
+          p = onDash(Math.PI + .64 + k * .065, 1.085, .912);
+          ufoBall(ufoCabin, .016, chrome, p[0], p[1], p[2]);
+          ufoAdd(ufoCabin, ufoTubeGeo([[p[0], p[1], p[2]], [p[0] + (k % 2 ? .012 : -.004), p[1] + .045, p[2] + .02]], .006, 6), chrome);
+          p = onDash(Math.PI + .64 + k * .065, 1.135, .958);
+          ufoBall(ufoCabin, .008, [ufoM.green, ufoM.amber, ufoM.green, ufoM.red][k], p[0], p[1], p[2]);
+        }
+        p = onDash(Math.PI + .535, 1.09, .918);
+        const bez = ufoAdd(ufoCabin, ufoRoundGeo(.09, .022, .09, .01), chrome, p[0], p[1], p[2]); bez.rotation.order = 'YXZ'; bez.rotation.set(.75, .48, 0);
+        const sw = ufoAdd(ufoCabin, ufoRoundGeo(.05, .034, .06, .012), ufoM.cream, p[0], p[1] + .014, p[2] + .008);
+        sw.rotation.set(.6, .5, 0); ufoLamp.switchMesh = sw; ufoLamp.switchBase = sw.rotation.clone();
+
+        // odds and ends: radio, enamel mug and its ring, a strip of tape, a compass, a hop-hop mascot
+        p = onDash(Math.PI - .66, 1.19, 1.032);
+        const radio = new xi(); radio.position.set(p[0], p[1], p[2]); radio.rotation.y = -.55; ufoCabin.add(radio);
+        ufoAdd(radio, ufoRoundGeo(.24, .09, .1, .03), leather);
+        ufoAdd(radio, ufoRoundGeo(.1, .045, .006, .003, 2), ufoM.cream, .045, .004, .052);
+        for (let k = 0; k < 5; k++) ufoAdd(radio, ufoRoundGeo(.008, .05, .006, .003, 2), chrome, -.09 + k * .018, 0, .052);
+        ufoBall(radio, .012, ufoM.amber, .1, .006, .054);
+        ufoAdd(radio, ufoTubeGeo([[-.1, .045, 0], [-.13, .2, -.02]], .004, 5), chrome);
+        p = onDash(Math.PI - .42, 1.215, 1.012);
+        ufoAdd(ufoCabin, ufoLatheGeo([[0, .004], [.034, 0], [.04, .012], [.042, .082], [.046, .088], [.038, .09], [.036, .02], [0, .02]], 24), ufoM.cream, p[0], p[1], p[2]);
+        ufoAdd(ufoCabin, ufoTubeGeo(ufoCircle(p[0] + .045, p[1] + .045, p[2], .024, 'z', 16, -Math.PI / 2, Math.PI / 2), .007, 6), ufoM.cream);
+        ufoAdd(ufoCabin, ufoTubeGeo(ufoCircle(p[0] - .1, p[1] + .006, p[2] + .03, .036, 'y', 28), .002, 4, true), ufoM.mugStain);
+        p = onDash(Math.PI + .2, 1.208, 1.018);
+        const tape = ufoBox(ufoCabin, .09, .003, .028, ufoM.tape, p[0], p[1], p[2]); tape.rotation.y = .2;
+        p = onDash(Math.PI - .12, 1.21, 1.012);
+        const critter = new xi(); critter.position.set(p[0], p[1], p[2]); ufoCabin.add(critter); ufoDash.critter = critter;
+        const fur = new ji({ color: 0x8fd16a, roughness: .95, emissive: 0x1a2c10 });
+        ufoAdd(critter, ufoLatheGeo([[0, 0], [.035, 0], [.03, .012], [0, .012]], 20), chrome);
+        ufoBall(critter, .045, fur, 0, .065, 0, 1, .92, 1);
+        for (const s of [-1, 1]) {
+          ufoBall(critter, .016, ufoM.hot, s * .018, .078, .037); ufoBall(critter, .007, ufoM.floor, s * .018, .078, .052);
+          ufoAdd(critter, ufoTubeGeo([[s * .018, .1, 0], [s * .035, .135, .004]], .003, 4), fur); ufoBall(critter, .009, ufoM.amber, s * .035, .137, .004);
+        }
+
+        // overhead: a brass pendant behind the seats and a short run of warm bulbs across the back of the bubble
+        const LX = .1, LZ = .62;
+        ufoAdd(ufoCabin, ufoTubeGeo([[LX, 1.78, LZ], [LX, 1.66, LZ]], .006, 5), ufoM.brass);
+        ufoAdd(ufoCabin, ufoLatheGeo([[.025, 0], [.07, -.015], [.13, -.09], [.14, -.105]], 28), ufoM.brass, LX, 1.665, LZ);
+        ufoBall(ufoCabin, .045, ufoM.bulb, LX, 1.55, LZ, 1, 1.1, 1);
+        const ph = new wi({ color: 0xffb25a, transparent: true, opacity: .09, blending: 2, depthWrite: false });
+        ufoBall(ufoCabin, .1, ph, LX, 1.55, LZ); ufoLamp.halos.push({ m: ph, base: .09 });
+        const str = [];
+        for (let i = 0; i <= 36; i++) {
+          const a = Math.PI * (.12 + i / 36 * .76), sag = .05 * Math.abs(Math.sin(i / 36 * Math.PI * 4));
+          const q = [D.cx + Math.cos(a) * 1.08, 1.12 - sag * .6, D.cz + Math.sin(a) * 1.42];
+          str.push(q); if (i % 3 === 1) ufoBall(ufoCabin, .009, ufoM.bulb, q[0], q[1] - .012, q[2]);
+        }
+        ufoAdd(ufoCabin, ufoTubeGeo(str, .003, 4), ufoM.hullDark);
+
+        const lamp = new Pn(0xffb05a, 2.6, 9, 1.7); lamp.position.set(LX, 1.5, .55); ufoCabin.add(lamp); ufoLamp.lamp = lamp;
+        const glow = new Pn(0xffc27a, .75, 3.4, 2); glow.position.set(-.1, 1.2, -.4); ufoCabin.add(glow); ufoLamp.glow = glow;
+      }
       // ---- the saucer -------------------------------------------------------------
       const ufoShip = new xi(); ufoShip.name = 'Little saucer';
       ufoShip.rotation.order = 'YXZ';
@@ -19741,182 +19922,231 @@ void main() {
         return { cv, c: cv.getContext('2d'), tx };
       }
       (function buildSaucer() {
-        // Body: one smooth oval, finished with a brass belt, panel seams and rim lamps.
-        const body = ufoAdd(ufoHull, ufoLatheGeo([[0, -.7], [.5, -.69], [.95, -.64], [1.3, -.52], [1.55, -.36], [1.69, -.18], [1.74, 0], [1.72, .1], [1.62, .2], [1.42, .3], [1.1, .37], [.7, .41], [0, .43]], 72), ufoM.hull);
-        body.scale.set(1, 1, 1.3);
-        const ell = (rx, rz, y, n = 72) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; p.push([Math.cos(a) * rx, y, Math.sin(a) * rz]); } return p; };
-        ufoAdd(ufoHull, ufoTubeGeo(ell(1.76, 2.29, .02), .03, 8, true), ufoM.brass);
-        ufoAdd(ufoHull, ufoTubeGeo(ell(1.3, 1.69, .32), .012, 6, true), ufoM.hullDark);
-        ufoAdd(ufoHull, ufoTubeGeo(ell(1.62, 2.1, -.36), .012, 6, true), ufoM.hullDark);
-        // Four radial panel seams across the hull
-        for (const an of [Math.PI * .25, Math.PI * .75, Math.PI * 1.25, Math.PI * 1.75]) {
-          const sn = Math.sin(an), cn = Math.cos(an);
-          const seam = [[cn * .4, .42, sn * .4 * 1.3], [cn * .9, .38, sn * .9 * 1.3], [cn * 1.45, .25, sn * 1.45 * 1.3], [cn * 1.72, .03, sn * 1.72 * 1.3]];
-          ufoAdd(ufoHull, ufoTubeGeo(seam, .008, 4), ufoM.hullDark);
+        const D = UFO_DOME;
+        // -- reflections: one cheap analytic sky shared by paint, chrome and glass --
+        const envHook = (refl, f0) => shader => {
+          Object.assign(shader.uniforms, ufoEnv);
+          shader.uniforms.uRefl = { value: refl }; shader.uniforms.uF0 = { value: f0 };
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + UFO_ENV_GLSL + '\nuniform float uRefl; uniform float uF0;')
+            .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      {
+        vec3 V = normalize(vViewPosition);
+        vec3 Rw = inverseTransformDirection(reflect(-V, normal), viewMatrix);
+        float F = uF0 + (1. - uF0) * pow(1. - clamp(dot(normal, V), 0., 1.), 5.);
+        reflectedLight.indirectSpecular += ufoSkyAt(Rw) * F * uRefl * mix(vec3(1.), diffuseColor.rgb * 1.6, uF0 > .5 ? 1. : 0.);
+      }`);
+        };
+        const paint = (opts, refl, f0) => {
+          const m = new ji(opts); m.onBeforeCompile = envHook(refl, f0);
+          m.customProgramCacheKey = () => 'ufoEnv' + refl + '_' + f0; return m;
+        };
+        const chrome = paint({ color: 0xb9c2c8, roughness: .24, metalness: .85, emissive: 0x0b0d10 }, 1.0, .7);
+        const gunmetal = paint({ color: 0x40474f, roughness: .5, metalness: .65, emissive: 0x07080a, side: 2 }, .5, .25);
+        const creamEnamel = paint({ color: 0xe3d5b4, roughness: .32, metalness: .12, emissive: 0x1c1812, side: 2 }, .65, .05);
+        const redEnamel = paint({ color: 0xb23b2a, roughness: .3, metalness: .2, emissive: 0x1a0604 }, .65, .05);
+
+        // -- a lathe whose plan is elliptical near the canopy and almost round at the rim --
+        const zf = r => 1.32 + (1.055 - 1.32) * ufoSmooth(1.55, 2.6, r);
+        const surf = (profile, seg = 96, a0 = 0, a1 = Math.PI * 2, out = 0) => {
+          const pos = [], uv = [], idx = [], n = profile.length, len = [0];
+          for (let j = 1; j < n; j++) len.push(len[j - 1] + Math.hypot(profile[j][0] - profile[j - 1][0], profile[j][1] - profile[j - 1][1]));
+          for (let i = 0; i <= seg; i++) {
+            const a = a0 + i / seg * (a1 - a0), s = Math.sin(a), c = Math.cos(a);
+            for (let j = 0; j < n; j++) {
+              const r = profile[j][0] + out, y = profile[j][1] + out * .6;
+              pos.push(r * c, y, r * s * zf(r)); uv.push(i / seg, 1 - len[j] / len[n - 1]);
+            }
+          }
+          for (let i = 0; i < seg; i++) for (let j = 0; j < n - 1; j++) {
+            const a = i * n + j, b = a + n;
+            idx.push(a, b, a + 1, b, b + 1, a + 1);
+          }
+          return ufoGeo(pos, idx, uv);
+        };
+        const onHull = (a, r, y) => [r * Math.cos(a), y, r * Math.sin(a) * zf(r)];
+        const ringPts = (r, y, n = 120) => { const p = []; for (let i = 0; i < n; i++) p.push(onHull(i / n * Math.PI * 2, r, y)); return p; };
+
+        // painted upper hull: teal enamel, cream band, seams, rivets, stencil, streaks
+        const paintTex = ufoCanvasTex(2048, 256, (c, w, h) => {
+          const g = c.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, '#2f8f8c'); g.addColorStop(.6, '#2a8185'); g.addColorStop(1, '#1f6470');
+          c.fillStyle = g; c.fillRect(0, 0, w, h);
+          const rnd = Vm(77);
+          for (let i = 0; i < 2600; i++) {          // mottled, sun-faded enamel
+            c.fillStyle = rnd() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,20,30,.05)';
+            c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 4 + rnd() * 26, 2 + rnd() * 9, 0, 0, 7); c.fill();
+          }
+          c.fillStyle = '#e6d8b6'; c.fillRect(0, h * .66, w, h * .17);
+          c.fillStyle = '#d4642f'; c.fillRect(0, h * .63, w, h * .02); c.fillRect(0, h * .845, w, h * .02);
+          c.lineWidth = 3;
+          for (let k = 0; k < 16; k++) {
+            const x = k / 16 * w + 40;
+            c.strokeStyle = 'rgba(6,30,36,.75)'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+            c.strokeStyle = 'rgba(220,255,250,.28)'; c.beginPath(); c.moveTo(x + 3, 0); c.lineTo(x + 3, h); c.stroke();
+            for (let y = 14; y < h; y += 30) for (const dx of [-9, 12]) {
+              c.fillStyle = 'rgba(5,25,30,.55)'; c.beginPath(); c.arc(x + dx + 1, y + 1.5, 3.2, 0, 7); c.fill();
+              c.fillStyle = 'rgba(225,245,240,.6)'; c.beginPath(); c.arc(x + dx, y, 2.4, 0, 7); c.fill();
+            }
+          }
+          c.strokeStyle = 'rgba(6,30,36,.6)'; c.beginPath(); c.moveTo(0, h * .34); c.lineTo(w, h * .34); c.stroke();
+          for (let i = 0; i < 260; i++) {           // rain-and-dust streaks running outward
+            const x = rnd() * w, y = rnd() * h * .7, l = 10 + rnd() * 60;
+            const s = c.createLinearGradient(x, y, x, y + l);
+            s.addColorStop(0, 'rgba(40,24,14,.22)'); s.addColorStop(1, 'rgba(40,24,14,0)');
+            c.fillStyle = s; c.fillRect(x, y, 1 + rnd() * 3, l);
+          }
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          for (const [x, t] of [[w * .085, 'DRIFTER · 7'], [w * .585, 'DRIFTER · 7']]) {
+            c.save(); c.translate(x, h * .48); c.scale(-1, 1);
+            c.font = 'italic 900 44px "Arial Black",Impact,sans-serif';
+            c.fillStyle = 'rgba(5,30,36,.6)'; c.fillText(t, 3, 4); c.fillStyle = '#f2e6c4'; c.fillText(t, 0, 0); c.restore();
+          }
+        });
+        paintTex.generateMipmaps = true; paintTex.minFilter = 1008; paintTex.anisotropy = 8; paintTex.needsUpdate = true;
+        const hullPaint = paint({ map: paintTex, roughness: .3, metalness: .28, emissive: 0xffffff, emissiveMap: paintTex, emissiveIntensity: .07, side: 2 }, .7, .06);
+
+        ufoAdd(ufoHull, surf([[1.50, .405], [1.56, .44], [1.645, .43], [1.70, .365]]), creamEnamel);
+        ufoAdd(ufoHull, surf([[1.70, .365], [1.82, .335], [1.95, .30], [2.10, .258], [2.25, .212], [2.40, .162], [2.52, .120], [2.66, .070]]), hullPaint);
+        ufoAdd(ufoHull, surf([[2.66, .07], [2.72, .078], [2.78, .055], [2.815, .01], [2.80, -.045], [2.75, -.085], [2.66, -.09]]), chrome);
+        ufoAdd(ufoHull, surf([[2.66, -.09], [2.52, -.155], [2.30, -.26], [2.05, -.355], [1.80, -.43], [1.45, -.52], [1.12, -.575]]), gunmetal);
+        ufoAdd(ufoHull, surf([[1.12, -.575], [1.04, -.62], [.94, -.63], [.90, -.57], [.68, -.585], [.62, -.66], [.34, -.70], [0, -.715]], 72), chrome);
+        ufoAdd(ufoHull, surf([[0, .355], [1.2, .357], [1.38, .37], [1.44, .41], [1.50, .405]], 72), gunmetal);
+        for (const [r, y, t, m] of [[1.70, .37, .016, chrome], [2.66, .074, .014, chrome], [2.28, -.262, .014, chrome], [1.62, -.482, .012, chrome]])
+          ufoAdd(ufoHull, ufoTubeGeo(ringPts(r, y), t, 6, true), m);
+        // underside: radial vanes and the drive ring
+        for (let k = 0; k < 18; k++) {
+          const a = k / 18 * Math.PI * 2;
+          ufoAdd(ufoHull, ufoTubeGeo([onHull(a, 1.18, -.585), onHull(a, 1.8, -.445), onHull(a, 2.3, -.275), onHull(a, 2.6, -.135)], .022, 5), chrome);
         }
-        // Underside grav-plate core: concentric stepped rings, radiator slots and inspection hatch
-        ufoAdd(ufoHull, ufoLatheGeo([[0, -.72], [.42, -.71], [.46, -.66], [.78, -.65], [.82, -.63], [1.02, -.62], [0, -.62]], 48), ufoM.hullDark).scale.set(1, 1, 1.3);
-        ufoAdd(ufoHull, ufoTubeGeo(ell(.44, .44 * 1.3, -.69, 40), .018, 6, true), ufoM.brass);
-        ufoAdd(ufoHull, ufoTubeGeo(ell(.8, .8 * 1.3, -.64, 48), .014, 6, true), ufoM.trim);
-        ufoBox(ufoHull, .28, .015, .36, ufoM.brass, 0, -.705, -.45);  // ventral access plate
-        for (const [hx, hz] of [[-.1, -.58], [.1, -.58], [-.1, -.32], [.1, -.32]]) ufoBall(ufoHull, .012, ufoM.trim, hx, -.70, hz);
-        for (let i = 0; i < 20; i++) {
-          const a = i / 20 * Math.PI * 2;
-          ufoRimBulbs.push(ufoBall(ufoHull, .045, ufoM.warm, Math.cos(a) * 1.79, -.04, Math.sin(a) * 2.33));
+        const driveMat = new wi({ color: 0x8ff6ff, fog: false });
+        for (const [r, y, t] of [[.79, -.592, .045], [.47, -.69, .022]]) {
+          ufoAdd(ufoHull, ufoTubeGeo(ringPts(r, y, 72), t, 8, true), driveMat);
+          ufoAdd(ufoHull, ufoTubeGeo(ringPts(r, y, 72), t * 3.2, 8, true), ufoHaloMat(0x46d8ff, .2));
         }
-        // Three round nose lamps in brass bezels.
-        for (const [x, y, z] of [[-.46, .1, -2.15], [.46, .1, -2.15], [0, .16, -2.23]]) {
-          ufoBall(ufoHull, .12, ufoM.hot, x, y, z);
-          ufoAdd(ufoHull, ufoTubeGeo(ufoCircle(x, y, z - .02, .15, 'z', 24), .018, 6, true), ufoM.brass);
+        ufoBall(ufoHull, .17, driveMat, 0, -.70, 0, 1, .55, 1);
+
+        // rim lamps set into the chrome, in brass cups
+        for (let i = 0; i < 24; i++) {
+          const a = (i + .5) / 24 * Math.PI * 2;
+          const p = onHull(a, 2.80, .002);
+          ufoRimBulbs.push(ufoBall(ufoHull, .052, ufoM.warm, p[0], p[1], p[2]));
+          ufoBall(ufoHull, .13, ufoHaloMat(0xffa23a, .2), p[0], p[1], p[2]);
         }
-        // Side nacelles: intake ring, hull-coloured barrel, cyan nozzle (the only cyan on the ship), additive plume.
+        // headlamps: two big eyes under the nose with chrome brows
         for (const sx of [-1, 1]) {
-          const nac = ufoAdd(ufoHull, ufoLatheGeo([[0, -.9], [.2, -.86], [.28, -.55], [.3, -.3], [.3, .6], [.22, .88], [0, .95]], 28), ufoM.hull, sx * 1.62, .08, .95);
-          nac.rotation.x = Math.PI / 2;
-          ufoAdd(ufoHull, ufoTubeGeo(ufoCircle(sx * 1.62, .08, .38, .31, 'z', 28), .02, 6, true), ufoM.brass);
-          ufoAdd(ufoHull, ufoTubeGeo(ufoCircle(sx * 1.62, .08, 1.82, .24, 'z', 24), .015, 6, true), ufoM.trim); // titanium exhaust baffle ring
-          ufoBall(ufoHull, .2, ufoM.cyan, sx * 1.62, .08, 1.9, 1, 1, .5);
-          const fl = ufoAdd(ufoHull, ufoLatheGeo([[.17, 0], [.12, .6], [.05, 1.4], [0, 1.9]], 12), ufoM.flame, sx * 1.62, .08, 1.9);
-          fl.rotation.x = Math.PI / 2; ufoFlames.push(fl);
-          ufoBox(ufoHull, .5, .06, .5, ufoM.hullDark, sx * 1.4, .2, .9);
+          const a = -Math.PI / 2 + sx * .2;
+          const p = onHull(a, 2.62, -.125);
+          const pod = new xi(); pod.position.set(p[0], p[1], p[2]); pod.rotation.y = -sx * .16; ufoHull.add(pod);
+          ufoAdd(pod, ufoLatheGeo([[0, -.22], [.11, -.19], [.155, -.04], [.165, .08], [.15, .1]], 28), chrome).rotation.x = -Math.PI / 2;
+          ufoBall(pod, .132, ufoM.hot, 0, 0, -.075, 1, 1, .5);
+          ufoBall(pod, .3, ufoHaloMat(0xfff0c0, .2), 0, 0, -.14);
         }
-        // Main rear engine: tapered cowl fairing, titanium baffle rings, cyan core and dual plumes.
-        const eng = ufoAdd(ufoHull, ufoLatheGeo([[.5, -.1], [.47, .1], [.34, .34], [.0, .34]], 28), ufoM.trim, 0, .05, 2.08);
-        eng.rotation.x = Math.PI / 2;
-        const engCowl = ufoAdd(ufoHull, ufoLatheGeo([[.52, -.35], [.48, 0], [.38, .4], [0, .42]], 24), ufoM.hull, 0, .14, 1.85);
-        engCowl.rotation.x = Math.PI / 2; engCowl.scale.set(1.1, 1, .7);
-        ufoAdd(ufoHull, ufoTubeGeo(ufoCircle(0, .05, 2.32, .36, 'z', 28), .018, 6, true), ufoM.trim); // outer exhaust baffle
-        ufoBall(ufoHull, .3, ufoM.cyan, 0, .05, 2.4, 1, 1, .4);
-        const fl = ufoAdd(ufoHull, ufoLatheGeo([[.36, 0], [.26, .9], [.1, 2.2], [0, 3.2]], 14), ufoM.flame, 0, .05, 2.4);
-        fl.rotation.x = Math.PI / 2; ufoFlames.push(fl);
-        const fl2 = ufoAdd(ufoHull, ufoLatheGeo([[.2, 0], [.12, .7], [0, 1.5]], 12), ufoM.flame2, 0, .05, 2.4);
-        fl2.rotation.x = Math.PI / 2; ufoFlames.push(fl2);
-        // Tail fins, antenna with a blink, one repair patch with rivets, side hatch.
-        for (const sx of [-1, 1]) { const f = ufoBox(ufoHull, .07, .6, .8, ufoM.hullDark, sx * .85, .62, 1.6); f.rotation.z = -sx * .3; }
-        ufoBox(ufoHull, .03, .6, .03, ufoM.trim, -.55, .66, 1.25).rotation.z = .2;
-        ufoBlink.push(ufoBall(ufoHull, .04, ufoM.red, -.62, .96, 1.25));
-        // One repair patch: curved hand-fitted plate with 8 perimeter rivets and subtle gasket border
-        const patchP = ufoBox(ufoHull, .62, .022, .42, ufoM.patch, .85, .31, .5); patchP.rotation.y = .3;
-        ufoBox(ufoHull, .65, .008, .45, ufoM.hullDark, .85, .305, .5).rotation.y = .3; // gasket seam
-        const rCos = Math.cos(.3), rSin = Math.sin(.3);
-        for (const [lx, lz] of [[-.27, -.17], [0, -.17], [.27, -.17], [.27, 0], [.27, .17], [0, .17], [-.27, .17], [-.27, 0]]) {
-          const wx = .85 + lx * rCos + lz * rSin, wz = .5 - lx * rSin + lz * rCos;
-          ufoBall(ufoHull, .016, ufoM.brass, wx, .326, wz);
+        // rear thrusters: two chrome bells with cyan throats and plumes
+        for (const sx of [-1, 1]) {
+          const a = Math.PI / 2 - sx * .33, p = onHull(a, 2.55, -.1);
+          const pod = new xi(); pod.position.set(p[0], p[1], p[2]); pod.rotation.y = sx * .16; ufoHull.add(pod);
+          ufoAdd(pod, ufoLatheGeo([[0, -.6], [.15, -.54], [.245, -.28], [.25, .08], [.22, .14]], 32), redEnamel).rotation.x = Math.PI / 2;
+          ufoAdd(pod, ufoLatheGeo([[.215, .1], [.27, .3], [.245, .31], [.17, .14], [0, .13]], 32), chrome).rotation.x = Math.PI / 2;
+          for (const z of [-.18, .08]) ufoAdd(pod, ufoTubeGeo(ufoCircle(0, 0, z, .252, 'z', 32), .016, 6, true), chrome);
+          ufoBall(pod, .165, ufoM.cyan, 0, 0, .17, 1, 1, .35);
+          const fl = ufoAdd(pod, ufoLatheGeo([[.16, 0], [.12, .55], [.055, 1.3], [0, 1.9]], 16), ufoM.flame, 0, 0, .2); fl.rotation.x = Math.PI / 2; ufoFlames.push(fl);
+          const f2 = ufoAdd(pod, ufoLatheGeo([[.09, 0], [.055, .4], [0, .95]], 12), ufoM.flame2, 0, 0, .2); f2.rotation.x = Math.PI / 2; ufoFlames.push(f2);
         }
-        ufoBox(ufoHull, .05, .78, .86, ufoM.hullDark, 1.69, .0, .25);
-        ufoBox(ufoHull, .06, .72, .02, ufoM.warm, 1.71, .0, -.2);
-        ufoBox(ufoHull, .06, .72, .02, ufoM.warm, 1.71, .0, .7);
-        ufoBox(ufoHull, .09, .04, .12, ufoM.brass, 1.73, .0, .62);
-        // Articulated landing gear: upper strut, knee knuckle, hydraulic piston and wide footpad
-        for (const [x, z] of [[-1.0, -.9], [1.0, -.9], [-1.0, 1.1], [1.0, 1.1]]) {
-          const leg = ufoBox(ufoHull, .09, .42, .09, ufoM.hullDark, x * .94, -.68, z); leg.rotation.z = -x * .22;
-          ufoBall(ufoHull, .065, ufoM.trim, x * .98, -.84, z); // knee joint knuckle
-          ufoBox(ufoHull, .055, .24, .055, ufoM.trim, x * .99, -.92, z); // hydraulic piston
-          ufoAdd(ufoHull, ufoLatheGeo([[0, -.03], [.24, -.03], [.26, 0], [0, .01]], 20), ufoM.hullDark, x * 1.01, -.96, z); // beveled footpad
-          ufoTubeGeo(ufoCircle(x * 1.01, -.955, z, .18, 'y', 16), .01, 4, true);
+        // swept tail fin with a red beacon
+        {
+          const out = [[0, 0], [.72, 0], [.82, .36], [1.02, .76], [.98, .84], [.78, .82], [.42, .48], [.16, .2]];
+          const pos = [], idx = [], n = out.length, T = .035;
+          for (const s of [-1, 1]) for (const [u, v] of out) pos.push(s * T, v, u);
+          for (let i = 1; i < n - 1; i++) { idx.push(0, i + 1, i); idx.push(n, n + i, n + i + 1); }
+          for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(i, j, n + i, j, n + j, n + i); }
+          const fin = ufoAdd(ufoHull, ufoGeo(pos, idx), redEnamel, 0, .2, 1.95 * 1.0);
+          fin.material = redEnamel;
+          ufoAdd(ufoHull, ufoTubeGeo(out.slice(1, 6).map(([u, v]) => [0, .2 + v, 1.95 + u]), .026, 8), chrome);
+          ufoBlink.push(ufoBall(ufoHull, .055, ufoM.red, 0, 1.04, 2.96));
+        }
+        // whip antenna with a little dish, port side aft
+        {
+          const b = onHull(Math.PI * .72, 2.15, .24);
+          ufoAdd(ufoHull, ufoTubeGeo([b, [b[0] - .1, .85, b[2] + .08], [b[0] - .25, 1.3, b[2] + .22]], .012, 6), chrome);
+          ufoBall(ufoHull, .04, ufoM.amber, b[0] - .25, 1.31, b[2] + .22);
+          ufoAdd(ufoHull, ufoLatheGeo([[0, 0], [.07, .012], [.14, .06]], 24), chrome, b[0] - .1, .85, b[2] + .08).rotation.z = .9;
+        }
+        // one honest repair: a riveted copper plate on the starboard quarter
+        {
+          const pl = [[1.9, .33], [2.02, .3], [2.14, .263], [2.26, .228]];
+          ufoAdd(ufoHull, surf(pl, 10, .62, .9, .008), paint({ color: 0x9c6a3d, roughness: .45, metalness: .7, emissive: 0x160c05, side: 2 }, .6, .3));
+          for (const a of [.645, .73, .81, .875]) for (const [r, y] of [[1.935, .336], [2.22, .252]]) { const p = onHull(a, r, y); ufoBall(ufoHull, .017, ufoM.brass, p[0], p[1], p[2]); }
+        }
+        // starboard hatch: a cream door let into the hull, porthole, grab rail and a fold-down step
+        {
+          ufoAdd(ufoHull, surf([[1.74, .357], [1.95, .30], [2.2, .227], [2.45, .145], [2.63, .082]], 16, -.19, .19, .012), creamEnamel);
+          for (const a of [-.19, .19]) ufoAdd(ufoHull, ufoTubeGeo([onHull(a, 1.74, .375), onHull(a, 1.95, .322), onHull(a, 2.2, .25), onHull(a, 2.45, .167), onHull(a, 2.65, .097)], .017, 6), chrome);
+          const port = onHull(0, 2.1, .292);
+          ufoAdd(ufoHull, ufoTubeGeo(ufoCircle(port[0], port[1], port[2], .15, 'y', 32).map(q => [q[0], q[1] - (q[0] - port[0]) * .3, q[2]]), .022, 8, true), chrome);
+          ufoAdd(ufoHull, ufoLatheGeo([[0, .006], [.14, 0]], 28), ufoM.warm, port[0], port[1] + .004, port[2]).rotation.z = -.29;
+          ufoAdd(ufoHull, ufoTubeGeo([onHull(.14, 2.3, .24), onHull(.14, 2.45, .24), onHull(.14, 2.6, .15)], .012, 6), ufoM.brass);
         }
 
-        // ---- canopy ----
-        const D = UFO_DOME;
-        const dome = ufoAdd(ufoCabin, new lr(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), ufoM.glass, D.cx, D.cy, D.cz);
-        dome.scale.set(D.rx, D.ry, D.rz);
-        const ring = []; for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; ring.push([D.cx + Math.cos(a) * (D.rx + .01), D.cy, D.cz + Math.sin(a) * (D.rz + .01)]); }
-        ufoAdd(ufoCabin, ufoTubeGeo(ring, .035, 8, true), ufoM.brass);
-        for (const a of [0, Math.PI / 2, Math.PI]) {
-          const pts = [];
-          for (let k = 0; k <= 16; k++) { const e = k / 16 * Math.PI / 2; pts.push([D.cx + Math.cos(a) * Math.cos(e) * (D.rx + .012), D.cy + Math.sin(e) * (D.ry + .012), D.cz + Math.sin(a) * Math.cos(e) * (D.rz + .012)]); }
-          ufoAdd(ufoCabin, ufoTubeGeo(pts, .012, 6), ufoM.brass);
+        // -- tripod landing gear (folds up into the belly in flight) --
+        const gear = new xi(); ufoHull.add(gear); ufoShip.userData.gear = gear;
+        for (const a of [-Math.PI / 2, Math.PI / 2 - 1.05, Math.PI / 2 + 1.05]) {
+          const hip = onHull(a, 1.62, -.46), knee = onHull(a, 2.08, -.56), foot = onHull(a, 2.2, -.9);
+          ufoAdd(gear, ufoTubeGeo([hip, onHull(a, 1.9, -.49), knee, onHull(a, 2.17, -.68), foot], .062, 10), chrome);
+          ufoAdd(gear, ufoTubeGeo([onHull(a, 1.2, -.57), onHull(a, 2.05, -.6)], .032, 8), gunmetal);
+          ufoBall(gear, .1, gunmetal, knee[0], knee[1], knee[2]);
+          ufoBall(gear, .11, gunmetal, hip[0], hip[1], hip[2]);
+          ufoAdd(gear, ufoLatheGeo([[0, -.072], [.27, -.07], [.29, -.04], [.22, 0], [.09, .05], [.06, .1], [0, .1]], 32), redEnamel, foot[0], -.9, foot[2]);
+          ufoAdd(gear, ufoTubeGeo(ufoCircle(foot[0], -.94, foot[2], .275, 'y', 32), .016, 6, true), chrome);
         }
-        // Warm dome glow, seen from outside when the lamp is on.
+        // soft contact shadow and the drive's light pooling on the ground while parked
+        const padTex = ufoCanvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 4, 64, 64, 63); g.addColorStop(0, 'rgba(0,0,0,.72)'); g.addColorStop(.55, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+        const poolTex = ufoCanvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, 'rgba(70,200,230,.5)'); g.addColorStop(.3, 'rgba(60,170,220,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+        const shadow = ufoAdd(ufoShip, new ba(6.4, 6.6), new wi({ map: padTex, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0, -.945, 0);
+        shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 2;
+        const pool = ufoAdd(ufoShip, new ba(4.6, 4.8), new wi({ map: poolTex, transparent: true, blending: 2, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4 }), 0, -.935, 0);
+        pool.rotation.x = -Math.PI / 2; pool.renderOrder = 3;
+        ufoShip.userData.ground = [shadow, pool];
+
+        // ---- canopy (the first six cabin children are the canopy assembly) ----
+        const glassMat = new rt({
+          transparent: true, depthWrite: false, side: 2, fog: false, uniforms: ufoEnv,
+          vertexShader: 'varying vec3 vW; varying vec3 vNw; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vNw=normalize(mat3(modelMatrix)*(normal/vec3(1.96,2.56,3.42))); gl_Position=projectionMatrix*viewMatrix*w; }',
+          fragmentShader: UFO_ENV_GLSL + `
+      varying vec3 vW; varying vec3 vNw;
+      void main(){
+        vec3 V=normalize(cameraPosition-vW), N=normalize(vNw); float out_=1.;
+        if(dot(N,V)<0.){ N=-N; out_=.16; }
+        vec3 R=reflect(-V,N);
+        float F=pow(1.-clamp(dot(N,V),0.,1.),3.);
+        float a=(.035+.62*F)*out_;
+        vec3 col=ufoSkyAt(R)*1.15+vec3(.05,.09,.11);
+        // two curved studio-style glints that travel over the bubble as you walk round it
+        float g1=smoothstep(.986,.996,dot(R,normalize(vec3(-.45,.8,-.35))));
+        float g2=smoothstep(.9985,.9998,dot(R,normalize(vec3(.6,.62,.5))));
+        float g=(g1*.45+g2*.8)*out_;
+        col=mix(col, vec3(1.), min(g,1.));
+        gl_FragColor=vec4(col, clamp(a+g*.6,0.,.9));
+      }`
+        });
+        const dome = ufoAdd(ufoCabin, new lr(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), glassMat, D.cx, D.cy, D.cz);
+        dome.scale.set(D.rx, D.ry, D.rz); dome.renderOrder = 4;
+        const ring = []; for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2; ring.push([D.cx + Math.cos(a) * (D.rx + .025), .455, D.cz + Math.sin(a) * (D.rz + .025) * .993]); }
+        ufoAdd(ufoCabin, ufoTubeGeo(ring, .04, 10, true), chrome);
+        for (const a of [-Math.PI / 2 - 1.08, -Math.PI / 2 + 1.08, Math.PI / 2]) {
+          const pts = [];
+          for (let k = 2; k <= 24; k++) { const e = k / 24 * Math.PI / 2; pts.push([D.cx + Math.cos(a) * Math.cos(e) * (D.rx + .012), D.cy + Math.sin(e) * (D.ry + .012), D.cz + Math.sin(a) * Math.cos(e) * (D.rz + .012)]); }
+          ufoAdd(ufoCabin, ufoTubeGeo(pts, .016, 8), chrome);
+        }
         const glowM = new wi({ color: 0xffa550, transparent: true, opacity: .035, blending: 2, depthWrite: false, side: 1, fog: false });
         ufoAdd(ufoCabin, new lr(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), glowM, D.cx, D.cy + .05, D.cz).scale.set(D.rx - .06, D.ry - .08, D.rz - .06);
         ufoLamp.halos.push({ m: glowM, base: .035 });
+        // crown fitting where the ribs would meet
+        ufoAdd(ufoCabin, ufoLatheGeo([[0, .03], [.09, .012], [.11, -.02], [0, -.02]], 24), chrome, D.cx, D.cy + D.ry - .022, D.cz);
 
-        // ---- cabin: floor, rug, seats, curved dashboard ----
-        const FLOOR = .4;
-        ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [1.22, 0], [1.26, -.08], [0, -.08]], 48), ufoM.floor, 0, FLOOR, -.1).scale.set(1, 1, 1.38);
-        ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [.9, 0], [.93, .015], [0, .015]], 40), ufoM.wool, -.1, FLOOR + .005, .15).scale.set(1, 1, 1.3);
-        const seat = (sx, z, mat) => {
-          ufoBox(ufoCabin, .34, .3, .34, ufoM.hullDark, sx, FLOOR + .15, z);           // pedestal
-          ufoBox(ufoCabin, .58, .13, .56, mat, sx, FLOOR + .36, z);                    // cushion
-          // Trace of care: polished outer leather edge where pilot slides in
-          if (sx < 0) ufoBox(ufoCabin, .03, .07, .50, ufoM.seatWorn, sx - .275, FLOOR + .375, z);
-          const back = ufoBox(ufoCabin, .56, .6, .12, mat, sx, FLOOR + .72, z + .34); back.rotation.x = .12;
-          ufoBall(ufoCabin, .14, mat, sx, FLOOR + 1.05, z + .38, 1.2, .8, .6);        // headrest
-          for (const s2 of [-1, 1]) ufoBox(ufoCabin, .07, .16, .44, ufoM.seatDark, sx + s2 * .33, FLOOR + .52, z + .02);   // armrests
-          ufoAdd(ufoCabin, ufoTubeGeo([[sx - .26, FLOOR + .435, z - .24], [sx - .26, FLOOR + .435, z + .24]], .007, 4), ufoM.cream);   // stitch lines
-          ufoAdd(ufoCabin, ufoTubeGeo([[sx + .26, FLOOR + .435, z - .24], [sx + .26, FLOOR + .435, z + .24]], .007, 4), ufoM.cream);
-          ufoAdd(ufoCabin, ufoTubeGeo([[sx - .2, FLOOR + .74, z + .275], [sx + .2, FLOOR + .74, z + .275]], .007, 4), ufoM.cream);
-        };
-        seat(-.42, .15, ufoM.seat); seat(.42, .15, ufoM.seat);
-        ufoBox(ufoCabin, .5, .04, .34, ufoM.blanket, .42, FLOOR + .45, .06).rotation.x = -.04;
-        // Dashboard: one curved console wrapped around the pilot, brass trim, instruments on its slope.
-        const DX = -.1, DZ = .3;
-        const dash = ufoAdd(ufoCabin, ufoLatheGeo([[.98, FLOOR], [.98, .82], [1.04, .95], [1.18, .99], [1.3, .93], [1.32, FLOOR]], 40, Math.PI - .8, Math.PI + .8), ufoM.dash, DX, 0, DZ);
-        dash.material = ufoM.dash;
-        const trim = []; for (let k = 0; k <= 30; k++) { const a = Math.PI - .8 + k / 30 * 1.6; trim.push([DX + Math.sin(a) * 1.2, 1.0, DZ + Math.cos(a) * 1.2]); }
-        ufoAdd(ufoCabin, ufoTubeGeo(trim, .011, 6), ufoM.brass);
-        const onDash = (phi, r, y) => [DX + Math.sin(phi) * r, y, DZ + Math.cos(phi) * r];
-        // instrument cluster (live canvas): speed, altitude, fuel
-        ufoDash.cluster = ufoGaugeCanvas(512, 240);
-        const clM = new ji({ map: ufoDash.cluster.tx, roughness: .5, emissive: 0xffffff, emissiveMap: ufoDash.cluster.tx, emissiveIntensity: .9 });
-        ufoLamp.dashMats.push(clM);
-        let p = onDash(Math.PI + .22, 1.14, 1.012);
-        const cl = ufoAdd(ufoCabin, new ba(.62, .29), clM, p[0], p[1], p[2]); cl.rotation.set(-.5, -.22, 0);
-        ufoAdd(ufoCabin, ufoTubeGeo([[-.31, -.145, 0], [.31, -.145, 0], [.31, .145, 0], [-.31, .145, 0]].map(q => { const v = new P(q[0], q[1], .004).applyEuler(cl.rotation); return [p[0] + v.x, p[1] + v.y, p[2] + v.z]; }), .009, 6, true), ufoM.brass);
-        // Trace of care: paper tape strip on console beside gauge cluster with faint handwritten alignment mark
-        p = onDash(Math.PI + .42, 1.15, 1.002);
-        const tape = ufoBox(ufoCabin, .07, .002, .026, ufoM.tape, p[0], p[1] + .002, p[2]); tape.rotation.y = Math.PI + .42;
-        ufoBox(ufoCabin, .004, .003, .018, ufoM.dash, p[0], p[1] + .003, p[2]).rotation.y = Math.PI + .42; // pencil tick
-        // nav screen (live): bearing and distance to the outpost
-        ufoDash.nav = ufoGaugeCanvas(256, 192);
-        const nvM = new ji({ map: ufoDash.nav.tx, roughness: .4, emissive: 0xffffff, emissiveMap: ufoDash.nav.tx, emissiveIntensity: .9 });
-        ufoLamp.dashMats.push(nvM);
-        p = onDash(Math.PI - .38, 1.14, 1.012);
-        const nv = ufoAdd(ufoCabin, new ba(.32, .24), nvM, p[0], p[1], p[2]); nv.rotation.set(-.5, .3, 0);
-        ufoAdd(ufoCabin, ufoTubeGeo([[-.16, -.12, 0], [.16, -.12, 0], [.16, .12, 0], [-.16, .12, 0]].map(q => { const v = new P(q[0], q[1], .004).applyEuler(nv.rotation); return [p[0] + v.x, p[1] + v.y, p[2] + v.z]; }), .008, 6, true), ufoM.brass);
-        // switch bank on the pilot's left: three toggles and the large CABIN LAMP rocker
-        for (let k = 0; k < 3; k++) {
-          p = onDash(Math.PI + .62 + k * .09, 1.17, 1.0);
-          ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [.022, 0], [.016, .05], [0, .055]], 10), ufoM.brass, p[0], p[1], p[2]).rotation.set(0, 0, (k - 1) * .25);
-        }
-        p = onDash(Math.PI + .62 - .12, 1.17, 1.0);
-        ufoBox(ufoCabin, .1, .014, .07, ufoM.hullDark, p[0], p[1] - .005, p[2]).rotation.y = Math.PI + .5;
-        ufoBox(ufoCabin, .06, .016, .06, ufoM.brass, p[0], p[1] + .006, p[2]).rotation.y = Math.PI + .5; // switch bezel
-        // The physical rocker switch: thumb wear on upper surface
-        const sw = ufoBox(ufoCabin, .044, .028, .048, ufoM.cream, p[0], p[1] + .02, p[2]);
-        sw.rotation.y = Math.PI + .5;
-        ufoBox(ufoCabin, .036, .004, .022, ufoM.seatDark, p[0], p[1] + .033, p[2]).rotation.y = Math.PI + .5; // worn thumb scuff
-        ufoLamp.switchMesh = sw; ufoLamp.switchBase = sw.rotation.clone();
-        // old radio, mug, brass compass, and a faint coffee mug ring stain
-        p = onDash(Math.PI - .85, 1.17, .995);
-        ufoBox(ufoCabin, .26, .09, .1, ufoM.seatDark, p[0], p[1] + .04, p[2]).rotation.y = Math.PI - .85 + Math.PI;
-        ufoBall(ufoCabin, .018, ufoM.amber, p[0] - .06, p[1] + .08, p[2] + .01);
-        p = onDash(Math.PI - .62, 1.22, .99);
-        ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [.04, 0], [.045, .09], [.0, .09]], 14), ufoM.cream, p[0], p[1], p[2]);
-        // Trace of care: coffee ring where a mug stood
-        p = onDash(Math.PI - .72, 1.16, .995);
-        ufoAdd(ufoCabin, ufoTubeGeo(ufoCircle(p[0], p[1] + .001, p[2], .036, 'y', 20), .002, 4, true), ufoM.mugStain);
-        p = onDash(Math.PI + .03, 1.2, .995);
-        ufoAdd(ufoCabin, ufoLatheGeo([[0, 0], [.05, 0], [.052, .014], [0, .014]], 20), ufoM.brass, p[0], p[1], p[2]);
-        // overhead: brass pendant lamp and a strand of warm bulbs
-        ufoAdd(ufoCabin, ufoTubeGeo([[.15, 1.8, .05], [.15, 1.66, .05]], .006, 4), ufoM.brass);
-        ufoAdd(ufoCabin, ufoLatheGeo([[.03, 0], [.08, -.02], [.17, -.14], [.18, -.16]], 24), ufoM.brass, .15, 1.66, .05);
-        const pendant = ufoBall(ufoCabin, .055, ufoM.bulb, .15, 1.52, .05, 1, 1.1, 1);
-        const ph = new wi({ color: 0xffb25a, transparent: true, opacity: .09, blending: 2, depthWrite: false });
-        ufoBall(ufoCabin, .13, ph, .15, 1.52, .05); ufoLamp.halos.push({ m: ph, base: .09 });
-        const str = [];
-        for (let i = 0; i < 24; i++) {
-          const a = i / 24 * Math.PI * 2, sag = .06 * Math.abs(Math.sin(i / 24 * Math.PI * 6));
-          const q = [D.cx + Math.cos(a) * .72, 1.56 - sag, D.cz + Math.sin(a) * .98];
-          str.push(q); ufoBall(ufoCabin, .017, ufoM.bulb, q[0], q[1], q[2]);
-        }
-        ufoAdd(ufoCabin, ufoTubeGeo(str.concat([str[0]]), .004, 4), ufoM.hullDark);
+        ufoBuildCockpit(chrome);
 
-        // lights: one amber lamp, a faint dash glow, engine light while thrusting
-        const lamp = new Pn(0xffb05a, 7, 9, 1.7); lamp.position.set(.15, 1.5, .05); ufoCabin.add(lamp); ufoLamp.lamp = lamp;
-        const glow = new Pn(0xffc27a, 1.1, 3.4, 2); glow.position.set(-.1, 1.0, -.55); ufoCabin.add(glow); ufoLamp.glow = glow;
-        const eng2 = new Pn(0x68f0ff, 0, 16, 2); eng2.position.set(0, .05, 3.2); ufoHull.add(eng2);
+        const eng2 = new Pn(0x68f0ff, 0, 16, 2); eng2.position.set(0, .05, 3.4); ufoHull.add(eng2);
         ufoShip.userData.engineLight = eng2;
       })();
       Nt.add(ufoShip);
@@ -20021,7 +20251,7 @@ void main() {
         return [bd, by];
       }
       function spH(x, z) {
-        let h = SPT.floor + (Hm(x * .021 + 3, z * .021 + 9) - .5) * 12;
+        let h = SPT.floor + (Hm(x * .021 + 3, z * .021 + 9) - .5) * 30 + Math.pow(1 - Math.abs(Hm(x * .05 + 13, z * .05 + 2) * 2 - 1), 2) * 16 - 8;
         for (let i = 0; i < SPP.length; i++) {
           const p = SPP[i], d = spSdf(x, z, p);
           if (d <= 0) continue;
@@ -20039,8 +20269,9 @@ void main() {
       // Absolute-coordinate helpers used by the rest of the game.
       function spGroundH(x, z) {
         const lx = x - SP.ax, lz = z - SP.az;
-        if (lx < SPT.x0 || lx > SPT.x1 || lz < SPT.z0 || lz > SPT.z1) return null;
-        return SP.py + spH(lx, lz);
+        if (spRockT(lx, lz) > .985) return null;
+        const t = spRockT(lx, lz), h = spH(lx, lz);
+        return SP.py + (t > .9 ? Math.max(h - (t - .9) * 500, -80) : h);
       }
       function spWalkable(lx, lz) {
         if (lx < SPT.fx0 || lx > SPT.fx1 || lz < SPT.fz0 || lz > SPT.fz1) return false;
@@ -20081,9 +20312,9 @@ void main() {
       }
 
       // ---- the ground shader: strata rock plus procedural paving, baked glow and AO ----
-      const SP_GROUND_VS = `varying vec3 vL; varying vec3 vN; uniform vec3 uOff;
-  void main(){ vL = position - uOff; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
-      const SP_GROUND_FS = `varying vec3 vL; varying vec3 vN;
+      const SP_GROUND_VS = `varying vec3 vL; varying vec3 vN; varying vec3 vW; uniform vec3 uOff;
+  void main(){ vL = position - uOff; vW = (modelMatrix*vec4(position,1.)).xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+      const SP_GROUND_FS = `varying vec3 vL; varying vec3 vN; varying vec3 vW;
   uniform vec3 uSun; uniform sampler2D uLM; uniform sampler2D uAO; uniform vec4 uLMr; uniform float uTime; uniform float uBody;
   #define NZ 24
   #define NS 14
@@ -20102,19 +20333,33 @@ void main() {
     return col*(.64+.36*c)*(1.-.18*crat);
   }
   float lnA(float d, float w){ float a=fwidth(d)+1e-4; return 1.-smoothstep(w, w+a, abs(d)); }
+  float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+  float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+    return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+               mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  // relief in metres: broad buttresses, faces broken along joints, then grit
+  float gNear = 1.;
+  float rockH(vec3 p){
+    vec3 q = p + (vec3(n3(p*.11), n3(p*.11+5.), n3(p*.11+9.))-.5)*4.;
+    float a = 1.-abs(n3(q*vec3(.16,.07,.16))*2.-1.);
+    float b = 1.-abs(n3(q*vec3(.45,.30,.45)+3.)*2.-1.);
+    return a*a*2.6 + b*b*.8 + n3(q*1.7)*.16*gNear;
+  }
   vec3 rockCol(vec3 p, vec3 n){
-    float warp = vn(p.xz*.045)*8. + vn(p.xz*.17)*1.6 + vn(vec2(p.x+p.z,p.y)*.32)*.7;
-    float s = p.y*.28 + warp;
+    float warp = n3(p*.022)*22. + n3(p*.09)*3.;
+    float s = p.y*.19 + warp*.35;
     float band = floor(s), f = fract(s);
-    float r1 = h21(vec2(band,3.1)), r2 = h21(vec2(band,9.7));
-    vec3 cA = mix(vec3(.28,.21,.31), vec3(.41,.29,.29), r1);
-    vec3 cB = mix(vec3(.21,.22,.33), vec3(.31,.28,.37), r2);
-    vec3 c = mix(cA, cB, smoothstep(.25,.75,h21(vec2(band,1.3))));
-    c *= .84 + .20*smoothstep(0.,.18,f)*(1.-smoothstep(.82,1.,f));
-    float grain = vn(p.xz*1.6 + p.y*.9)*.6 + vn(p.xz*5.3 - p.y*2.)*.4;
-    c *= .78 + .42*grain;
-    float up = smoothstep(.5,.9,n.y);
-    c = mix(c, c*vec3(.92,1.0,.95)*(.9+.25*vn(p.xz*.7)), up*.55);
+    float r1 = h21(vec2(band,3.1)), r2 = h21(vec2(band+1.,3.1));
+    float layer = mix(r1, r2, smoothstep(.7,1.,f));
+    vec3 c = mix(vec3(.155,.118,.165), vec3(.335,.225,.215), layer);
+    c = mix(c, vec3(.165,.175,.26), smoothstep(.40,.72,n3(p*.028+7.))*.8);
+    c = mix(c, vec3(.42,.29,.22), smoothstep(.62,.80,n3(p*.045+vec3(0.,p.y*.03,0.)+19.))*.6);
+    c *= .74 + .5*n3(p*.21) ;
+    c *= mix(1., .82 + .36*n3(p*1.3+n3(p*.4)*2.), gNear);
+    float crack = smoothstep(.0,.09,abs(n3(p*vec3(.5,.14,.5)+n3(p*.9)*.8)-.5));
+    c *= mix(.9, .60 + .40*crack, .25+.75*gNear);
+    float up = smoothstep(.55,.95,n.y);
+    c = mix(c, vec3(.30,.255,.30)*(.7+.55*n3(p*.6))*(.85+.3*n3(p*3.1)), up*.72);
     return c;
   }
   vec3 paving(int k, vec2 lp, vec4 a, float depth, vec2 wp, inout vec3 em){
@@ -20139,23 +20384,35 @@ void main() {
   }
   void main(){
     vec3 N = normalize(vN); vec3 p = vL;
+    gNear = 1. - smoothstep(90., 340., length(vW - cameraPosition));
     vec3 base = uBody > .5 ? bodyCol(p) : rockCol(p, N); vec3 em = vec3(0.);
+    vec3 Ng = N;
+    {
+      float dist = length(vW - cameraPosition);
+      float hb = rockH(p);
+      vec3 dpx = dFdx(vW), dpy = dFdy(vW), r1 = cross(dpy, N), r2 = cross(N, dpx);
+      float det = dot(dpx, r1);
+      vec3 grad = sign(det) * (dFdx(hb)*r1 + dFdy(hb)*r2);
+      float flatness = uBody > .5 ? 0. : smoothstep(.93, .985, N.y);
+      N = normalize(abs(det)*N - grad*(1.-flatness)*(1.-smoothstep(500.,1400.,dist))*1.15);
+      base *= mix(1., .55 + .38*hb, (1.-flatness)*.7);
+    }
     if (uBody < .5) {
       int kind = 0; vec2 lpk = vec2(0.); vec4 ak = vec4(0.); float dk = 0.;
       for (int i=0;i<NZ;i++){ vec4 a=uZa[i]; vec4 b=uZb[i]; if (b.x<.5) continue; vec2 lp = p.xz - a.xy; float sd;
         if (a.w < 0.) sd = length(lp) - a.z; else { vec2 q = abs(lp) - a.zw + b.y; sd = length(max(q,0.)) + min(max(q.x,q.y),0.) - b.y; }
         if (sd < 0.) { kind = int(b.x+.5); lpk = lp; ak = a; dk = -sd; } }
-      if (kind > 0 && N.y > .72) base = paving(kind, lpk, ak, dk, p.xz, em);
+      if (kind > 0 && Ng.y > .72) { base = paving(kind, lpk, ak, dk, p.xz, em); N = Ng; }
       for (int i=0;i<NS;i++){ vec4 s=uSg[i]; if (uSw[i]<.1) continue; vec2 v=s.zw-s.xy; float L=length(v); vec2 u=v/L; vec2 d=p.xz-s.xy; float t=dot(d,u); float o=dot(d,vec2(-u.y,u.x));
-        if (t>-.5 && t<L+.5 && abs(o)<uSw[i]*.5+.35 && N.y>.7) {
-          float inside=step(abs(o),uSw[i]*.5); float tr=fract(t/.42); vec3 sc=mix(vec3(.34,.31,.38),vec3(.47,.42,.46),h21(vec2(floor(t/.42),float(i)+1.)))*(.9+.2*vn(p.xz*6.));
+        if (t>-.5 && t<L+.5 && abs(o)<uSw[i]*.5+.35 && Ng.y>.7) {
+          N = Ng; float inside=step(abs(o),uSw[i]*.5); float tr=fract(t/.42); vec3 sc=mix(vec3(.34,.31,.38),vec3(.47,.42,.46),h21(vec2(floor(t/.42),float(i)+1.)))*(.9+.2*vn(p.xz*6.));
           sc *= .55+.45*smoothstep(0.,.18,tr)*(1.-.35*smoothstep(.8,1.,tr)); float edge=smoothstep(uSw[i]*.5-.35,uSw[i]*.5,abs(o));
           vec3 sc2 = mix(sc, vec3(.12,.1,.16), edge*.8); em += vec3(.2,.8,.9)*smoothstep(uSw[i]*.5-.12,uSw[i]*.5-.02,abs(o))*inside*.5;
           base = mix(base, sc2, inside*.96 + (1.-inside)*.4); } }
     }
-    vec3 amb = mix(vec3(.10,.08,.15), vec3(.17,.15,.27), N.y*.5+.5);
+    vec3 amb = mix(vec3(.065,.05,.10), vec3(.17,.15,.27), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
-    vec3 col = base*(amb + vec3(1.,.95,.88)*sd*.5);
+    vec3 col = base*(amb + vec3(1.,.90,.80)*sd*(Ng.y > .97 ? .5 : .78));
     if (uBody < .5) {
       vec2 uv = (p.xz-uLMr.xy)*uLMr.zw;
       if (uv.x>0. && uv.x<1. && uv.y>0. && uv.y<1.) {
@@ -20166,6 +20423,9 @@ void main() {
       }
     }
     col += em;
+    // earthshine: the big blue planet lights everything that faces it, so the keel never goes dead black
+    float es = max(dot(N, vec3(0., -.59, .81)), 0.);
+    col += (base + .02) * vec3(.05, .13, .34) * es * (.25 + .5 * step(.5, uBody) + .35 * (1. - smoothstep(-60., -10., p.y)));
     gl_FragColor = vec4(pow(col, vec3(.9)), 1.);
   }`;
       function spMakeGroundMaterial(body, maps) {
@@ -20209,14 +20469,45 @@ void main() {
         const tex = c => { const t = new qt(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = 1006; t.magFilter = 1006; t.needsUpdate = true; return t; };
         return { lm: tex(lc), ao: tex(ac), r: [x0, z0, 1 / sx, 1 / sz] };
       }
+      // The whole asteroid is one closed rock: a polar grid whose top is the town's height field and whose
+      // rim breaks into crags and rolls under into a lumpy keel.
+      const SPA = { cx: 6, cz: -20, a: 205, b: 142, n: 2.5 };
+      function spRockT(x, z) { return Math.pow(Math.pow(Math.abs(x - SPA.cx) / SPA.a, SPA.n) + Math.pow(Math.abs(z - SPA.cz) / SPA.b, SPA.n), 1 / SPA.n); }
+      function spLump(x, y, z) { return (Hm(x + y * .73 + 11, z - y * .51 + 4) + Hm(z * .8 - y + 27, x * .8 + y * .4 + 9)) * .5 - .5; }
       function spBuildTerrainMesh(mat) {
-        const xs = spAxis(SPT.x0, SPT.x1, SPT.fx0, SPT.fx1, SPT.fine, 1.3, 20), zs = spAxis(SPT.z0, SPT.z1, SPT.fz0, SPT.fz1, SPT.fine, 1.3, 20);
-        const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 3; pos[k] = xs[i]; pos[k + 1] = spH(xs[i], zs[j]); pos[k + 2] = zs[j]; }
+        const NA = 440, NT = 120, NU = 44, rows = NT + 1 + NU, pos = new Float32Array(NA * rows * 3);
+        for (let i = 0; i < NA; i++) {
+          const th = i / NA * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th);
+          const k = Math.pow(Math.pow(Math.abs(c) / SPA.a, SPA.n) + Math.pow(Math.abs(sn) / SPA.b, SPA.n), -1 / SPA.n);
+          const jag = 1 + (Hm(c * 5.5 + 3, sn * 5.5 + 8) - .5) * .17 + (Hm(c * 17 + 1, sn * 17) - .5) * .055;
+          const rimY = -100 + (Hm(c * 3 + 20, sn * 3 + 2) - .5) * 40 + (Hm(c * 11, sn * 11 + 5) - .5) * 14;
+          let ex = 0, ez = 0;
+          for (let j = 0; j <= NT; j++) {
+            const t = j / NT, w = ufoSmooth(.9, 1, t);
+            const r = k * t * (1 + (jag - 1) * ufoSmooth(.86, 1, t));
+            const x = SPA.cx + c * r, z = SPA.cz + sn * r;
+            let y = spH(x, z); if (w > 0) y = y * (1 - w * w) + rimY * w * w;
+            const o = (j * NA + i) * 3; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+            ex = x; ez = z;
+          }
+          for (let u = 1; u <= NU; u++) {
+            const f = u / NU, a = f * Math.PI / 2;
+            const shrink = u === NU ? 0 : Math.pow(Math.cos(a), .72);
+            let x = SPA.cx + (ex - SPA.cx) * shrink, z = SPA.cz + (ez - SPA.cz) * shrink;
+            let y = rimY - 92 * Math.pow(Math.sin(a), 1.35);
+            const amp = Math.sin(Math.min(1, f * 3) * Math.PI / 2) * (1 - f * f * .8);
+            const l = spLump(x * .034, y * .034, z * .034) * 46 + spLump(x * .1, y * .1, z * .1) * 17 + spLump(x * .29, y * .29, z * .29) * 5;
+            x += c * l * amp * .8; z += sn * l * amp * .8; y += l * amp * .75;
+            y -= Math.pow(Math.max(0, Hm(x * .045 + 60, z * .045) - .62), 1.3) * 190 * Math.sin(a) * (u === NU ? 0 : 1);
+            if (u === NU) y = -196;
+            const o = ((NT + u) * NA + i) * 3; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+          }
+        }
+        const idx = new Uint32Array(NA * (rows - 1) * 6);
         let q = 0;
-        for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-          const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
-          idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d;
+        for (let j = 0; j < rows - 1; j++) for (let i = 0; i < NA; i++) {
+          const a = j * NA + i, b = j * NA + (i + 1) % NA, c = a + NA, d = b + NA;
+          idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c;
         }
         const g = new It(); g.setAttribute('position', new Et(pos, 3)); g.setIndex(new Et(idx, 1)); g.computeVertexNormals();
         g.computeBoundingSphere();
@@ -20278,81 +20569,306 @@ void main() {
         spGroup.userData.ground = mesh;
       }
 
+      const SP_NOISE = `
+      float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+      float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+        return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+                   mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      float fbm(vec3 p, int oct){ float s=0., a=.5, t=0.; for(int k=0;k<8;k++){ if(k>=oct) break; s+=a*n3(p); t+=a; p=p*2.03+vec3(7.13,3.71,5.29); a*=.5; } return s/t; }
+`;
+      // Vertex bake for the town: contact shading near the ground and under overhangs, plus the colour that
+      // neighbouring neon throws onto walls. Costs no lights and nothing per frame.
+      function spBakeHook(shader) {
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute vec4 aBake; varying vec4 vBake; varying vec3 vSpW;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = aBake; vSpW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>
+      varying vec4 vBake; varying vec3 vSpW;
+      float spH3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+      float spN3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+        return mix(mix(mix(spH3(i),spH3(i+vec3(1,0,0)),f.x),mix(spH3(i+vec3(0,1,0)),spH3(i+vec3(1,1,0)),f.x),f.y),
+                   mix(mix(spH3(i+vec3(0,0,1)),spH3(i+vec3(1,0,1)),f.x),mix(spH3(i+vec3(0,1,1)),spH3(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+          .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      {
+        float grime = spN3(vSpW*1.7)*.6 + spN3(vSpW*7.)*.4;
+        float wear = .86 + .28*grime;
+        reflectedLight.indirectDiffuse *= vBake.a * wear;
+        reflectedLight.directDiffuse *= mix(1., vBake.a, .6) * wear;
+        totalEmissiveRadiance *= mix(1., vBake.a, .3);
+        totalEmissiveRadiance += diffuseColor.rgb * vBake.rgb * wear;
+        float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+        reflectedLight.indirectSpecular += vec3(.055, .085, .24) * rim * vBake.a;
+      }`);
+      }
+      function spBakeLight(root, skip) {
+        root.updateMatrixWorld(true);
+        const lin = v => Math.pow(v / 255, 2.2);
+        const glows = spGlows.map(g => ({ x: g.x, y: g.y + 2.2, z: g.z, r: g.r * 1.25, k: g.a, cr: lin(g.c >> 16 & 255), cg: lin(g.c >> 8 & 255), cb: lin(g.c & 255) }));
+        const mats = new Map(), list = [], v = new P(), n = new P();
+        root.traverse(o => {
+          if (!o.isMesh || o.isInstancedMesh || !o.material || !o.material.isMeshStandardMaterial || skip.has(o.material)) return;
+          list.push(o);
+        });
+        for (const m of list) {
+          const g = m.geometry.clone(), pos = g.attributes.position, nor = g.attributes.normal;
+          if (!nor) continue;
+          const out = new Float32Array(pos.count * 4), mw = m.matrixWorld;
+          for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(mw); n.fromBufferAttribute(nor, i).transformDirection(mw);
+            const x = v.x - SP.ax, y = v.y - SP.py, z = v.z - SP.az;
+            const h = y - spH(x, z);
+            let ao = .48 + .52 * ufoSmooth(-.15, 1.9, h);
+            if (n.y < 0) ao *= 1 + n.y * .38;
+            let r = 0, gg = 0, b = 0;
+            for (let j = 0; j < glows.length; j++) {
+              const q = glows[j], dx = q.x - x, dy = q.y - y, dz = q.z - z, d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 >= q.r * q.r) continue;
+              const d = Math.sqrt(d2) + 1e-4, f = 1 - d / q.r;
+              const face = Math.max(0, (n.x * dx + n.y * dy + n.z * dz) / d * .75 + .25);
+              const w = q.k * f * f * face * 1.5;
+              r += q.cr * w; gg += q.cg * w; b += q.cb * w;
+            }
+            const peak = Math.max(r, gg, b), lim = peak > 0 ? 1 / (1 + peak * 1.3) : 1;
+            out[i * 4] = r * lim * 1.3; out[i * 4 + 1] = gg * lim * 1.3; out[i * 4 + 2] = b * lim * 1.3; out[i * 4 + 3] = ao;
+          }
+          g.setAttribute('aBake', new Et(out, 4));
+          m.geometry = g;
+          let mm = mats.get(m.material);
+          if (!mm) { mm = m.material.clone(); mm.onBeforeCompile = spBakeHook; mats.set(m.material, mm); }
+          m.material = mm;
+        }
+        return list.length;
+      }
+      // Coloured pinpoints for the strip, so it reads as a place from kilometres out.
+      function spBeacons(parent) {
+        const pts = spGlows.filter(g => g.a >= .2), pos = new Float32Array(pts.length * 3), col = new Float32Array(pts.length * 3);
+        pts.forEach((g, i) => {
+          pos.set([SP.ax + g.x, SP.py + g.y + 4, SP.az + g.z], i * 3);
+          col.set([(g.c >> 16 & 255) / 255, (g.c >> 8 & 255) / 255, (g.c & 255) / 255], i * 3);
+        });
+        const geo = new It(); geo.setAttribute('position', new Et(pos, 3)); geo.setAttribute('aCol', new Et(col, 3));
+        const mat = new rt({
+          transparent: true, blending: 2, depthWrite: false, fog: false, uniforms: { uPR: { value: mn.getPixelRatio() } },
+          vertexShader: 'attribute vec3 aCol; uniform float uPR; varying vec3 vC; varying float vA; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vA=smoothstep(350.,1100.,-mv.z); vC=aCol; gl_PointSize=vA>0.?3.4*uPR:0.; gl_Position=projectionMatrix*mv; }',
+          fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 p=gl_PointCoord*2.-1.; float a=exp(-dot(p,p)*3.)*vA; gl_FragColor=vec4(vC*a*1.8,1.); }'
+        });
+        const o = new or(geo, mat); o.frustumCulled = false; o.renderOrder = 7; parent.add(o);
+      }
+
       function spBuild() {
         if (spBuilt) return; spBuilt = true;
         const spT0 = performance.now();
         const rnd = Vm(5150);
-        // Nebula dome.
-        const neb = new dt(new lr(100000, 32, 20), new rt({
-          side: 1, depthWrite: false, depthTest: true, fog: false,
-          vertexShader: 'varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-          fragmentShader: `varying vec3 vD;
-      float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-      float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
-        return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
-                   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
-      float fbm(vec3 p){ float s=0., a=.5; for(int k=0;k<3;k++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s*1.14; }
-      void main(){ vec3 d=normalize(vD);
-        float a=fbm(d*2.2+3.), b=fbm(d*3.1+19.), c=fbm(d*1.4-8.);
-        vec3 col=vec3(.008,.008,.022);
-        col+=vec3(.55,.08,.62)*smoothstep(.5,.85,a)*.46;
-        col+=vec3(.05,.42,.62)*smoothstep(.52,.9,b)*.38;
-        col+=vec3(.9,.25,.28)*smoothstep(.62,.95,c)*.2;
-        gl_FragColor=vec4(col,1.); }`}));
-        neb.renderOrder = 5; neb.frustumCulled = false; spFollow.add(neb);
-        // Dense coloured stars.
-        const sp = new Float32Array(6000 * 3), sc = new Float32Array(6000 * 3);
-        for (let i = 0; i < 6000; i++) {
-          const a = rnd() * Math.PI * 2, e = Math.acos(rnd() * 2 - 1), r = 80000;
-          sp[i * 3] = r * Math.sin(e) * Math.cos(a); sp[i * 3 + 1] = r * Math.cos(e); sp[i * 3 + 2] = r * Math.sin(e) * Math.sin(a);
-          const t = rnd(), b = .55 + rnd() * .45;
-          sc[i * 3] = b * (t < .3 ? .7 : 1); sc[i * 3 + 1] = b * (t < .3 ? .85 : .9); sc[i * 3 + 2] = b * (t > .6 ? .75 : 1);
+        // ---- sky, stars and Earth: baked once on the GPU, then sampled ----
+        const spBake = (w, h, frag, uniforms = {}) => {
+          const tgt = new wt(w, h, { depthBuffer: false, minFilter: Bt, magFilter: Bt });
+          const quad = new In(new rt({
+            uniforms, depthTest: false, depthWrite: false,
+            vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+            fragmentShader: SP_NOISE + `varying vec2 vUv;
+      vec3 dirOf(){ float lon=(vUv.x-.5)*6.2831853, lat=(vUv.y-.5)*3.14159265; return vec3(cos(lat)*cos(lon), sin(lat), cos(lat)*sin(lon)); }` + frag
+          }));
+          const prev = mn.getRenderTarget(); mn.setRenderTarget(tgt); quad.render(mn); mn.setRenderTarget(prev);
+          quad.material.dispose(); quad.dispose();
+          return tgt.texture;
+        };
+        const GAL = 'vec3(.42,.64,.644)';   // galactic pole, shared by the sky bake and the star field
+        const skyTex = spBake(2048, 1024, `
+      void main(){
+        vec3 d=dirOf(); vec3 g=normalize(${GAL});
+        vec3 w=vec3(fbm(d*2.3+1.7,4), fbm(d*2.3+9.2,4), fbm(d*2.3+4.4,4))-.5;
+        vec3 col=vec3(.0035,.0048,.0135);
+        col+=vec3(.004,.005,.016)*fbm(d*1.3+2.,3);
+        // the galaxy: a soft band with star clouds, broken by dark dust lanes
+        float lat=dot(d,g);
+        float band=exp(-pow((lat+w.x*.16)/.19,2.));
+        float core=pow(max(0.,dot(d,normalize(vec3(-.82,.30,.49)))),6.);
+        float clouds=fbm(d*6.5+w*2.2,6);
+        float fine=fbm(d*26.+w*3.,4);
+        col+=mix(vec3(.030,.036,.072), vec3(.115,.078,.062), core)*band*smoothstep(.28,.78,clouds)*(1.+1.4*core)*(.55+.9*fine);
+        float dust=fbm(d*7.5+w*3.4+vec3(31.),6);
+        float lane=exp(-pow((lat+w.y*.22-.015)/.075,2.))*smoothstep(.42,.72,dust);
+        col*=1.-.78*lane;
+        col+=vec3(.012,.004,.006)*lane*band;
+        // two emission nebulae, each with a bright heart, filaments and dark pillars
+        for(int i=0;i<2;i++){
+          vec3 c = i==0 ? normalize(vec3(.30,.34,-.89)) : normalize(vec3(-.93,.16,-.33));
+          float size = i==0 ? .42 : .33;
+          vec3 q=d+w*.42+ (vec3(fbm(d*6.+3.,4),fbm(d*6.+8.,4),fbm(d*6.+13.,4))-.5)*.16;
+          float r=length(q-c)/size;
+          float body=exp(-r*r*1.25);
+          if(body<.004) continue;
+          float f=fbm(q*7.+float(i)*11.,6);
+          float ridge=1.-abs(fbm(q*9.+float(i)*5.+21.,5)*2.-1.);
+          float fil=pow(clamp(ridge,0.,1.),5.);
+          float heart=exp(-r*r*6.);
+          vec3 outer = i==0 ? vec3(.20,.018,.17) : vec3(.006,.085,.13);
+          vec3 inner = i==0 ? vec3(.62,.17,.16)  : vec3(.07,.36,.34);
+          vec3 edge  = i==0 ? vec3(.085,.04,.30) : vec3(.03,.05,.20);
+          vec3 nc=mix(edge,outer,smoothstep(.1,.75,body));
+          nc=mix(nc,inner,heart);
+          float dens=body*smoothstep(.30,.82,f)*1.25 + fil*body*.75 + heart*.3*f;
+          float pillar=smoothstep(.50,.66,fbm(q*11.+vec3(7.,2.,5.),6))*smoothstep(.02,.5,body);
+          col+=nc*dens*(1.-.86*pillar);
+          col+=vec3(1.,.72,.55)*pow(fil,2.)*heart*.35*(1.-pillar);
         }
-        const sg = new It(); sg.setAttribute('position', new Et(sp, 3)); sg.setAttribute('color', new Et(sc, 3));
-        const stars = new or(sg, new Qi({ size: 3.2, map: ufoStarDiscTex, transparent: true, alphaTest: 0.02, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false }));
-        stars.frustumCulled = false; stars.renderOrder = 6; spFollow.add(stars);
-        // The sun.
+        // unresolved stars
+        float sn=h31(floor(d*720.));
+        col+=vec3(.55,.62,.9)*pow(sn,70.)*(.10+.5*band);
+        gl_FragColor=vec4(sqrt(max(col,0.)),1.); }`);
+        const neb = new dt(new lr(100000, 48, 32), new rt({
+          side: 1, depthWrite: false, depthTest: true, fog: false, transparent: true, uniforms: { uSky: { value: skyTex }, uF: { value: 1 } },
+          vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: `varying vec3 vD; uniform sampler2D uSky; uniform float uF;
+      float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ vec3 d=normalize(vD); vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5);
+        vec3 c=texture2D(uSky,uv).rgb; c*=c; c+=(h(gl_FragCoord.xy)-.5)*.0016; gl_FragColor=vec4(max(c,0.),uF); }`}));
+        spGroup.userData.skyFade = neb.material.uniforms.uF;
+        neb.renderOrder = 5; neb.frustumCulled = false; spFollow.add(neb);
+        // Stars: a magnitude curve (very few bright ones), star colours, and more of them along the galaxy.
+        const NST = 14000, sp = new Float32Array(NST * 3), sc = new Float32Array(NST * 3), ss = new Float32Array(NST);
+        const galN = new P(.42, .64, .644).normalize(), galU = new P(1, 0, 0).cross(galN).normalize(), galV = new P().crossVectors(galN, galU);
+        const starCols = [[.62, .74, 1], [.82, .88, 1], [1, .98, .95], [1, .93, .78], [1, .8, .55], [1, .66, .5]];
+        const sv = new P();
+        for (let i = 0; i < NST; i++) {
+          if (i % 5 < 2) {
+            const a = rnd() * Math.PI * 2, off = (rnd() + rnd() + rnd() - 1.5) * .2;
+            sv.set(0, 0, 0).addScaledVector(galU, Math.cos(a)).addScaledVector(galV, Math.sin(a)).addScaledVector(galN, off).normalize();
+          } else { const a = rnd() * Math.PI * 2, y = rnd() * 2 - 1, q = Math.sqrt(1 - y * y); sv.set(q * Math.cos(a), y, q * Math.sin(a)); }
+          sp[i * 3] = sv.x * 80000; sp[i * 3 + 1] = sv.y * 80000; sp[i * 3 + 2] = sv.z * 80000;
+          const m = Math.pow(rnd(), 9), big = i < 36;
+          const c = starCols[Math.min(5, (rnd() * 6) | 0)];
+          const b = big ? 1.5 + rnd() * 1.6 : .13 + .3 * rnd() * rnd() + m * 1.25;
+          sc[i * 3] = c[0] * b; sc[i * 3 + 1] = c[1] * b; sc[i * 3 + 2] = c[2] * b;
+          ss[i] = big ? 4.5 + rnd() * 3.5 : 1.25 + m * 2.6;
+        }
+        const sg = new It(); sg.setAttribute('position', new Et(sp, 3)); sg.setAttribute('aCol', new Et(sc, 3)); sg.setAttribute('aSize', new Et(ss, 1));
+        const starMat = new rt({
+          transparent: true, blending: 2, depthWrite: false, fog: false, uniforms: { uPR: { value: mn.getPixelRatio() } },
+          vertexShader: 'attribute vec3 aCol; attribute float aSize; uniform float uPR; varying vec3 vC; varying float vS; void main(){ vC=aCol; vS=aSize; gl_PointSize=max(1.6, aSize*uPR*(aSize>4.?1.5:1.)); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: `varying vec3 vC; varying float vS;
+      void main(){ vec2 p=gl_PointCoord*2.-1.; float r=dot(p,p); if(r>1.) discard;
+        float a = vS>4. ? exp(-r*16.)+.16*exp(-r*3.5) : exp(-r*2.6);
+        gl_FragColor=vec4(vC*a,1.); }`
+        });
+        const stars = new or(sg, starMat);
+        stars.frustumCulled = false; stars.renderOrder = 6; stars.onBeforeRender = () => { starMat.uniforms.uPR.value = mn.getPixelRatio(); }; spFollow.add(stars);
+        // The sun: a small hard disc inside two soft coronas.
         const sunP = spSun.clone().multiplyScalar(60000);
-        ufoAdd(spFollow, new lr(560, 20, 12), new wi({ color: 0xfff1cf, fog: false }), sunP.x, sunP.y, sunP.z);
-        ufoAdd(spFollow, new lr(1300, 20, 12), new wi({ color: 0xffc27a, transparent: true, opacity: .22, blending: 2, depthWrite: false, fog: false }), sunP.x, sunP.y, sunP.z);
+        ufoAdd(spFollow, new lr(330, 24, 16), new wi({ color: new Me(9, 8.2, 6.6), fog: false }), sunP.x, sunP.y, sunP.z).renderOrder = 6;
+        for (const [r, col, o] of [[900, 0xffdcae, .5], [3400, 0xff9a55, .14]]) ufoAdd(spFollow, new lr(r, 32, 20), ufoHaloMat(col, o), sunP.x, sunP.y, sunP.z).renderOrder = 7;
 
-        // Earth: a procedural planet in the fragment shader (continents, ice, clouds, terminator, city lights).
-        // The planet is tipped so the view from above is mid-latitude, and lit by the fixed sun direction.
-        const eg2 = new lr(1, 96, 48);
+        // ---- Earth ----
+        const earthSurf = spBake(2048, 1024, `
+      void main(){
+        vec3 d=dirOf();
+        vec3 w=vec3(fbm(d*2.1+1.3,5), fbm(d*2.1+7.9,5), fbm(d*2.1+3.1,5))-.5;
+        float h=fbm(d*1.75+w*1.5+5.3,7)+ (fbm(d*9.+w*2.,5)-.5)*.11;
+        float sea=.515;
+        float land=smoothstep(sea-.0025,sea+.0025,h);
+        float lat=abs(d.y);
+        float moist=fbm(d*3.3+w*1.2+17.,5);
+        float rough=fbm(d*14.+w*4.,5);
+        float ridge=pow(1.-abs(fbm(d*5.5+w*1.8+29.,6)*2.-1.),6.);
+        float shelf=smoothstep(sea-.05,sea,h);
+        vec3 ocean=mix(vec3(.004,.017,.058), vec3(.008,.040,.105), smoothstep(.3,.5,h));
+        ocean=mix(ocean, vec3(.022,.13,.17), shelf*shelf*.85);
+        vec3 forest=mix(vec3(.018,.052,.016), vec3(.052,.092,.028), rough);
+        vec3 grass=mix(vec3(.11,.13,.044), vec3(.20,.17,.07), rough);
+        vec3 sand=mix(vec3(.46,.29,.12), vec3(.60,.43,.21), rough);
+        vec3 rock=mix(vec3(.11,.075,.05), vec3(.27,.18,.11), rough);
+        float dry=smoothstep(.54,.43,moist)*(1.-smoothstep(.55,.72,lat))+smoothstep(.13,.0,abs(lat-.36))*.5;
+        vec3 lc=mix(grass,forest,smoothstep(.46,.62,moist));
+        lc=mix(lc,sand,clamp(dry,0.,1.));
+        lc=mix(lc,vec3(.40,.19,.08),smoothstep(.55,.75,fbm(d*11.+44.,4))*clamp(dry,0.,1.)*.6);
+        float mount=ridge*smoothstep(sea+.0,sea+.06,h);
+        lc=mix(lc,rock,clamp(mount*1.6,0.,1.));
+        lc*=.82+.36*rough;
+        lc=mix(lc,vec3(.19,.17,.13),smoothstep(.70,.82,lat));
+        float snow=smoothstep(.84,.90,lat+(rough-.5)*.18) + smoothstep(.55,.9,mount*1.5)*smoothstep(.3,.6,lat);
+        lc=mix(lc,vec3(.72,.76,.82),clamp(snow,0.,1.));
+        vec3 col=mix(ocean,lc,land);
+        col=mix(col,vec3(.66,.72,.8),smoothstep(.885,.93,lat+(rough-.5)*.14+(moist-.5)*.08));
+        gl_FragColor=vec4(sqrt(col), land*(1.-smoothstep(.85,.9,lat))); }`);
+        const earthSky = spBake(2048, 1024, `
+      vec3 swirl(vec3 p, vec3 c, float s, float tw){ float r=length(p-c); float a=tw*exp(-r*r/(s*s)); float cs=cos(a), sn=sin(a);
+        return p*cs + cross(c,p)*sn + c*dot(c,p)*(1.-cs); }
+      void main(){
+        vec3 d=dirOf(); vec3 p=d;
+        p=swirl(p, normalize(vec3(.25,.78,-.58)), .34, 4.2);
+        p=swirl(p, normalize(vec3(-.55,.45,-.70)), .22, -3.4);
+        p=swirl(p, normalize(vec3(.72,.30,-.62)), .18, 3.0);
+        p=swirl(p, normalize(vec3(-.1,-.6,.79)), .3, -3.6);
+        vec3 w=vec3(fbm(p*3.+2.,5), fbm(p*3.+12.,5), fbm(p*3.+22.,5))-.5;
+        vec3 s=vec3(p.x, p.y*2.3, p.z);
+        float big=fbm(s*1.7+w*2.4,6);
+        float fine=fbm(p*11.+w*5.,6);
+        float cl=smoothstep(.47,.76,big*.72+fine*.34);
+        cl+=smoothstep(.55,.85,fbm(s*4.+w*6.+40.,5))*.45*smoothstep(.35,.6,big);
+        cl*=.55+.62*smoothstep(.3,.7,fbm(p*27.+w*8.,4));
+        cl+=exp(-pow(d.y/.09,2.))*smoothstep(.52,.75,fbm(p*14.+w*3.,5))*.5;
+        // night lights: clustered towns strung along a fine network
+        float town=smoothstep(.56,.74,fbm(d*13.+51.,4));
+        float grid=smoothstep(.62,.80,n3(d*95.))+smoothstep(.70,.86,n3(d*260.))*.8;
+        float road=pow(1.-abs(fbm(d*34.+9.,4)*2.-1.),9.)*.5;
+        float city=town*clamp(grid+road,0.,1.)*(1.-smoothstep(.6,.75,abs(d.y)));
+        gl_FragColor=vec4(clamp(cl,0.,1.), city, fbm(d*40.+3.,4), 1.); }`);
         const earthMat = new rt({
-          transparent: true, depthWrite: true, fog: false, uniforms: { uA: { value: 0 }, uSun: { value: spSun.clone() } },
-          vertexShader: 'varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-          fragmentShader: `varying vec3 vP; uniform vec3 uSun; uniform float uA;
-      float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-      float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
-        return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-                   mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-      float fb(vec3 p){ float s=0., a=.5; for(int k=0;k<4;k++){ s+=a*n3(p); p=p*2.02+3.7; a*=.5; } return s*1.07; }
+          transparent: true, depthWrite: true, fog: false,
+          uniforms: { uA: { value: 0 }, uSun: { value: spSun.clone() }, uMap: { value: earthSurf }, uCl: { value: earthSky } },
+          vertexShader: 'varying vec3 vP; varying vec3 vW; void main(){ vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+          fragmentShader: `varying vec3 vP; varying vec3 vW; uniform vec3 uSun; uniform float uA; uniform sampler2D uMap; uniform sampler2D uCl;
+      vec2 uvOf(vec3 d){ return vec2(atan(d.z,d.x)/6.2831853+.5, asin(clamp(d.y,-1.,1.))/3.14159265+.5); }
       void main(){
         vec3 n=normalize(vP);
-        vec3 q=vec3(n.x, n.y*.45-n.z*.89, n.y*.89+n.z*.45);
-        float h=fb(q*2.6+4.);
-        float land=smoothstep(.5,.54,h);
-        float lat=abs(q.y);
-        float ice=smoothstep(.78,.88,lat+(h-.5)*.25);
-        float cl=smoothstep(.5,.72,fb(q*4.5+vec3(11.)))*.82;
-        vec3 ocean=mix(vec3(.03,.16,.45),vec3(.09,.42,.7),smoothstep(.35,.5,h));
-        vec3 dry=mix(vec3(.16,.42,.13),vec3(.7,.56,.32),smoothstep(.34,.08,lat)*smoothstep(.4,.62,h*1.2));
-        vec3 c=mix(ocean,dry,land); c=mix(c,vec3(.94,.96,1.),ice); c=mix(c,vec3(.97),cl);
-        float lit=dot(n,uSun), day=smoothstep(-.12,.3,lit);
-        vec3 city=vec3(0.);
-        if(day<.5 && land>.5) city=vec3(1.,.72,.34)*(1.-day)*(1.-cl)*smoothstep(.62,.75,n3(q*70.))*.9;
-        float term=smoothstep(-.1,.12,lit)*(1.-smoothstep(.12,.35,lit))*.16;
-        vec3 col=c*(.07+.93*day)+city+vec3(.9,.45,.2)*term;
-        gl_FragColor=vec4(col,uA); }`});
-        const earth = new dt(eg2, earthMat); earth.scale.setScalar(SP.earthR); earth.renderOrder = 1;
-        earth.position.set(SP.ex, SP.earthY, SP.ez); spGroup.add(earth);
-        const atmoMat = new rt({
-          side: 1, transparent: true, blending: 2, depthWrite: false, fog: false, uniforms: { uA: { value: 0 } },
-          vertexShader: 'varying vec3 vN; void main(){ vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-          fragmentShader: 'varying vec3 vN; uniform float uA; void main(){ float d=-dot(vN,vec3(0.,0.,1.)); float i=pow(clamp(1.0-d/.4,0.,1.),2.)*step(d,.4); gl_FragColor=vec4(.25,.5,1.,1.)*i*.55*uA; }'
+        // continents turned so the daylit face toward the asteroid shows land and weather
+        vec3 q=vec3(n.x*.80+n.z*.60, n.y*.55-(n.z*.80-n.x*.60)*.835, n.y*.835+(n.z*.80-n.x*.60)*.55);
+        vec2 uv=uvOf(q);
+        vec4 s=texture2D(uMap,uv); vec3 base=s.rgb*s.rgb; float land=s.a;
+        vec4 k=texture2D(uCl,uv);
+        float cl=smoothstep(.02,.95,k.r*(.78+.44*k.b));
+        vec3 V=normalize(cameraPosition-vW);
+        float lit=dot(n,uSun); float day=smoothstep(-.10,.22,lit);
+        float shadow=texture2D(uCl, uv+vec2(.0022,-.0012)).r;
+        float sun=max(lit,0.)*1.12+.05*day;
+        vec3 col=base*sun*(1.-.55*shadow*(1.-cl));
+        float spec=pow(max(dot(reflect(-uSun,n),V),0.),60.);
+        col+=vec3(1.,.86,.62)*spec*(1.-land)*(1.-cl)*1.1 + vec3(.05,.09,.14)*pow(max(dot(reflect(-uSun,n),V),0.),6.)*(1.-land)*(1.-cl)*day;
+        vec3 dusk=mix(vec3(1.,.48,.22), vec3(1.), smoothstep(.02,.38,lit));
+        col=mix(col, vec3(.80,.83,.88)*(sun+.012)*dusk, cl*.96);
+        float city=k.g*land*(1.-cl*.85)*(1.-smoothstep(-.14,.06,lit));
+        col+=vec3(1.,.66,.28)*city*.9;
+        // air: blue haze thickening toward the limb, a warm band at the terminator
+        float mu=max(dot(n,V),0.);
+        float haze=pow(1.-mu,2.6);
+        vec3 air=mix(vec3(.55,.18,.10), vec3(.12,.34,.82), smoothstep(-.02,.34,lit));
+        col=mix(col, air*(.25+.75*day), haze*.88*smoothstep(-.18,.12,lit));
+        col+=vec3(.012,.045,.13)*day*(.35+.65*(1.-mu));
+        col+=vec3(.55,.20,.07)*smoothstep(.2,.02,abs(lit-.03))*.10*(1.-mu*.5);
+        col+=vec3(.0015,.0025,.006);
+        gl_FragColor=vec4(col,uA); }`
         });
-        const atmo = new dt(new lr(1.045, 96, 48), atmoMat); atmo.scale.setScalar(SP.earthR);
+        const eg2 = new lr(1, 160, 96);
+        const earth = new dt(eg2, earthMat); earth.scale.setScalar(SP.earthR); earth.renderOrder = 1;
+        earth.position.set(SP.ex, SP.earthY, SP.ezc); spGroup.add(earth);
+        const atmoMat = new rt({
+          side: 1, transparent: true, blending: 2, depthWrite: false, fog: false, uniforms: { uA: { value: 0 }, uSun: { value: spSun.clone() } },
+          vertexShader: 'varying vec3 vW; varying vec3 vC; varying float vR; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vC=modelMatrix[3].xyz; vR=length(modelMatrix[0].xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
+          fragmentShader: `varying vec3 vW; varying vec3 vC; varying float vR; uniform float uA; uniform vec3 uSun;
+      void main(){
+        vec3 ro=cameraPosition-vC, rd=normalize(vW-cameraPosition);
+        float t=max(0.,-dot(ro,rd)); vec3 c=ro+rd*t; float h=length(c)/vR-1.;
+        if(h<-.002) discard;
+        vec3 n=normalize(c); float lit=dot(n,uSun);
+        float dens=exp(-max(h,0.)/.0085);
+        float outer=exp(-max(h,0.)/.028)*(1.-smoothstep(.06,.085,h));
+        vec3 col=mix(vec3(.9,.30,.09), vec3(.22,.55,1.), smoothstep(-.04,.3,lit));
+        col=mix(col, vec3(.62,.85,1.), dens*smoothstep(.1,.5,lit)*.6);
+        float day=smoothstep(-.22,.16,lit);
+        gl_FragColor=vec4(col*(dens*.95+outer*.22)*day, uA); }`
+        });
+        const atmo = new dt(new lr(1.09, 128, 80), atmoMat); atmo.scale.setScalar(SP.earthR);
         atmo.position.copy(earth.position); atmo.renderOrder = 2; spGroup.add(atmo);
         spGroup.userData.earthMat = earthMat; spGroup.userData.atmoMat = atmoMat;
 
@@ -20375,34 +20891,31 @@ void main() {
         gl_FragColor=vec4(reg*(.06+.94*day), 1.);
       }`});
         const moon = new dt(new lr(1, 36, 24), moonMat); moon.scale.setScalar(210);
-        moon.position.set(SP.ax + 950, SP.py + 1280, SP.az + 4400); moon.renderOrder = 2; spGroup.add(moon);
+        moon.position.set(SP.ax + 950, SP.py + 1280, SP.az + 4400); moon.renderOrder = 2; spGroup.add(moon); spGroup.userData.moon = moon;
         spGroup.userData.moonPos = moon.position.clone();
 
-        // ---- the asteroid body: craggy oblong rock fitted beneath the hill town ----
-        const A = new xi(); A.position.set(SP.ax, SP.ay, SP.az); spGroup.add(A);
-        const ag = new lr(1, 72, 44), ap = ag.attributes.position, atop = SP.cut - 65;
-        const craters = [[.52, .35, .45, .36, .16], [-.6, .18, -.3, .32, .14], [.15, -.55, .65, .38, .15], [-.42, -.38, .55, .30, .12], [.65, -.22, -.5, .34, .14]];
-        for (let i = 0; i < ap.count; i++) {
-          const x = ap.getX(i), y = ap.getY(i), z = ap.getZ(i);
-          const bump = Hm(x * 2.5 + z * 1.3 + 5, y * 2.7 + x * .9 + 9) * .55 + Hm(x * 6.5 + 1, z * 6.5 + y * 3.1) * .28 + Hm(x * 14 + y * 5, z * 14) * .17;
-          const ridge = (1 - Math.abs(Hm(x * 3.2 - 2, z * 3.2 + y * 1.8) * 2 - 1)) * .16;
-          let crat = 0;
-          for (const [cx, cy, cz, cr, cd] of craters) { const d = Math.hypot(x - cx, y - cy, z - cz); if (d < cr) crat -= cd * (1 - ufoSmooth(0, cr, d)); }
-          const taper = y < -.1 ? 1 + (y + .1) * .22 : 1;
-          const shape = (.84 + .28 * bump + ridge + crat) * taper;
-          let px = 8 + x * 235 * shape, py = 20 + y * 215 * shape, pz = -18 + z * 165 * shape;
-          if (py > atop) py = atop + (py - atop) * .22;
-          if (Math.abs(px) < 176 && pz > -130 && pz < 80) py = Math.min(py, SP.cut - 72);
-          ap.setXYZ(i, px, py, pz);
-        }
-        ag.computeVertexNormals();
-        const bodyMesh = new dt(ag, spMakeGroundMaterial(true, null)); A.add(bodyMesh);
         spBuildOutpost(spGroup, rnd);
+        spGroup.userData.baked = spBakeLight(spGroup, new Set([spNoMat, spVacMat, spBreakerLedMat, spWishMat, ...Object.values(spGroup.userData).filter(v => v && v.isMaterial)].filter(Boolean)));
+        spBeacons(spGroup);
         spBuildSkyWhale(spGroup);
         spGroup.userData.buildMs = performance.now() - spT0;
         localLightGroups.push(...spLights);
         // Debris drifting around the asteroid.
-        const dg = new lr(1, 6, 4), dm = new Lm({ color: 0x6a5a72, emissive: 0x1a1426 });
+        const dg = new lr(1, 18, 12), dp = dg.attributes.position;
+        for (let i = 0; i < dp.count; i++) {
+          const x = dp.getX(i), y = dp.getY(i), z = dp.getZ(i);
+          const k = 1 + spLump(x * 1.7, y * 1.7, z * 1.7) * .9 + spLump(x * 4.3 + 9, y * 4.3, z * 4.3) * .34;
+          dp.setXYZ(i, x * k, y * k * .8, z * k);
+        }
+        dg.computeVertexNormals();
+        const dm = spMakeGroundMaterial(false, null);
+        dm.vertexShader = `varying vec3 vL; varying vec3 vN; varying vec3 vW; uniform vec3 uOff;
+  void main(){ vL = position*14.; vec3 n = normal; vec4 p = vec4(position,1.);
+    #ifdef USE_INSTANCING
+    p = instanceMatrix*p; n = mat3(instanceMatrix)*n; vL = (position + instanceMatrix[3].xyz*.013)*14.;
+    #endif
+    vW = (modelMatrix*p).xyz; vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*modelViewMatrix*p; }`;
+        dm.uniforms.uBody.value = 1;
         const deb = new ar(dg, dm, 44); deb.frustumCulled = false; spGroup.add(deb);
         const dd = [];
         for (let i = 0; i < 44; i++) dd.push({ a: rnd() * 6.28, r: 700 + rnd() * 500, y: (rnd() - .5) * 220, s: 6 + rnd() * 26, w: (rnd() < .5 ? 1 : -1) * (.01 + rnd() * .02), sx: .6 + rnd() * .8, sz: .6 + rnd() * .8 });
@@ -22656,7 +23169,7 @@ void main() {
         if (!ufo.flying) return;
         const g = ufoGroundAt(ufoShip.position.x, ufoShip.position.z);
         if (!ufo.landed) { ufoNote('Land first, then step out'); return; }
-        const yaw = ufoShip.rotation.y, r = 3.1;
+        const yaw = ufoShip.rotation.y, r = 3.75;
         let x = ufoShip.position.x + Math.cos(yaw) * r, z = ufoShip.position.z - Math.sin(yaw) * r;
         if (ufoSpace) {
           const okExit = (tx, tz) => {
@@ -22701,7 +23214,7 @@ void main() {
         if (sc.target === 'moon' && spGroup.userData.moonPos) return spGroup.userData.moonPos;
         if (sc.target === 'whale' && spGroup.userData.whale) return spGroup.userData.whale.group.position;
         if (sc.target === 'deep') return ufoSpDummy.set(SP.ax + 20000, SP.py + 2200, SP.az);
-        return ufoSpDummy.set(SP.ex, SP.earthY + SP.earthR * .76, SP.ez);
+        return ufoSpDummy.set(SP.ex, SP.earthY + SP.earthR * .84, SP.ezc - SP.earthR * .5);
       }
       const ufoSpDummy = new P(), ufoSwV = new P(), ufoD2 = new P();
       function ufoInteraction() {
@@ -22713,7 +23226,7 @@ void main() {
           return ufo.landed ? { label: 'Step out of the saucer', action: ufoExit } : null;
         }
         const p = Nn.position;
-        if (Math.abs(p.y - ufoShip.position.y) < 4 && Math.hypot(p.x - ufoShip.position.x, p.z - ufoShip.position.z) < 4.6)
+        if (Math.abs(p.y - ufoShip.position.y) < 4 && Math.hypot(p.x - ufoShip.position.x, p.z - ufoShip.position.z) < 5.2)
           return { label: 'Board the little saucer', action: ufoBoard };
         if (ufoSpace) {
           if (spScopeView) return { label: 'Step back from the telescope', action: () => { spScopeView = null; spTelescopeTimer = 0; Nn.fov = 65; Nn.updateProjectionMatrix(); } };
@@ -23106,6 +23619,19 @@ void main() {
 
       // ---- per-frame: space mode switch, atmosphere fade, animation ----------------------
       // ---- cabin lamp, live instruments --------------------------------------------
+      function ufoUpdateEnv() {
+        const E = ufoEnv;
+        if (ufoSpace) {
+          E.uTop.value.setRGB(.035, .05, .13); E.uHor.value.setRGB(.2, .13, .36); E.uGnd.value.setRGB(.05, .15, .42);
+          E.uSunDir.value.copy(spSun); E.uSunCol.value.setRGB(2.2, 2.0, 1.7);
+        } else {
+          const night = Math.max(0, Math.min(1, Xm.material.uniforms.uNight.value)), k = 1 - night * .9;
+          E.uTop.value.setRGB(.19 * k + .008, .13 * k + .012, .36 * k + .035);
+          E.uHor.value.setRGB(1.1 * k + .02, .55 * k + .025, .34 * k + .07);
+          E.uGnd.value.setRGB(.13 * k + .006, .07 * k + .006, .06 * k + .012);
+          E.uSunDir.value.set(-1, .12, 0).normalize(); E.uSunCol.value.setRGB(1.4 * k * k, .8 * k * k, .4 * k * k);
+        }
+      }
       function ufoToggleLights() {
         ufoLamp.target = ufoLamp.target ? 0 : 1;
         playInteractionSound('click');
@@ -23116,58 +23642,80 @@ void main() {
         L.level += Math.max(-1, Math.min(1, (L.target - L.level) * 2)) * Math.min(1, dt * 1.7);
         if (Math.abs(L.level - L.target) < .004) L.level = L.target;
         const v = L.level, b = .05 + .95 * v;
-        L.lamp.intensity = 7 * v;
-        L.glow.intensity = .25 + .85 * v;
+        L.lamp.intensity = 2.5 * v;
+        L.glow.intensity = .2 + .4 * v;
         ufoM.bulb.color.setRGB(b, .84 * b, .63 * b);
         for (const h of L.halos) h.m.opacity = h.base * v;
-        for (const m of L.dashMats) m.emissiveIntensity = .45 + .45 * v;
+        for (const m of L.dashMats) { m.emissiveIntensity = .3 + .12 * v; m.color.setScalar(.55); }
         if (L.switchMesh) L.switchMesh.rotation.x = L.switchBase.x + (v - .5) * -.7;
       }
-      function ufoDial(c, cx, cy, r, v01, label, txt) {
-        c.save(); c.lineWidth = 3; c.strokeStyle = '#b48f55'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
-        c.lineWidth = 2; c.strokeStyle = 'rgba(255,214,160,.55)';
-        for (let k = 0; k <= 10; k++) { const a = Math.PI * .75 + k / 10 * Math.PI * 1.5, r1 = r - 4, r2 = r - (k % 5 === 0 ? 14 : 9); c.beginPath(); c.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); c.stroke(); }
-        const a = Math.PI * .75 + Math.max(0, Math.min(1, v01)) * Math.PI * 1.5;
-        c.strokeStyle = '#ffd7a0'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14)); c.stroke();
-        c.fillStyle = '#b48f55'; c.beginPath(); c.arc(cx, cy, 6, 0, 7); c.fill();
-        c.fillStyle = '#e8d6b0'; c.font = 'bold 15px "Courier New",monospace'; c.textAlign = 'center';
-        c.fillText(label, cx, cy + r * .5); c.fillStyle = '#ffd7a0'; c.font = 'bold 17px "Courier New",monospace'; c.fillText(txt, cx, cy + r * .5 + 21);
+      // A warm ivory automobile gauge: chapter ring, red needle, a small odometer window.
+      function ufoDial(c, cx, cy, r, v01, label, txt, opt = {}) {
+        const a0 = Math.PI * .76, a1 = Math.PI * 2.24, av = a0 + Math.max(0, Math.min(1, v01)) * (a1 - a0);
+        const bg = c.createRadialGradient(cx, cy - r * .35, r * .1, cx, cy, r);
+        bg.addColorStop(0, '#f6e8c4'); bg.addColorStop(.75, '#e2c995'); bg.addColorStop(1, '#a88a58');
+        c.fillStyle = bg; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
+        c.lineCap = 'butt';
+        if (opt.zone) { c.strokeStyle = '#c2402a'; c.lineWidth = r * .09; c.beginPath(); c.arc(cx, cy, r * .80, a0 + (a1 - a0) * opt.zone[0], a0 + (a1 - a0) * opt.zone[1]); c.stroke(); }
+        for (let k = 0; k <= 40; k++) {
+          const a = a0 + (a1 - a0) * k / 40, major = k % 5 === 0;
+          c.strokeStyle = '#2b2118'; c.lineWidth = major ? r * .028 : r * .012;
+          c.beginPath(); c.moveTo(cx + Math.cos(a) * r * (major ? .71 : .76), cy + Math.sin(a) * r * (major ? .71 : .76));
+          c.lineTo(cx + Math.cos(a) * r * .86, cy + Math.sin(a) * r * .86); c.stroke();
+        }
+        c.fillStyle = '#2b2118'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        if (opt.ticks) { c.font = 'bold ' + Math.round(r * .14) + 'px Arial,sans-serif'; opt.ticks.forEach((t, k) => { const a = a0 + (a1 - a0) * k / (opt.ticks.length - 1); c.fillText(t, cx + Math.cos(a) * r * .55, cy + Math.sin(a) * r * .55); }); }
+        c.font = 'bold ' + Math.round(r * .15) + 'px Georgia,serif'; c.fillText(label, cx, cy - r * .24);
+        c.fillStyle = '#1d1712'; c.fillRect(cx - r * .42, cy + r * .40, r * .84, r * .26);
+        c.fillStyle = '#ffdf9a'; c.font = 'bold ' + Math.round(r * .19) + 'px "Courier New",monospace'; c.fillText(txt, cx, cy + r * .535);
+        c.save(); c.translate(cx, cy); c.rotate(av);
+        c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.moveTo(-r * .16, r * .05); c.lineTo(r * .8, r * .035); c.lineTo(-r * .16, r * .11); c.fill();
+        c.fillStyle = '#c23a22'; c.beginPath(); c.moveTo(-r * .18, -r * .045); c.lineTo(r * .82, 0); c.lineTo(-r * .18, r * .045); c.closePath(); c.fill();
         c.restore();
+        c.fillStyle = '#3a3a3e'; c.beginPath(); c.arc(cx, cy, r * .09, 0, 7); c.fill();
+        c.fillStyle = '#b9bec4'; c.beginPath(); c.arc(cx - r * .02, cy - r * .02, r * .045, 0, 7); c.fill();
+        const gl = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        gl.addColorStop(0, 'rgba(255,255,255,.28)'); gl.addColorStop(.35, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(60,30,0,.18)');
+        c.fillStyle = gl; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
       }
       function ufoDrawDash(t) {
-        if (t - ufoDash.last < .12) return;
+        if (t - ufoDash.last < .1) return;
         ufoDash.last = t;
         const s = ufo, p = ufoShip.position;
         let c = ufoDash.cluster.c;
-        c.fillStyle = '#0d1011'; c.fillRect(0, 0, 512, 240);
-        c.strokeStyle = 'rgba(180,143,85,.5)'; c.lineWidth = 2; c.strokeRect(6, 6, 500, 228);
+        c.fillStyle = '#10181a'; c.fillRect(0, 0, 1024, 384);
         const altShown = ufoSpace ? p.y : Math.max(0, p.y - os(p.x, p.z));
-        ufoDial(c, 96, 110, 80, Math.log10(1 + s.speed) / Math.log10(9001), 'SPEED', Math.round(s.speed) + ' m/s');
-        ufoDial(c, 256, 110, 80, Math.log10(1 + altShown) / Math.log10(16000), 'ALT', altShown > 1999 ? (altShown / 1000).toFixed(1) + ' km' : Math.round(altShown) + ' m');
-        ufoDial(c, 416, 110, 80, s.fuel / 100, 'FUEL', Math.round(s.fuel) + '%');
-        c.fillStyle = '#e8d6b0'; c.font = 'bold 18px "Courier New",monospace'; c.textAlign = 'center';
-        c.fillText('[' + (s.tier + 1) + '] ' + UFO_TIER_NAMES[s.tier] + (s.braking ? '  AUTO-BRAKE' : ''), 256, 222);
+        ufoDial(c, 186, 192, 158, Math.log10(1 + s.speed) / Math.log10(9001), 'M / SEC', String(Math.round(s.speed)), { ticks: ['0', '10', '100', '1K', '9K'] });
+        ufoDial(c, 512, 192, 158, Math.log10(1 + altShown) / Math.log10(16000), 'ALTITUDE', altShown > 1999 ? (altShown / 1000).toFixed(1) + 'km' : Math.round(altShown) + 'm', { ticks: ['0', '10', '100', '1K', '16K'] });
+        ufoDial(c, 838, 192, 158, s.fuel / 100, 'FUEL', s.braking ? 'BRAKE' : 'GEAR ' + (s.tier + 1), { ticks: ['E', '', '½', '', 'F'], zone: [0, .15] });
         ufoDash.cluster.tx.needsUpdate = true;
-        // nav screen
+        // radar scope: heading-up, with a slow sweep
         c = ufoDash.nav.c;
-        c.fillStyle = '#0b1010'; c.fillRect(0, 0, 256, 192);
-        c.strokeStyle = 'rgba(127,214,201,.55)'; c.lineWidth = 2; c.strokeRect(4, 4, 248, 184);
-        const cx = 128, cy = 86, R = 66;
-        c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
-        c.beginPath(); c.arc(cx, cy, R / 2, 0, 7); c.stroke();
-        c.beginPath(); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.stroke();
+        const cx = 256, cy = 256;
+        const bg = c.createRadialGradient(cx, cy, 10, cx, cy, 256);
+        bg.addColorStop(0, '#0e3330'); bg.addColorStop(1, '#051413');
+        c.fillStyle = bg; c.fillRect(0, 0, 512, 512);
+        const sweep = t * 1.7;
+        for (let k = 0; k < 24; k++) { c.fillStyle = `rgba(110,255,214,${.17 * Math.pow(1 - k / 24, 2)})`; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, 236, sweep - (k + 1) * .055, sweep - k * .055); c.fill(); }
+        c.strokeStyle = 'rgba(140,240,215,.5)'; c.lineWidth = 3;
+        for (const r of [80, 158, 236]) { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
+        for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 226, cy + Math.sin(a) * 226); c.lineTo(cx + Math.cos(a) * 236, cy + Math.sin(a) * 236); c.stroke(); }
         const dx = SP.ax - p.x, dz = SP.az - p.z, dy = SP.py - p.y, dist = Math.hypot(dx, dz);
         Nn.getWorldDirection(ufoD);
         const rel = Math.atan2(dx, dz) - Math.atan2(ufoD.x, ufoD.z);
         const norm = Math.log10(Math.max(1, dist) / 120) / Math.log10(25000 / 120);
-        const rr = Math.max(0.20, Math.min(0.95, norm)) * R;
-        c.fillStyle = '#ffd7a0'; c.beginPath(); c.moveTo(cx, cy - 9); c.lineTo(cx + 6, cy + 7); c.lineTo(cx - 6, cy + 7); c.closePath(); c.fill();
+        const rr = Math.max(0.12, Math.min(0.9, norm)) * 236;
+        c.fillStyle = '#ffd7a0'; c.beginPath(); c.moveTo(cx, cy - 26); c.lineTo(cx + 17, cy + 19); c.lineTo(cx, cy + 9); c.lineTo(cx - 17, cy + 19); c.closePath(); c.fill();
         const ox = cx - Math.sin(rel) * rr, oy = cy - Math.cos(rel) * rr;
-        c.fillStyle = '#7fd6c9'; c.beginPath(); c.arc(ox, oy, 4, 0, 7); c.fill();
-        c.strokeStyle = '#7fd6c9'; c.lineWidth = 1.2; c.beginPath(); c.arc(ox, oy, 7.5, 0, 7); c.stroke();
-        c.fillStyle = '#7fd6c9'; c.font = 'bold 15px "Courier New",monospace'; c.textAlign = 'center';
-        c.fillText('DRIFT OUTPOST', cx, 168); c.fillStyle = '#e8d6b0'; c.font = '13px "Courier New",monospace';
-        c.fillText((dist > 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m') + (Math.abs(dy) > 5 ? '  ' + (dy > 0 ? 'UP ' : 'DOWN ') + Math.round(Math.abs(dy)) + ' m' : ''), cx, 184);
+        c.fillStyle = '#ff7fc0'; c.shadowColor = '#ff7fc0'; c.shadowBlur = 18; c.beginPath(); c.arc(ox, oy, 12, 0, 7); c.fill(); c.shadowBlur = 0;
+        c.strokeStyle = '#ff7fc0'; c.beginPath(); c.arc(ox, oy, 22 + 4 * Math.sin(t * 4), 0, 7); c.stroke();
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(5,20,19,.82)'; c.fillRect(116, 340, 280, 96);
+        c.fillStyle = '#9ff5dc'; c.font = 'bold 30px "Courier New",monospace'; c.fillText('OUTPOST', cx, 362);
+        c.fillStyle = '#ffe9bc'; c.font = 'bold 34px "Courier New",monospace';
+        c.fillText(dist > 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m', cx, 395);
+        c.font = '24px "Courier New",monospace'; c.fillStyle = '#9ff5dc';
+        c.fillText(Math.abs(dy) > 5 ? (dy > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(dy)) + ' m' : 'LEVEL', cx, 422);
         ufoDash.nav.tx.needsUpdate = true;
       }
 
@@ -23207,7 +23755,7 @@ void main() {
         for (let gx = Math.ceil((mx - ext / 2) / step) * step; gx < mx + ext / 2; gx += step) { c.beginPath(); c.moveTo(X(gx), 40); c.lineTo(X(gx), H); c.stroke(); }
         for (let gz = Math.ceil((mz - ext / 2) / step) * step; gz < mz + ext / 2; gz += step) { c.beginPath(); c.moveTo(12, Z(gz)); c.lineTo(MW + 12, Z(gz)); c.stroke(); }
         // planet footprint
-        c.strokeStyle = 'rgba(110,160,210,.5)'; c.setLineDash([6, 6]); c.beginPath(); c.arc(X(SP.ex), Z(SP.ez), SP.earthR * s, 0, 7); c.stroke(); c.setLineDash([]);
+        c.strokeStyle = 'rgba(110,160,210,.5)'; c.setLineDash([6, 6]); c.beginPath(); c.arc(X(SP.ex), Z(SP.ez), 14000 * s, 0, 7); c.stroke(); c.setLineDash([]);
         // highway and station
         c.strokeStyle = '#c9b88f'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, Z(0)); c.lineTo(MW + 12, Z(0)); c.stroke();
         c.fillStyle = '#c9b88f'; c.font = '11px "Courier New",monospace'; c.fillText('US 66', 18, Z(0) - 5);
@@ -23306,7 +23854,7 @@ void main() {
           ufoPlaceCamera();
           Nn.lookAt(Nn.position.x + fx * 10, Nn.position.y - (land ? .3 : 1.5), Nn.position.z + fz * 10);
         } else {
-          const px = x + Math.cos(yaw) * 3.1, pz = z - Math.sin(yaw) * 3.1;
+          const px = x + Math.cos(yaw) * 3.75, pz = z - Math.sin(yaw) * 3.75;
           br = 0; oo = true; inspection = null; Nn.fov = 65; Nn.updateProjectionMatrix();
           Nn.position.set(px, ufoGroundAt(px, pz) + jm, pz);
           Nn.lookAt(x, Nn.position.y - .3, z);
@@ -23329,13 +23877,123 @@ void main() {
         }, 1500);
       }
 
+      // ---- the ground seen from the saucer: a curved basin-and-range desert that takes over above 150 m ----
+      let ufoHigh = null, ufoHighHidden = [], ufoNearFar = false;
+      function ufoHighBuild() {
+        const NA = 160, NR = 90, R = 150000, pos = new Float32Array(NA * (NR + 1) * 3), idx = new Uint32Array(NA * NR * 6);
+        for (let j = 0; j <= NR; j++) { const r = R * Math.pow(j / NR, 2.6); for (let i = 0; i < NA; i++) { const a = i / NA * Math.PI * 2; pos.set([Math.cos(a) * r, -(r * r) / 900000, Math.sin(a) * r], (j * NA + i) * 3); } }
+        let q = 0;
+        for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * NA + i, b = j * NA + (i + 1) % NA, c = a + NA, d = b + NA; idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; }
+        const g = new It(); g.setAttribute('position', new Et(pos, 3)); g.setIndex(new Et(idx, 1));
+        const mat = new rt({
+          transparent: true, depthWrite: true, fog: false, side: 2,
+          uniforms: { uA: { value: 0 }, uNight: { value: 0 }, uThin: { value: 0 }, uTime: spShaderTime },
+          vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+          fragmentShader: SP_NOISE + `
+      varying vec3 vW; uniform float uA; uniform float uNight; uniform float uThin;
+      float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      float v2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+      float fb2(vec2 p){ float s=0., a=.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int k=0;k<5;k++){ s+=a*v2(p); p=m*p; a*=.5; } return s; }
+      // long north-south ranges with sharp crests, flat basins between
+      float relief(vec2 p){
+        vec2 q=p*vec2(1./5200.,1./13000.); q+=vec2(fb2(p/7000.),fb2(p/7000.+5.))*.9-.45;
+        float m=smoothstep(.50,.78,fb2(q));
+        float ridg=1.-abs(fb2(p/1300.+3.)*2.-1.);
+        float fine=1.-abs(fb2(p/360.)*2.-1.);
+        float keep=smoothstep(900.,5200.,abs(p.y));   // the road keeps to the basin floor
+        return m*keep*(.35+.75*ridg*ridg+.22*fine);
+      }
+      void main(){
+        vec2 p=vW.xz; vec3 V=vW-cameraPosition; float dist=length(V); vec3 vd=V/dist;
+        float px=max(fwidth(p.x),fwidth(p.y));
+        float h=relief(p);
+        float e=140.;
+        vec3 n=normalize(vec3(-(relief(p+vec2(e,0.))-h)*900./e, 1., -(relief(p+vec2(0.,e))-h)*900./e));
+        float a=fb2(p/2300.), b=fb2(p/420.+9.), c=fb2(p/60.+4.);
+        vec3 col=mix(vec3(.30,.125,.065), vec3(.46,.23,.115), smoothstep(.3,.7,a));
+        col=mix(col, vec3(.55,.33,.18), smoothstep(.55,.75,b)*.55);
+        col*=.80+.42*mix(c,.5,smoothstep(25.,90.,px));
+        float scrub=smoothstep(.50,.72,fb2(p/150.))*(1.-smoothstep(.1,.4,h));
+        col=mix(col, vec3(.14,.12,.07), scrub*.38);
+        // braided dry washes running off the ranges
+        float w1=abs(fb2(p/900.+vec2(fb2(p/300.),0.))-.5);
+        col=mix(col, vec3(.62,.42,.26), (1.-smoothstep(.004,.020,w1))*(1.-smoothstep(.2,.5,h))*.5);
+        // playa lake beds
+        float playa=smoothstep(.70,.73,fb2(p/6100.+31.))*(1.-step(.02,h));
+        col=mix(col, vec3(.72,.60,.47)*(.9+.2*b), playa);
+        vec3 rock=mix(vec3(.17,.075,.065), vec3(.34,.16,.11), fb2(p/520.));
+        rock*=.82+.3*step(.5,fract(h*7.+b*.6));
+        col=mix(col, rock, smoothstep(.04,.22,h));
+        // low western sun rakes across the relief
+        vec3 sun=normalize(vec3(-.86,.30,-.24));
+        float lit=max(dot(n,sun),0.);
+        float day=1.-uNight*.9;
+        float cast_=smoothstep(.02,.20, relief(p+vec2(-700.,-200.))-h-.12);
+        vec3 c3=col*(vec3(.20,.14,.25)*(.35+.65*day) + vec3(1.55,.98,.56)*lit*(1.-.75*cast_)*day);
+        // the highway, its shoulders and the painted line
+        float dz=abs(p.y);
+        float road=1.-smoothstep(5.5-px*.5, 5.5+px, dz);
+        float wide=max(5.5,px*.9);
+        float thread=(1.-smoothstep(wide*.4,wide*1.3,dz))*clamp(11./px,.28,1.);
+        c3=mix(c3, vec3(.035,.032,.045)*(.5+day), max(road*.92, thread*.8));
+        c3=mix(c3, vec3(.55,.34,.06)*(.3+day), (1.-smoothstep(.15,.15+px,dz))*step(.45,fract(p.x/14.))*(1.-smoothstep(1.,3.,px)));
+        // a section-line grid of dirt tracks
+        vec2 gq=abs(fract(p/1609.+.5)-.5)*1609.;
+        float tr=(1.-smoothstep(2.,3.+px,min(gq.x,gq.y)))*step(.55,h2(floor(p/1609.)))*(1.-smoothstep(.05,.2,h));
+        c3=mix(c3, c3*1.5+vec3(.02), tr*clamp(6./px,0.,1.));
+        // the only lights for miles: the station, the motel, the diner
+        for(int i=0;i<3;i++){
+          vec2 q=vec2(i==0?4.:(i==1?-4600.:4600.), i==0?14.:-12.);
+          float d=length(p-q);
+          vec3 lc=i==0?vec3(1.,.52,.22):(i==1?vec3(1.,.35,.45):vec3(1.,.72,.45));
+          c3+=lc*(exp(-d*d/(520.+px*px*5.))*2.6 + exp(-d/110.)*.18)*(.45+uNight);
+        }
+        // air between: warm toward the sunset, mauve away from it; it thins out as the saucer leaves it
+        float toSun=max(dot(normalize(vd.xz+1e-5),normalize(sun.xz)),0.);
+        vec3 haze=mix(vec3(.40,.22,.36), vec3(1.05,.50,.24), pow(toSun,3.));
+        haze=mix(haze, vec3(.14,.22,.55), uThin);
+        haze*=(1.-uNight*.86);
+        float hz=1.-exp(-dist/mix(34000.,115000.,uThin));
+        hz=max(hz, smoothstep(.12,.0,-vd.y)*(1.-uThin)*smoothstep(3000.,20000.,dist));
+        c3=mix(c3, haze, clamp(hz,0.,1.));
+        c3+=vec3(.20,.42,1.0)*exp(-abs(vd.y+length(vec2(cameraPosition.y/450000.))*.0)/.02)*uThin*.0;
+        gl_FragColor=vec4(c3, uA);
+      }`
+        });
+        const m = new dt(g, mat); m.frustumCulled = false; m.renderOrder = 4; m.name = 'high ground';
+        Nt.add(m); return m;
+      }
+      // Called every frame: fades the altitude ground in, retires the near desert, and widens the camera's reach.
+      function ufoHighUpdate(camY) {
+        const fl = ufo.flying, on = fl && camY > 170 && camY < 5200;
+        if (on && !ufoHigh) ufoHigh = ufoHighBuild();
+        if (ufoHigh) {
+          const a = on ? ufoSmooth(170, 420, camY) * (1 - ufoSmooth(3350, 4150, camY)) : 0;
+          ufoHigh.visible = a > .002;
+          ufoHigh.material.uniforms.uA.value = a;
+          ufoHigh.material.uniforms.uNight.value = Math.max(0, Math.min(1, ufoHighNight));
+          ufoHigh.material.uniforms.uThin.value = ufoSmooth(1500, 3600, camY);
+          ufoHigh.position.set(Nn.position.x, -1.5, Nn.position.z);
+        }
+        // once the altitude ground is solid, the near desert (a finite patch) is put away
+        const hide = fl && !ufoSpace && camY > 430;
+        if (hide) {
+          const keep = o => o === ufoShip || o === spGroup || o === ufoDust || o === ufoHigh || o === Xm || o === Nt.userData.stars || o.isLight;
+          for (const o of Nt.children) if (!keep(o) && o.visible) { ufoHighHidden.push(o); o.visible = false; }
+        } else if (ufoHighHidden.length) {
+          if (!ufoSpace) for (const o of ufoHighHidden) o.visible = true;
+          else for (const o of ufoHighHidden) if (!ufoHidden.includes(o)) ufoHidden.push(o);
+          ufoHighHidden = [];
+        }
+      }
+      let ufoHighNight = 0;
       let ufoHidden = [], ufoEnterT = 0;
       const ufoKeep = new Set();
       function ufoSetSpace(on) {
         if (on === ufoSpace) return;
         ufoSpace = on;
         if (on) {
-          ufoHidden = Nt.children.filter(o => o !== ufoShip && o !== spGroup && o !== ufoDust && o !== Nt.userData.stars && !o.isLight && o.visible);
+          ufoHidden = Nt.children.filter(o => o !== ufoShip && o !== spGroup && o !== ufoDust && o !== Nt.userData.stars && o !== ufoHigh && o !== Xm && !o.isLight && o.visible);
           for (const o of ufoHidden) o.visible = false;
           spGroup.visible = true; Nn.near = .4; Nn.far = 130000;
         } else {
@@ -23359,22 +24017,32 @@ void main() {
         if (camY > 1800 && fl) spBuild();
         ufoSetSpace(ufoSpace ? camY > 3100 : camY > 3200);
         if (fl && !ufoSpace) {
-          // Climbing out: fog opens up with height, then the whole sky drains to black.
-          const f = ufoSmooth(900, 3200, camY);
+          // Climbing out: fog opens up with height, then the sky drains from dusk through deep blue to black.
+          ufoHighNight = Xm.material.uniforms.uNight.value;
+          const f = ufoSmooth(1400, 3200, camY);
           const farBoost = Math.min(9000, 1400 * (1 + camY / 260));
           Nt.fog.far = Nt.fog.far + (farBoost - Nt.fog.far) * ufoSmooth(0, 260, camY);
           if (f > 0) {
             Xm.material.uniforms.uNight.value = Math.max(Xm.material.uniforms.uNight.value, f);
             Xm.material.uniforms.uDay.value *= (1 - f);
-            Nt.fog.color.multiplyScalar(1 - f); Nt.fog.far = Nt.fog.far * (1 - f) + 900 * f;
             Nt.userData.stars.visible = true; Nt.userData.stars.material.opacity = Math.max(Nt.userData.stars.material.opacity, .95 * f);
           }
-          const wantFar = Math.max(3500, Nt.fog.far * 1.35);
-          if (Math.abs(Nn.far - wantFar) > wantFar * .08) { Nn.far = wantFar; Nn.updateProjectionMatrix(); }
-        } else if (!ufoSpace && Nn.far !== 3500) { Nn.far = 3500; Nn.updateProjectionMatrix(); }
+        }
+        const wantNear = fl && !ufoSpace && camY > 170 ? .25 : (ufoSpace ? .4 : .1);
+        const wantFar = ufoSpace ? 130000 : (fl && camY > 170 ? 220000 : 3500);
+        if (Nn.near !== wantNear || Nn.far !== wantFar) { Nn.near = wantNear; Nn.far = wantFar; Nn.updateProjectionMatrix(); }
+        ufoHighUpdate(camY);
+        {
+          const hi = fl ? ufoSmooth(170, 420, camY) : 0;
+          Xm.material.uniforms.uHigh.value = hi;
+          Xm.material.uniforms.uDip.value = 2 * Math.sqrt(Math.max(0, camY) / 900000) * hi;
+        }
         if (ufoSpace) {
           Nt.fog.near = 1e7; Nt.fog.far = 2e7; Nt.fog.color.setRGB(0, 0, 0);
-          Xm.visible = false;
+          const enter = ufoSmooth(3200, 3950, camY);
+          Xm.visible = enter < .999;
+          spGroup.userData.skyFade.value = enter;
+          spGroup.userData.moon.visible = enter > .7;
           for (const o of ufoHidden) o.visible = false;
           spFollow.position.copy(Nn.position);
           Nt.userData.stars.visible = true; Nt.userData.stars.material.opacity = 1;
@@ -23383,7 +24051,7 @@ void main() {
           Qt.target.position.set(Nn.position.x, Nn.position.y, Nn.position.z);
           Qt.position.copy(Qt.target.position).addScaledVector(spSun, 60);
           hhem.color.setRGB(.36, .31, .56); hhem.groundColor.setRGB(.16, .11, .26); hhem.intensity = .72;
-          const fadeIn = ufoSmooth(3250, 4050, camY);
+          const fadeIn = ufoSmooth(3450, 4250, camY);
           spGroup.userData.earthMat.uniforms.uA.value = fadeIn; spGroup.userData.earthMat.transparent = fadeIn < .99; spGroup.userData.atmoMat.uniforms.uA.value = fadeIn;
           spGroup.userData.earthMat.visible = fadeIn > .01;
           const dTownF = Math.hypot(Nn.position.x - SP.ax, Nn.position.y - SP.py, Nn.position.z - SP.az);
@@ -23488,7 +24156,22 @@ void main() {
           f.scale.set(1, (.25 + 1.4 * th) * flick, 1);
         }
         ufoBlink[0].visible = Math.sin(t * 3) > -.3;
-        for (let i = 0; i < ufoRimBulbs.length; i++) ufoRimBulbs[i].visible = (Math.floor(t * 5) + i) % 6 !== 0 || th > .02 || true;
+        for (let i = 0; i < ufoRimBulbs.length; i++) {
+          // parked: a steady ring. Flying: one slow swell runs round the rim.
+          const w = fl ? .5 + .5 * Math.sin(t * (2.5 + th * 6) - i * Math.PI / 4) : 1;
+          ufoRimBulbs[i].scale.setScalar(.72 + .38 * w);
+        }
+        {
+          const gear = ufoShip.userData.gear, up = fl && !ufo.landed ? 1 : 0;
+          gear.userData.up = (gear.userData.up || 0) + (up - (gear.userData.up || 0)) * Math.min(1, dt * 2.5);
+          const u = gear.userData.up;
+          gear.scale.set(1 - .12 * u, 1 - .42 * u, 1 - .12 * u); gear.position.y = -.2 * u; gear.visible = u < .985;
+          for (const g of ufoShip.userData.ground) g.visible = !fl || ufo.landed;
+          ufoDash.yoke.rotation.z += ((fn.KeyA || fn.ArrowLeft ? .45 : fn.KeyD || fn.ArrowRight ? -.45 : 0) * (fl ? 1 : 0) - ufoDash.yoke.rotation.z) * Math.min(1, dt * 6);
+          ufoDash.critter.rotation.z = Math.sin(t * 6.1) * .04 * Math.min(1, ufo.speed / 40) + Math.sin(t * 1.3) * .025;
+          ufoDash.critter.rotation.x = Math.sin(t * 5.3) * .03 * Math.min(1, ufo.speed / 40);
+        }
+        ufoUpdateEnv();
         if (fl) {
           const tiltTarget = Math.max(-1, Math.min(1, ufo.vel.dot(ufoD) / 600)) * -.12;
           ufoHull.rotation.x += (tiltTarget - ufoHull.rotation.x) * Math.min(1, dt * 3);
@@ -23497,7 +24180,7 @@ void main() {
         } else {
           ufoHull.rotation.x *= .9; ufoHull.rotation.z *= .9;
           const yw = ufoShip.rotation.y, c = Math.abs(Math.cos(yw)), s = Math.abs(Math.sin(yw));
-          const hx = 1.8 * c + 2.3 * s, hz = 1.8 * s + 2.3 * c;
+          const hx = 2.85 * c + 3.0 * s, hz = 2.85 * s + 3.0 * c;
           ufoCollider.minX = p.x - hx; ufoCollider.maxX = p.x + hx; ufoCollider.minZ = p.z - hz; ufoCollider.maxZ = p.z + hz;
           ufoCollider.minY = p.y - 1; ufoCollider.maxY = p.y + 2;
         }
