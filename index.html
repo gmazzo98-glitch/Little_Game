@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Neon Gas — Route 66 Dusk</title>
   <style>
     html,
@@ -56,6 +56,28 @@
       text-shadow: 0 0 6px rgba(255, 120, 60, 0.6);
       display: none;
     }
+
+    /* tablet and phone controls, only shown after a touch entry */
+    body.touch-ui { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+    body.touch-ui canvas { touch-action: none; }
+    body.touch-ui #settings-open-btn { display: none !important; }
+    body.touch-ui #hud { left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); bottom: auto; text-align: center; font-size: 13px; }
+    #touch-ui { position: fixed; inset: 0; z-index: 9; pointer-events: none; display: none; font-family: "Courier New", monospace; }
+    #touch-ui button, #touch-stick { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    #touch-ui button { min-width: 62px; min-height: 50px; padding: 6px 10px; border-radius: 14px; border: 1px solid rgba(255,214,150,.55); background: rgba(24,16,28,.62); color: #ffe1b0; font: bold 12px "Courier New", monospace; letter-spacing: 1px; }
+    #touch-ui button.on { background: rgba(190,90,60,.85); }
+    #touch-stick { position: absolute; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 148px; height: 148px; border-radius: 50%; border: 1px solid rgba(255,214,150,.45); background: rgba(24,16,28,.35); }
+    #touch-knob { position: absolute; left: 44px; top: 44px; width: 60px; height: 60px; border-radius: 50%; background: rgba(255,214,150,.55); pointer-events: none; }
+    #touch-actions { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); width: min(300px, 46vw); display: flex; flex-wrap: wrap-reverse; flex-direction: row-reverse; gap: 8px; }
+    #touch-actions button.big { min-width: 92px; min-height: 74px; font-size: 15px; }
+    #touch-menu-btn { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: calc(44px + env(safe-area-inset-top)); }
+    #touch-menu { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: calc(102px + env(safe-area-inset-top)); display: none; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #touch-menu.open { display: grid; }
+
+    body.touch-ui #polaroid-vf-hint { display: none !important; }
+    #touch-toast { display: none; position: fixed; transform: translateX(-50%); z-index: 9; padding: 5px 10px; border-radius: 10px; background: rgba(24,16,28,.82); color: #ffe1b0; font: 12px "Courier New", monospace; white-space: nowrap; pointer-events: none; }
+    #touch-rotate { display: none; position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 9; padding: 6px 12px; border-radius: 10px; background: rgba(24,16,28,.75); color: #ffe1b0; font: 12px "Courier New", monospace; white-space: nowrap; pointer-events: none; }
+    @media (orientation: portrait) { body.touch-ui #touch-rotate { display: block; } #touch-actions { width: 60vw !important; } }
 
     #overlay {
       position: fixed;
@@ -919,7 +941,7 @@
     <h2>ROUTE 66 &nbsp;·&nbsp; DUSK</h2>
     <p>A lone 1960s gas station in the desert dark.</p>
     <p>Walk the pumps, the canopy, the highway.</p>
-    <div class="go">CLICK TO ENTER</div>
+    <div class="go">CLICK OR TAP TO ENTER</div>
     <button id="cursor-entry" type="button">Play with cursor and right-drag to look</button>
     <button id="overlay-settings-btn" class="overlay-aux-btn" type="button">⚙ Settings &amp; Controls</button>
   </div>
@@ -17462,6 +17484,19 @@ void main() {
           mapView.x += e.movementX * (document.pointerLockElement ? -1 : 1); mapView.y += e.movementY * (document.pointerLockElement ? -1 : 1);
           mapViewApply();
         });
+        const fingers = new Map();
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { fingers.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); } });
+        el.addEventListener('pointermove', e => {
+          const was = fingers.get(e.pointerId); if (!was) return;
+          const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+          if (other) {
+            const before = Math.hypot(was[0] - other[0], was[1] - other[1]), after = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
+            if (before > 8) mapView.zoom = Math.max(1, Math.min(6, mapView.zoom * after / before));
+          } else { mapView.x += e.clientX - was[0]; mapView.y += e.clientY - was[1]; }
+          fingers.set(e.pointerId, [e.clientX, e.clientY]); mapViewApply();
+        });
+        for (const type of ['pointerup', 'pointercancel']) el.addEventListener(type, e => fingers.delete(e.pointerId));
         el.addEventListener('dblclick', () => { mapView.zoom = 1; mapView.x = mapView.y = 0; mapViewApply(); });
         addEventListener('resize', () => { if (el.style.display !== 'none') mapViewApply(); });
       }
@@ -23029,7 +23064,7 @@ void main() {
       function resizeGame() {
         Nn.aspect = innerWidth / innerHeight;
         Nn.updateProjectionMatrix();
-        renderPixelRatio = Math.min(devicePixelRatio, 2);
+        renderPixelRatio = Math.min(devicePixelRatio, document.body.classList.contains('touch-ui') ? 1.25 : 2);   // tablets: fewer pixels, steadier frames
         // never below 720p-equivalent on a big window; a small window may still drop to 0.8 so the governor has room to act there too
         minimumPixelRatio = Math.min(.8, Math.max(.5, Math.sqrt(1280 * 720 / (innerWidth * innerHeight))));
         mn.setPixelRatio(renderPixelRatio);
@@ -23091,9 +23126,9 @@ void main() {
       }
       document.getElementById('cursor-entry').addEventListener('click', event => {
         event.stopPropagation();
-        setActive(true, true);
+        if (lastPointer === 'touch') enterTouch(); else setActive(true, true);
       });
-      overlay.addEventListener('click', () => wr.lock());
+      overlay.addEventListener('click', () => { if (lastPointer === 'touch') enterTouch(); else wr.lock(); });
       wr.addEventListener('lock', () => setActive(false, true));
       wr.addEventListener('unlock', () => { if (!cursorMode && !restModalActive && !settingsModalActive && !travelModalActive && !polaroidAlbumActive) setActive(false, false); });
       document.addEventListener('pointerlockerror', () => { if (!active) setActive(true, true); });
@@ -23198,7 +23233,146 @@ void main() {
         Nn.rotation.x = Math.max(-1.52, Math.min(1.52, Nn.rotation.x - (cursorY - drag[1]) * .003 * lookSens));
         drag = [cursorX, cursorY];
       });
+      // ---- Touch controls (tablets and phones) ----
+      // Buttons send the same key events the keyboard does, so both inputs share one set of rules.
+      let touchUI = false, lastPointer = 'mouse', stickId = null, lookId = null, lookFrom = null, lookStart = null, touchSig = '';
+      addEventListener('pointerdown', event => { lastPointer = event.pointerType || 'mouse'; }, true);
+      const sendKey = (code, type) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+      const touchRoot = document.createElement('div');
+      touchRoot.id = 'touch-ui';
+      touchRoot.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-actions"></div><button id="touch-menu-btn" type="button">MENU</button><div id="touch-rotate">Turn the tablet sideways for a wider view</div><div id="touch-menu"></div>';
+      document.body.appendChild(touchRoot);
+      const stick = touchRoot.querySelector('#touch-stick'), knob = touchRoot.querySelector('#touch-knob');
+      const actionBox = touchRoot.querySelector('#touch-actions'), menu = touchRoot.querySelector('#touch-menu');
+      const stickKeys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ShiftLeft'];
+      function releaseStick() {
+        stickId = null; knob.style.transform = '';
+        for (const k of stickKeys) delete fn[k];
+      }
+      function moveStick(event) {
+        const r = stick.getBoundingClientRect(), max = r.width * .36;
+        let x = event.clientX - r.left - r.width / 2, y = event.clientY - r.top - r.height / 2;
+        const len = Math.hypot(x, y), k = len > max ? max / len : 1;
+        x *= k; y *= k; knob.style.transform = `translate(${x}px,${y}px)`;
+        const nx = x / max, ny = y / max, push = Math.min(1, len / max);
+        const want = { KeyW: ny < -.34, KeyS: ny > .34, KeyA: nx < -.38, KeyD: nx > .38, ShiftLeft: len > max * 1.25 && push > 0 };
+        for (const key of stickKeys) { if (want[key] && active) fn[key] = true; else delete fn[key]; }
+      }
+      stick.addEventListener('pointerdown', event => { event.preventDefault(); stickId = event.pointerId; stick.setPointerCapture(stickId); moveStick(event); });
+      stick.addEventListener('pointermove', event => { if (event.pointerId === stickId) moveStick(event); });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(type, event => { if (event.pointerId === stickId) releaseStick(); });
+
+      const toast = document.createElement('div');
+      toast.id = 'touch-toast'; let toastTimer = 0;
+      document.body.appendChild(toast);
+      function makeButton(box, label, code, opts = {}) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = label; if (opts.big) b.className = 'big';
+        let held = false;
+        const up = () => { if (!held) return; held = false; b.classList.remove('on'); sendKey(code, 'keyup'); };
+        b.addEventListener('pointerdown', event => {
+          event.preventDefault(); event.stopPropagation();
+          if (opts.run) { opts.run(); return; }
+          held = true; b.classList.add('on'); b.setPointerCapture(event.pointerId); sendKey(code, 'keydown');
+          if (opts.menu) { menu.classList.remove('open'); up(); }
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, up);
+        b.addEventListener('click', event => event.stopPropagation());
+        box.appendChild(b);
+        return b;
+      }
+      function touchButtons() {
+        if (polaroidMode) return [['SHUTTER', 'Space', { big: true }], ['CLOSE', 'KeyP']];
+        const list = [];
+        if (ufo.flying) {
+          list.push(['UP', 'Space', { big: true }], ['DOWN', 'KeyC', { big: true }],
+            ['FASTER', null, { run: () => { ufo.tier = Math.min(5, ufo.tier + 1); } }],
+            ['SLOWER', null, { run: () => { ufo.tier = Math.max(0, ufo.tier - 1); } }],
+            ['EXIT', 'KeyF'], ['LIGHTS', 'KeyL'], ['CHART', 'KeyR']);
+        } else if (seated) {
+          // only what a driver cannot reach by touching the thing itself (knobs, horn ring, door and shifter are tappable)
+          list.push(['BRAKE', 'Space', { big: true }], ['GEAR', 'KeyV'], ['GET OUT', 'KeyF']);
+          if (glovebox.engaged || roadMap.visible) list.push(['MAP', 'KeyR']);
+          list.push(['TRIP', 'KeyY']);
+        } else {
+          list.push(['JUMP', 'Space']);
+          if (ufoSpace) list.push(['CHART', 'KeyR'], ['WARP', 'KeyY']);
+        }
+        if (heldPump || carriedCargo) list.push(['PUT DOWN', 'KeyG']);
+        return list;
+      }
+      for (const [label, code, run] of [['CAMERA', 'KeyP'], ['ALBUM', 'KeyL'], ['WARP', 'Backquote'], ['REST', 'KeyT'], ['SOUND', 'KeyM'], ['SETTINGS', 'KeyO'],
+        ['TITLE', null, () => setActive(true, false)]]) makeButton(menu, label, code, { menu: true, run });
+      touchRoot.querySelector('#touch-menu-btn').addEventListener('pointerdown', event => { event.preventDefault(); menu.classList.toggle('open'); });
+      function syncTouch() {
+        if (!touchUI) return;
+        const modal = restModalActive || settingsModalActive || travelModalActive || polaroidAlbumActive;
+        const show = active && !modal;
+        if (touchRoot.style.display !== (show ? 'block' : 'none')) {
+          touchRoot.style.display = show ? 'block' : 'none';
+          if (!show) { releaseStick(); menu.classList.remove('open'); }
+        }
+        if (!show) return;
+        crosshair.style.display = 'none';
+        const list = touchButtons(), sig = list.map(b => b[0]).join('|');
+        stick.style.display = roadMap.visible ? 'none' : 'block';
+        if (sig === touchSig) return;
+        touchSig = sig;
+        // keep buttons that stay on screen, so a held BRAKE or UP survives when USE appears
+        const old = new Map([...actionBox.children].map(b => [b.textContent, b]));
+        for (const [label, code, opts] of list) {
+          const b = old.get(label) || makeButton(actionBox, label, code, opts || {});
+          old.delete(label); actionBox.appendChild(b);
+        }
+        for (const b of old.values()) b.remove();
+      }
+      function enterTouch() {
+        touchUI = true;
+        document.body.classList.add('touch-ui');
+        cursorX = innerWidth / 2; cursorY = innerHeight / 2;
+        resizeGame();
+        setActive(true, true);
+      }
+      mn.domElement.addEventListener('pointerdown', event => {
+        if (!touchUI || !active || event.pointerType !== 'touch' || lookId !== null) return;
+        lookId = event.pointerId; mn.domElement.setPointerCapture(lookId);
+        lookFrom = [event.clientX, event.clientY]; lookStart = [event.clientX, event.clientY, performance.now()];
+        menu.classList.remove('open');
+      });
+      mn.domElement.addEventListener('pointermove', event => {
+        if (event.pointerId !== lookId) return;
+        const sens = typeof gameSettings !== 'undefined' ? gameSettings.mouseSensitivity : 1.0;
+        Nn.rotation.order = 'YXZ';
+        Nn.rotation.y -= (event.clientX - lookFrom[0]) * .0052 * sens;
+        Nn.rotation.x = Math.max(-1.52, Math.min(1.52, Nn.rotation.x - (event.clientY - lookFrom[1]) * .0052 * sens));
+        lookFrom = [event.clientX, event.clientY];
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) mn.domElement.addEventListener(type, event => {
+        if (event.pointerId !== lookId) return;
+        lookId = null;
+        // a short press that did not travel is a tap on whatever is under the finger
+        if (type !== 'pointerup' || performance.now() - lookStart[2] > 350 || Math.hypot(event.clientX - lookStart[0], event.clientY - lookStart[1]) > 14) return;
+        if (polaroidMode) return;
+        // fingers are blunt: try the exact point, then two small rings around it
+        let hit = null;
+        for (const radius of [0, 16, 34]) {
+          for (let k = 0; k < (radius ? 8 : 1) && !hit; k++) {
+            cursorX = event.clientX + Math.cos(k * Math.PI / 4) * radius; cursorY = event.clientY + Math.sin(k * Math.PI / 4) * radius;
+            hit = findInteractionTarget();
+          }
+          if (hit) break;
+        }
+        cursorX = innerWidth / 2; cursorY = innerHeight / 2;
+        if (!hit) return;
+        toast.textContent = hit.label.replace(/ \([A-Z\/]\)$/, '');
+        toast.style.left = event.clientX + 'px'; toast.style.top = Math.max(60, event.clientY - 54) + 'px';
+        toast.style.display = 'block';
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 1300);
+        hit.action();
+      });
+
       mn.domElement.addEventListener('click', event => {
+        if (touchUI && lastPointer === 'touch') return;
         if (!active || event.button !== 0) return;
         if (cursorMode) { cursorX = event.clientX; cursorY = event.clientY; }
         if (polaroidMode) { takePolaroidPhoto(); return; }
@@ -23212,7 +23386,8 @@ void main() {
         }
       });
       function updateCarHud() {
-        if (!active) return;
+        if (touchUI) { cursorX = innerWidth / 2; cursorY = innerHeight / 2; }
+        if (!active) { syncTouch(); return; }
         hovered = findInteractionTarget();
         crosshair.classList.toggle('action', !!hovered);
         mn.domElement.style.cursor = cursorMode && hovered ? 'pointer' : '';
@@ -23250,7 +23425,15 @@ void main() {
             inspection === 'rest' ? (lapBlanket.visible ? '  ·  Blanket across your lap' : '') :
               carriedCargo ? '  ·  Carrying ' + carriedCargo.label + '  ·  G set down' :
                 seated && trunkOpen ? '  ·  TRUNK OPEN' : '';
-        const status = cargoStatus + ufoNoteText() + (audio.muted ? '  ·  SOUND OFF (M)' : '');
+        let status = cargoStatus + ufoNoteText() + (audio.muted ? '  ·  SOUND OFF (M)' : '');
+        if (touchUI) {
+          // drop keyboard instructions; the buttons on screen replace them
+          const keys = /WASD|MOUSE look|RMB look|SHIFT|O settings|R chart|Y warp|SPACE|V gear|C door|F get out|F exit|G set down|G let go|R unfold|R fold/i;
+          if (hint) text = text.replace(hint, '');          // tapping replaces the centre-aim prompt
+          text = text.replace('E / CLICK / T rest', 'Tap to rest').split('  ·  ').filter(p => !keys.test(p)).join('  ·  ');
+          status = status.split('  ·  ').filter(p => !keys.test(p)).join('  ·  ').replace(' (M)', '');
+        }
+        syncTouch();
         if (text + status !== hudText) { hud.textContent = text + status; hudText = text + status; }
       }
 

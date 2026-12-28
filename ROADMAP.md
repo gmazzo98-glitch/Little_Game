@@ -215,6 +215,12 @@ For each `index.html` change:
 
 ## Validation and decision record
 
+### 2026-12-28 — Touch controls for tablets
+
+- Entering by touch gives a movement stick, drag to look, point and tap on world objects and cabin controls, and a few buttons (jump, brake, gear, get out, trip, flight controls, menu). Mouse and keyboard play is unchanged. Render resolution is capped lower on touch.
+- Checked in emulated touch Chromium (1180x820 and portrait): walk and look, driver door, dashboard knobs, radio, horn, mirror, gear, drive, brake, menu, settings, warp, camera. Desktop playthrough unchanged.
+- Not checked: a real iPad or Android tablet, frame rate, audio unlock on iOS, saucer flight by touch, two finger map zoom.
+
 ### 2026-12-28 — Sunset Service visual pass: light, desert, station, coupe, night (session branch `claude/eager-feynman-cw5l7x`, not on the playable branch)
 
 - Scope: `index.html` presentation of the Sunset Service core. Controls, travel, motel, diner, forest, plains, playa and outpost logic are unchanged.
