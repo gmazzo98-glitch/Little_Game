@@ -215,7 +215,7 @@ For each `index.html` change:
 
 ## Validation and decision record
 
-### 2026-12-28 — Pacific Northwest and Great Plains rebuild (session branch `claude/gifted-mendel-jn5wd1`, not on the playable branch)
+### 2026-12-28 — Pacific Northwest and Great Plains rebuild (published on `vibe/neon-gas-voxel-f660eb`)
 
 - Owner asked for both biomes at professional quality. Implemented; owner acceptance and GPU frame times are still open.
 - Northwest: painted leaf, needle, floor and stone textures; rebuilt conifers, alders and distant impostors; ferns and shrubs; a visible river with reflections and boulders (the ribbon had been wound face down and never drew); concrete bridge; valley mist; overcast sky with forested ridges; muted grey blue dusk; streaked wet asphalt.
