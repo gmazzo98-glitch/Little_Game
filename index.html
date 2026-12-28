@@ -5930,7 +5930,7 @@ void main() {
       meteorMesh.renderOrder = 1001;
       meteorMesh.visible = false;
       Nt.add(meteorMesh);
-      const meteorState = { active: false, age: 0, dur: 0.9, nextAt: 68 + Dn(0, 85), p0: new P(), p1: new P(), dir: new P(), side: new P(), up: new P(), m4: new $e() };
+      const meteorState = { active: false, age: 0, dur: 0.9, nextAt: 68 + Dn(0, 85), p0: new P(), p1: new P(), dir: new P(), side: new P(), up: new P(), head: new P(), tail: new P(), m4: new $e() };
       function triggerMeteor(azOverride = null) {
         const az = azOverride !== null ? azOverride : Math.random() * Math.PI * 2;
         const el0 = 0.42 + Math.random() * 0.38;
@@ -23404,8 +23404,8 @@ void main() {
             const p = meteorState.age / meteorState.dur;
             const headT = p;
             const tailT = Math.max(0, p - 0.24);
-            const tailPos = meteorState.dir.copy(meteorState.p0).lerp(meteorState.p1, tailT).add(Nn.position);
-            const headPos = meteorState.up.copy(meteorState.p0).lerp(meteorState.p1, headT).add(Nn.position);
+            const tailPos = meteorState.tail.copy(meteorState.p0).lerp(meteorState.p1, tailT).add(Nn.position);
+            const headPos = meteorState.head.copy(meteorState.p0).lerp(meteorState.p1, headT).add(Nn.position);
             const seg = meteorState.side.copy(headPos).sub(tailPos);
             const len = seg.length();
             if (len < 0.5) {
