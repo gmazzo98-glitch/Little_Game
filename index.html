@@ -19946,6 +19946,9 @@ void main() {
         const tex = ufoCanvasTex(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(20,8,14,.78)'); g.addColorStop(.55, 'rgba(20,8,14,.5)'); g.addColorStop(1, 'rgba(20,8,14,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
         const sh = new dt(new ba(6.4, 6.4).rotateX(-Math.PI / 2), new wi({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
         sh.position.y = -.92; sh.renderOrder = 1; sh.onBeforeRender = () => { sh.material.opacity = ufo.landed ? 1 : 0; }; ufoShip.add(sh);
+        const gt = ufoCanvasTex(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(80,235,255,.55)'); g.addColorStop(.45, 'rgba(60,170,220,.22)'); g.addColorStop(1, 'rgba(60,170,220,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+        const gl = new dt(new ba(3.6, 3.6).rotateX(-Math.PI / 2), new wi({ map: gt, transparent: true, blending: 2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+        gl.position.y = -.91; gl.renderOrder = 2; gl.onBeforeRender = () => { gl.material.opacity = ufo.landed ? 1 : 0; }; ufoShip.add(gl);
       }
       const ufoBlink = [], ufoRimBulbs = [], ufoFlames = [];
       // The canopy is one ellipsoid; every cabin object is placed against it (SPACE_MOOD.md clip rule).
@@ -20086,7 +20089,7 @@ void main() {
           ufoAdd(pod, ufoLatheGeo([[0, -.6], [.15, -.54], [.245, -.28], [.25, .08], [.22, .14]], 32), redEnamel).rotation.x = Math.PI / 2;
           ufoAdd(pod, ufoLatheGeo([[.215, .1], [.27, .3], [.245, .31], [.17, .14], [0, .13]], 32), chrome).rotation.x = Math.PI / 2;
           for (const z of [-.18, .08]) ufoAdd(pod, ufoTubeGeo(ufoCircle(0, 0, z, .252, 'z', 32), .016, 6, true), chrome);
-          ufoBall(pod, .165, ufoM.cyan, 0, 0, .17, 1, 1, .35);
+          ufoBall(pod, .165, new wi({ color: 0x1d6c7c }), 0, 0, .15, 1, 1, .3); ufoAdd(pod, ufoTubeGeo(ufoCircle(0, 0, .2, .11, 'z', 28), .014, 8, true), ufoM.cyan); ufoBall(pod, .055, ufoM.cyan, 0, 0, .2, 1, 1, .5);
           const fl = ufoAdd(pod, ufoLatheGeo([[.16, 0], [.12, .55], [.055, 1.3], [0, 1.9]], 16), ufoM.flame, 0, 0, .2); fl.rotation.x = Math.PI / 2; ufoFlames.push(fl);
           const f2 = ufoAdd(pod, ufoLatheGeo([[.09, 0], [.055, .4], [0, .95]], 12), ufoM.flame2, 0, 0, .2); f2.rotation.x = Math.PI / 2; ufoFlames.push(f2);
         }
@@ -20378,14 +20381,28 @@ void main() {
     return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
                mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
   // relief in metres: broad buttresses, faces broken along joints, then grit
-  float gNear = 1.;
+  float gNear = 1.; vec2 gAxis = vec2(1.,0.); float gCrev = 0., gCell = 0.;
+  // one cell of jointed stone: returns height (a tilted facet) and records the crevice and the block's tone
+  float joints(vec2 uv){
+    vec2 i = floor(uv), f = fract(uv); float d1 = 9., d2 = 9.; vec2 id = i, off = vec2(0.);
+    for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
+      vec2 g = vec2(float(x),float(y)); vec2 o = vec2(h21(i+g), h21(i+g+19.7))*.85+.07; vec2 r = g + o - f; float d = abs(r.x)*.55 + abs(r.y) + max(abs(r.x),abs(r.y))*.45;
+      if (d < d1) { d2 = d1; d1 = d; id = i+g; off = -r; } else if (d < d2) d2 = d;
+    }
+    float tx = h21(id+3.1)-.5, ty = h21(id+7.9)-.5;
+    gCrev = 1. - smoothstep(.0, .09, d2-d1); gCell = h21(id+11.3);
+    return dot(off, vec2(tx, ty))*1.5 + h21(id+5.)*.55 - gCrev*.35;
+  }
   float rockH(vec3 p){
     vec3 q = p + (vec3(n3(p*.11), n3(p*.11+5.), n3(p*.11+9.))-.5)*4.;
     float xa = n3(q*vec3(.16,.07,.16))*2.-1.; float a = 1.-sqrt(xa*xa+.04);
     float xb = n3(q*vec3(.45,.30,.45)+3.)*2.-1.; float b = 1.-sqrt(xb*xb+.06);
     float col = n3(q*vec3(.5,.09,.5)+17.); col = smoothstep(.2,.8,col);
     float led = fract(p.y*.42 + n3(p*.03)*2.2 + n3(p*.3)*.7 + n3(p*1.1)*.18); led = mix(.5, smoothstep(0.,.85,led)*(1.-smoothstep(.88,1.,led)), gNear);
-    return a*a*2.6 + b*b*.8 + col*.7 + led*.45*gNear*smoothstep(.45,.7,n3(p*vec3(.11,.3,.11)+31.)) + (n3(q*1.7)*.22 + n3(q*5.)*.07)*gNear;
+    float ju = dot(p.xz, gAxis); vec2 juv = vec2(ju*.11, p.y*.40) + (vec2(n3(p*.13), n3(p*.13+4.))-.5)*1.5 + (n3(p*.9)-.5)*.3;
+    float jh = joints(juv);
+    float patchJ = smoothstep(.36, .66, n3(p*vec3(.045,.08,.045)+51.)); jh *= patchJ; gCrev *= patchJ; gCell = mix(.5, gCell, patchJ);
+    return jh*1.5*gNear + a*a*2.2 + b*b*.6 + col*.5 + led*.45*gNear*smoothstep(.45,.7,n3(p*vec3(.11,.3,.11)+31.)) + (n3(q*1.7)*.22 + n3(q*5.)*.07)*gNear;
   }
   vec3 rockCol(vec3 p, vec3 n){
     float warp = n3(p*.022)*30. + n3(p*.09)*6. + n3(p*.31)*1.6;
@@ -20426,10 +20443,10 @@ void main() {
       em += vec3(.95,.95,1.)*lnA(r-17.,.14)*.55 + vec3(1.,.3,.7)*lnA(r-15.4,.12)*.6 + vec3(.3,1.,.9)*lnA(r-6.8,.12)*.55 + vec3(1.,.8,.3)*(lnA(lp.x,.16)+lnA(lp.y,.16))*smoothstep(7.,6.5,r)*.4;
       float tick=step(.9,fract(ang(lp)/6.2832*48.)); em += vec3(.9,.9,1.)*tick*step(17.6,r)*step(r,19.)*.5; }
     else if (k==7){ vec2 q=wp/1.3; vec2 r2=vec2(1.,1.732); vec2 h=r2*.5; vec2 ga=mod(q,r2)-h, gb=mod(q-h,r2)-h; vec2 gv=dot(ga,ga)<dot(gb,gb)?ga:gb; float hd=max(abs(gv.x)*1.732*.5+abs(gv.y)*.5,abs(gv.y)); vec2 id=floor(q-gv); c = mix(vec3(.28,.22,.34),vec3(.4,.3,.44),h21(id))*(.85+.2*vn(wp*5.)); c *= .55+.45*smoothstep(.0,.06,.5-hd); }
-    else if (k==8){ float m1=vn(wp*.85), m2=vn(wp*2.9); c = mix(vec3(.07,.20,.16),vec3(.17,.36,.24),m1*.7+m2*.3); c += vec3(.02,.05,.04)*vn(wp*8.); vec2 fc=fract(wp*1.65)-.5; float fid=h21(floor(wp*1.65)); float flw=step(.86,fid)*smoothstep(.12,.04,length(fc)); c = mix(c, mix(vec3(.88,.45,.66),vec3(.95,.82,.40),step(.5,h21(floor(wp*1.65)+3.))), flw*.85); float vein=smoothstep(.76,.93,vn(wp*.65+2.1)); em += vec3(.22,.78,.48)*vein*.14; }
+    else if (k==8){ float m1=vn(wp*.85), m2=vn(wp*2.9)*(1.-.7*smoothstep(.02,.1,fwidth(wp.x))); c = mix(vec3(.07,.20,.16),vec3(.17,.36,.24),m1*.7+m2*.3); c += vec3(.02,.05,.04)*vn(wp*8.); vec2 fc=fract(wp*1.65)-.5; float fid=h21(floor(wp*1.65)); float flw=step(.86,fid)*smoothstep(.12,.04,length(fc)); c = mix(c, mix(vec3(.88,.45,.66),vec3(.95,.82,.40),step(.5,h21(floor(wp*1.65)+3.))), flw*.3); float vein=smoothstep(.76,.93,vn(wp*.65+2.1)); em += vec3(.22,.78,.48)*vein*.14; }
     else if (k==9){ c = mix(vec3(.36,.29,.24),vec3(.48,.39,.31),vn(wp*1.6)) * (.86+.22*vn(wp*7.)); c *= .86+.24*vn(wp*.4); }
     else if (k==10){ c = vec3(.25,.26,.30)*(.86+.24*vn(wp*1.7)); float oil=smoothstep(.66,.78,vn(wp*.45+4.)); c = mix(c, vec3(.13,.12,.16), oil*.3); vec2 g=abs(fract(wp/4.)-.5); c*=1.-.28*(lnA(g.x-.5+.02,.0)+lnA(g.y-.5+.02,.0)); float edge=smoothstep(1.4,.5,depth); float hz=step(.5,fract((wp.x+wp.y)/1.4)); c = mix(c, mix(vec3(.9,.75,.1),vec3(.08),hz), edge*.8); }
-    else if (k==11){ float stripe=step(.5,fract(lp.x/1.0)); c = mix(vec3(.10,.10,.14), vec3(.82,.8,.86), stripe*.9); }
+    else if (k==11){ float stripe=step(.5,fract(lp.x/1.0)); c = mix(vec3(.10,.10,.14), vec3(.56,.54,.62), stripe*.9) * (.85+.25*vn(wp*2.3)); }
     else if (k==12){ vec2 g=fract(wp/1.6); float seam=min(min(g.x,1.-g.x),min(g.y,1.-g.y)); vec2 id=floor(wp/1.6);
       vec2 cp = lp - vec2(0., 0.); float r = length(cp), an = atan(cp.y, cp.x);
       c = mix(vec3(.20,.20,.31),vec3(.28,.26,.38),h21(id))*(.85+.3*vn(wp*2.6)); c *= .66+.34*smoothstep(0.,.04,seam);
@@ -20453,18 +20470,21 @@ void main() {
     // broad patches of repair and wear break up any repeat
     float big = vn(wp*.085+2.7), mid = vn(wp*.31+11.);
     c *= .80 + .26*big + .16*mid;
-    if (k != 8 && k != 9 && k != 5) {
-      vec2 pid = floor(wp/vec2(3.7,2.9)); float patchy = step(.9, h21(pid+17.)) * step(.12, fract(wp.x/3.7)) * step(fract(wp.x/3.7), .86) * step(.18, fract(wp.y/2.9)) * step(fract(wp.y/2.9), .8);
-      c = mix(c, c*vec3(.66,.64,.72), patchy);
-      float cr = abs(vn(wp*.55 + vec2(vn(wp*1.9), vn(wp*1.9+5.))*1.3) - .5);
-      c *= 1. - .5*(1.-smoothstep(.006, .006+fwidth(cr), cr)) * smoothstep(.55,.75,vn(wp*.13+31.)) * fine;
-      float spot = vn(wp*.9+41.); c *= 1. - .10*smoothstep(.72,.86,spot)*smoothstep(.4,.6,vn(wp*3.3));
+    if (k != 8 && k != 9) {
+      // soft, round stains; nothing with a hard edge
+      float spot = vn(wp*.62+41.)*.7 + vn(wp*1.7+9.)*.3; c *= 1. - .16*smoothstep(.62,.86,spot);
     } else {
       float tuft = vn(wp*2.4)*vn(wp*7.1+3.);
       c *= .74 + .9*tuft;
       if (k == 8) c *= 1. + .14*(step(.5, fract((wp.x+wp.y*.35)/3.2))-.5);
     }
-    c += (h21(floor(wp*23.))-.5) * .05 * fine;
+    c *= .95 + .1*vn(wp*5.5)*fine + .05*(1.-fine);
+    if (k == 2) {
+      float ay = abs(lp.y);
+      float lane = exp(-pow((ay-1.25)*3.2,2.)) + exp(-pow((ay-2.95)*3.2,2.));
+      c *= 1. - .22*lane*(.6+.4*vn(vec2(lp.x*.35, lp.y*3.)));
+      c *= 1. - .1*exp(-pow((ay-2.1)*2.2,2.))*smoothstep(.45,.75,vn(vec2(lp.x*.22,3.)));
+    }
     // red dust drifts in from the terrace edges, ragged
     float drift = 1. - smoothstep(.2, 2.6, depth + (vn(wp*.8)-.5)*2.2 + (vn(wp*3.)-.5)*.7);
     c = mix(c, vec3(.27,.19,.20)*(.8+.4*vn(wp*6.)), drift*(k == 2 || k == 11 ? .25 : .8));
@@ -20480,6 +20500,7 @@ void main() {
   void main(){
     vec3 N = normalize(vN); vec3 p = vL;
     gNear = 1. - smoothstep(28., 120., length(vW - cameraPosition));
+    { vec2 nx = normalize(N.xz + 1e-4); gAxis = abs(nx.x) > .72 ? vec2(0.,1.) : (abs(nx.y) > .72 ? vec2(1.,0.) : vec2(.707, nx.x*nx.y > 0. ? -.707 : .707)); }
     vec3 base = uBody > .5 ? bodyCol(p) : rockCol(p, N); vec3 em = vec3(0.);
     vec3 Ng = N;
     {
@@ -20492,6 +20513,7 @@ void main() {
       vec3 gb = grad / max(abs(det), 1e-7); gb *= min(1., 1.7 / max(length(gb), 1e-4));
       N = normalize(N - gb*(1.-flatness)*(1.-.82*smoothstep(45.,240.,dist)));
       base *= mix(1., .50 + .30*hb, (1.-flatness)*.75);
+      base *= mix(1., (.9 + .2*gCell) * (1. - .24*gCrev), (1.-flatness)*gNear*(uBody > .5 ? 0. : 1.));
     }
     if (uBody < .5) {
       int kind = 0; vec2 lpk = vec2(0.); vec4 ak = vec4(0.); float dk = 0.;
@@ -20506,10 +20528,10 @@ void main() {
           vec3 sc2 = mix(sc, vec3(.12,.1,.16), edge*.8); em += vec3(.2,.8,.9)*smoothstep(uSw[i]*.5-.12,uSw[i]*.5-.02,abs(o))*inside*.5;
           base = mix(base, sc2, inside*.96 + (1.-inside)*.4); } }
     }
-    vec3 amb = mix(vec3(.06,.047,.10), vec3(.15,.14,.28), N.y*.5+.5);
+    vec3 amb = mix(vec3(.052,.04,.09), vec3(.115,.108,.235), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
     float sh = spShadow(vW, Ng), oc = spOcc(vW, Ng);
-    vec3 col = base*(amb*(1.-.62*oc) + vec3(.84,.74,.84)*sd*sh*(Ng.y > .97 ? .50 : .52));
+    vec3 col = base*(amb*(1.-.62*oc) + vec3(.84,.74,.84)*sd*sh*(Ng.y > .97 ? .42 : .52));
     if (uBody < .5) { float rim = pow(1. - clamp(dot(N, normalize(cameraPosition - vW)), 0., 1.), 3.) * (1.-smoothstep(.8,.97,Ng.y)); col += vec3(.035,.065,.19)*rim*(1.-.6*oc); }
     if (uBody < .5) {
       vec2 uv = (p.xz-uLMr.xy)*uLMr.zw;
@@ -20518,7 +20540,18 @@ void main() {
         vec2 tuv = vec2(uv.x, clamp(uv.y, 0.004, 0.996) * 0.5 + tier * 0.5);
         vec3 L = texture2D(uLM, tuv).rgb; L = L/(1.+L*1.7); float ao = texture2D(uAO, tuv).r;
         float onFloor = smoothstep(.45, .85, Ng.y); ao *= onFloor; L *= .25 + .75*onFloor;
-        col *= 1.-.55*ao; col += base*L*2.3*(1.-.45*oc) + L*.085; em *= 1.-.5*ao;
+        col *= 1.-.55*ao;
+        float lum = dot(L, vec3(.299,.587,.114));
+        col += base*L*(1.5 + 3.0*lum)*(1.-.45*oc) + L*.045;
+        vec3 Vw = normalize(cameraPosition - vW);
+        vec2 away = -Vw.xz / max(length(Vw.xz), 1e-3);
+        vec3 G = vec3(0.);
+        for (int i=1;i<=4;i++) {
+          vec2 q = uv + away * float(i)*1.15 * uLMr.zw;
+          G += texture2D(uLM, vec2(q.x, clamp(q.y,.004,.996)*.5 + tier*.5)).rgb * (1.2 - .22*float(i));
+        }
+        float fr = pow(1.-clamp(Vw.y,0.,1.), 3.);
+        col += G*G/(1.+G*2.6) * fr * onFloor * .12; em *= 1.-.5*ao;
       }
     }
     col += em;
@@ -20801,7 +20834,9 @@ void main() {
         float rivet = 1. - smoothstep(.011, .011 + aa, length(ed - .055));
         float tone = spH3(vec3(floor(cell), 3.)) - .5;
         float streak = smoothstep(.55, .9, spN3(vec3(pv.x*7., pv.y*.7, 1.))) * spN3(vec3(pv*1.3, 5.));
-        float k = 1. + wall * near * (tone*.13 - seam*.34 + lip*.28 + rivet*.34 - streak*.28);
+        float curve = length(fwidth(normal)) / max(pxm, 1e-4);
+        float edge = smoothstep(2.2, 9., curve) * (1. - smoothstep(30., 70., curve)) * near;
+        float k = 1. + wall * near * (tone*.13 - seam*.34 + lip*.28 + rivet*.34 - streak*.28) + edge*.45;
         wear *= k;
         vec3 nS = normalize(inverseTransformDirection(normal, viewMatrix));
         float sh = spShadow(vSpW, nS), oc = spOcc(vSpW, nS);
@@ -22122,8 +22157,8 @@ void main() {
         const tableDarkBatch = ufoBatch();
         const tableCreamBatch = ufoBatch();
         for (const [tx, tz] of [[-3.5, 6.6], [3.2, 7.2]]) {
-          tableDarkBatch.add(ufoLatheGeo([[0, 0], [.1, 0], [.1, .9], [.0, .9]], 8), tx, 0, tz);
-          tableCreamBatch.add(ufoLatheGeo([[0, 0], [1.1, 0], [1.1, .1], [0, .1]], 20), tx, .95, tz);
+          tableDarkBatch.add(ufoLatheGeo([[0, 0], [.55, 0], [.5, .06], [.16, .14], [.09, .3], [.09, .82], [.3, .94], [0, .94]], 20), tx, 0, tz);
+          tableCreamBatch.add(ufoLatheGeo([[0, -.02], [.95, -.02], [1.08, .02], [1.11, .07], [1.07, .11], [0, .12]], 32), tx, .95, tz);
           ufoNeon(T, ufoCircle(tx, 1.08, tz, 1.1, 'y', 28), 0x58ffa6, .05, true);
           Dt(SP.ax + 23 + tx - 1.1, SP.az + 44 + tz - 1.1, SP.ax + 23 + tx + 1.1, SP.az + 44 + tz + 1.1, SP.py, SP.py + 1.2);
         }
@@ -22770,7 +22805,7 @@ void main() {
           for (let k = 0; k <= 16; k++) for (const y of [3.98, 7.02]) kit(bulbA, sg, new lr(.055, 8, 6), -2.72 + k * .34, y, .1);
         }
 
-        const dancerG = new xi(); dancerG.position.set(-8.4, 0, 3.2); ZR.add(dancerG);
+        const dancerG = new xi(); dancerG.position.set(-10.6, 0, 4.2); ZR.add(dancerG);
         ufoAdd(dancerG, ufoLatheGeo([[0, 0], [.38, 0], [.38, .35], [.24, .45], [0, .45]], 12), sm.dark);
         const tubeDancerMat = new rt({
           uniforms: { uTime: spShaderTime },
@@ -22931,8 +22966,8 @@ void main() {
           gc.font = 'italic 12px sans-serif'; gc.fillStyle = '#8ff0d8';
           gc.fillText("GERTRUDE'S GREENHOUSE", gw / 2, 68);
         });
-        const ghSignM = new dt(new ba(2.1, .8), new wi({ map: ghSignTex, side: 0, fog: false }));
-        ghSignM.position.set(0, 3.05, -6.36); ghSignM.rotation.y = Math.PI; GH.add(ghSignM);
+        const ghSignM = new dt(new ba(1.7, .64), new wi({ map: ghSignTex, side: 0, fog: false }));
+        ghSignM.position.set(0, 2.78, -6.36); ghSignM.rotation.y = Math.PI; GH.add(ghSignM);
 
         const treeG = new xi(); treeG.position.set(0, .05, 0); GH.add(treeG);
         ufoAdd(treeG, ufoLatheGeo([[0, 0], [.75, 0], [.45, .5], [.28, 1.4], [.34, 2.2], [.2, 3.1], [0, 3.2]], 16), new ji({ color: 0x4a3550, roughness: .85, emissive: 0x160c1c, emissiveIntensity: .8 }));
@@ -23000,6 +23035,8 @@ void main() {
           const a = k * Math.PI / 2;
           wmBladeBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, .42, 'z', 12), .035, 4, true), Math.cos(a) * .9, Math.sin(a) * .9, 0);
           wmBladeBatch.add(ufoTubeGeo([[0, 0, 0], [Math.cos(a) * .9, Math.sin(a) * .9, 0]], .025, 4));
+          { const c = Math.cos(a), q = Math.sin(a), P2 = (r, w) => [c * r - q * w, q * r + c * w, -.02];
+            ufoAdd(rotor, ufoGeo([...P2(.3, 0), ...P2(1.3, 0), ...P2(.35, .34), ...P2(1.25, .42)], [0, 1, 2, 2, 1, 3]), new wi({ color: k % 2 ? 0xd8c8a8 : 0xc85a8a, side: 2 })); }
         }
         wmBladeBatch.build(rotor, ufoM.brass);
         spSpin.push({ obj: rotor, axis: 'z', speed: .75 });
@@ -23122,7 +23159,7 @@ void main() {
         const stMats = {
           dark: sm.dark, mint: sm.mint, teal: sm.teal, plum: sm.plum, cream: sm.cream, red: sm.red, brass: ufoM.brass, trim: ufoM.trim, lime: sm.lime, orange: sm.orange,
           yellow: sm.yellow, pink: sm.pink, rock: new Lm({ color: 0x5b4a6c, emissive: 0x140d1c }), rockLt: new Lm({ color: 0x7a6890, emissive: 0x1a1226 }),
-          railC: new wi({ color: 0x4df3ff }), railP: new wi({ color: 0xff4fd8 }), railA: new wi({ color: 0xffd24d }), bulbW: new wi({ color: 0xffe9c0 }), bulbO: new wi({ color: 0xffa24a })
+          railC: new wi({ color: 0x2b8e9c }), railP: new wi({ color: 0x93307c }), railA: new wi({ color: 0x9c8232 }), bulbW: new wi({ color: 0xffe9c0 }), bulbO: new wi({ color: 0xffa24a })
         };
         const stMat = k => stMats[k] || (k.startsWith('bulb') ? new wi({ color: +k.slice(4) }) : k.startsWith('cry') ? new ji({ color: +k.slice(3), emissive: +k.slice(3), emissiveIntensity: .3, roughness: .18, metalness: .25, flatShading: true }) : k.startsWith('halo') ? ufoHaloMat(+k.slice(4), .18) : sm.dark);
         const spFree = (x, z, m = 1.2) => {
@@ -23268,7 +23305,7 @@ void main() {
         }
         for (const rb of railBits) {
           const pts = rb.pts;
-          stb(rb.c).add(ufoTubeGeo(pts, .03, 4, !!rb.closed));
+          stb(rb.c).add(ufoTubeGeo(pts, .026, 8, !!rb.closed));
           stb('dark').add(ufoTubeGeo(pts.map(p => [p[0], p[1] - .45, p[2]]), .02, 4, !!rb.closed));
           for (let i = 0; i < pts.length; i += 2) { const q = pts[i]; stb('dark').add(new Cn(.08, 1.1, .08), q[0], q[1] - .52, q[2]); }
         }
@@ -23284,7 +23321,7 @@ void main() {
         }
         for (const x of [-66, -34, 3, 30, 62, 74]) bench(x, 8.15, 0);
         for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .5, R = 9.4, bx = 22 + Math.cos(a) * R, bz = -2 + Math.sin(a) * R; if (bz < 7) bench(bx, bz, Math.atan2(-Math.cos(a), -Math.sin(a))); }
-        for (const [x, z] of [[-70, -6.4], [-56, -6.4], [-40, -6.4], [-27, -6.4], [-12, -6.4], [4, -6.4], [38, -6.4], [52, -6.4], [76, -6.4], [10, 8.3], [40, 8.3], [-50, 8.3], [-26, 8.3]]) planter(x, z);
+        for (const [x, z] of [[-70, -6.4], [-56, -6.4], [-40, -6.4], [-27, -6.4], [-12, -6.4], [4, -6.4], [38, -6.4], [52, -6.4], [68, -6.4], [10, 8.3], [40, 8.3], [-50, 8.3], [-26, 8.3]]) planter(x, z);
         for (const [x, z] of [[-30, -6.2], [-10, -6.2], [40, -6.2], [60, -6.2], [-60, 8.3], [-14, 8.3], [66, 8.3]]) bin(x, z);
         for (let a = 0; a < Math.PI * 2; a += .26) { const bx = 22 + Math.cos(a) * 13.9, bz = -2 + Math.sin(a) * 13.9; if (Math.abs(Math.sin(a)) < .42 && true) continue; if (bz > 9 || bz < -9.4) continue; bollard(bx, bz, a < Math.PI ? 0xff5fb8 : 0x4df3ff); }
         for (const [x, z] of [[-83, -6.6], [-80, -6.6], [-77, -6.6], [-74, -6.6], [-83, 8.4], [-80, 8.4], [-77, 8.4]]) meter(x, z);
@@ -23382,7 +23419,7 @@ void main() {
             c.restore();
             c.fillStyle = '#ffd24d'; c.textAlign = 'left'; c.font = 'bold 112px "Arial Black",Impact,sans-serif'; c.fillText('VISIT', 480, 170); c.fillStyle = '#4df3ff'; c.fillText('EARTH!', 480, 280);
             c.fillStyle = '#ffe9c0'; c.font = 'italic 34px Georgia,serif'; c.fillText('Wish you were here.', 484, 336);
-            c.font = 'bold 22px "Courier New",monospace'; c.fillStyle = '#ff7bd0'; c.fillText('1 MOON · 8 BILLION RESIDENTS · AMPLE PARKING', 484, 392);
+            c.font = 'bold 22px "Courier New",monospace'; c.fillStyle = '#ff7bd0'; c.fillText('1 MOON · 8 BILLION RESIDENTS · AMPLE PARKING', 484, 392, w - 510);
             c.strokeStyle = '#ffd24d'; c.lineWidth = 8; c.strokeRect(10, 10, w - 20, h - 20);
           });
           const bg = new xi(); bg.position.set(-42, 9, -34.5); O.add(bg);
@@ -23663,7 +23700,15 @@ void main() {
           const dg = new xi(); dg.position.set(0, 3.8, 0); OB.add(dg);
           ufoAdd(dg, ufoLatheGeo([[6.0, 0], [5.7, 1.8], [4.2, 3.8], [2.2, 5.1], [0, 5.5]], 24, .3, Math.PI * 2 - .3), new ji({ color: 0xc9d3dc, roughness: .45, metalness: .35, emissive: 0x1a222c, emissiveIntensity: .7, side: 2 }));
           ufoAdd(dg, ufoTubeGeo([[5.9, .2, .3], [5.5, 2.4, .2], [3.2, 4.7, .1], [0, 5.55, 0]], .07, 5), new wi({ color: 0x10131c }));
-          ufoAdd(dg, ufoTubeGeo([[5.7, 2.0, 0], [8.2, 3.4, 0]], .16, 8), ufoM.brass);
+          {
+            // the great refractor: a stepped tube out of the slit, with a dew shield, rings and finder
+            const tel = new xi(); tel.position.set(3.6, 2.6, 0); tel.rotation.z = -1.02; dg.add(tel);
+            const white = new ji({ color: 0xd8dde8, roughness: .35, metalness: .45, emissive: 0x151a24 });
+            ufoAdd(tel, ufoLatheGeo([[0, 0], [.55, 0], [.55, 3.6], [.72, 3.7], [.72, 4.9], [.62, 4.9]], 28), white);
+            ufoAdd(tel, ufoLatheGeo([[0, 4.55], [.62, 4.55]], 28), sm.dark);
+            for (const y of [1.2, 2.4, 3.65, 4.86]) ufoAdd(tel, ufoTubeGeo(ufoCircle(0, y, 0, y > 3.6 ? .74 : .57, 'y', 36), .06, 8, true), ufoM.brass);
+            ufoAdd(tel, ufoTubeGeo([[.78, 1.5, 0], [.78, 3.3, 0]], .13, 10), ufoM.brass);
+          }
           spSpin.push({ obj: dg, axis: 'y', speed: .045, offset: 3.4 });
           kitDoor(OB, 0, 5.62, 0, 1.4, 2.35);
           for (let k = 1; k < 12; k++) {
@@ -23792,7 +23837,7 @@ void main() {
               const a = i / na * Math.PI * 2, side = Math.max(.12, Math.cos(a - 3.6)) * (.8 + .2 * Math.sin(a * 7) + .12 * Math.sin(a * 17 + 1));
               for (let j = 0; j <= nr; j++) {
                 const t = j / nr, r = 4.1 + t * (2.0 + 1.3 * side), x = wx + Math.cos(a) * r, z = wz + Math.sin(a) * r;
-                pos.push(x, spH(x, z) - .03 + Math.pow(Math.sin(Math.PI * t), 2) * 1.05 * side, z);
+                pos.push(x, spH(x, z) - .03 + Math.pow(Math.sin(Math.PI * t), 2) * (1.9 * side) * (.9 + .1 * Math.sin(a * 11 + j * 1.3)), z);
               }
             }
             for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) { const p = i * (nr + 1) + j, q = p + nr + 1; idx.push(p, q, p + 1, q, q + 1, p + 1); }
@@ -23870,7 +23915,11 @@ void main() {
             ufoBox(tr, .08, 1.9, .14, sm.dark, 1.64, 1.35, f * .26);
           }
           ufoBox(tr, 3.4, .16, 2.4, sm.dark, 0, 2.52, 0);
-          for (let k = -1; k <= 1; k++) { ufoAdd(tr, ufoLatheGeo([[0, 0], [.18, 0], [.12, .5], [.16, .9], [.08, 1.1], [0, 1.2]], 8), sm.cream, k * .9, 2.6, 0); ufoBall(tr, .1, new wi({ color: 0x6ffcff }), k * .9, 3.9, 0); }
+          for (let k = -1; k <= 1; k++) {
+            const prof = [[0, 0], [.17, 0]]; for (let j = 0; j < 6; j++) prof.push([.09, .1 + j * .17], [.21 - j * .012, .17 + j * .17], [.09, .22 + j * .17]); prof.push([.06, 1.18], [0, 1.2]);
+            ufoAdd(tr, ufoLatheGeo(prof, 16), sm.cream, k * .9, 2.6, 0); ufoAdd(tr, ufoTubeGeo(ufoCircle(0, 0, 0, .14, 'y', 20), .03, 8, true), ufoM.brass, k * .9, 3.86, 0); ufoBall(tr, .07, ufoM.brass, k * .9, 3.86, 0);
+          }
+          for (const q of [-.9, 0]) ufoAdd(tr, ufoTubeGeo([[q, 3.86, 0], [q + .25, 3.66, 0], [q + .45, 3.6, 0], [q + .65, 3.66, 0], [q + .9, 3.86, 0]], .022, 6), sm.dark);
           ufoSign(tr, 'T-6', 1.2, .6, '#ffd24d', 0, 1.4, 1.16, 0, '');
           spGlow(88, -38, 9, 0x6ffcff, .35, py); Dt(SP.ax + 86.4, SP.az - 39.1, SP.ax + 89.6, SP.az - 36.9, SP.py + py, SP.py + py + 2.4);
           crate(106, -36, .3, 3); barrel(95, -34, 'orange'); barrel(96.2, -35.2, 'orange'); crate(70, -50, .8, 2); barrel(72, -40, 'plum');
@@ -24301,16 +24350,6 @@ void main() {
           const tex = ufoCanvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(8,4,20,.82)'); g.addColorStop(.45, 'rgba(8,4,20,.5)'); g.addColorStop(1, 'rgba(8,4,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
           const mat = new wi({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
           const quad = (w, d) => new ba(w, d).rotateX(-Math.PI / 2);
-          // standing things: one decal per collider footprint that rests on the ground
-          const parts = [];
-          for (let i = mcStart; i < Mc.length; i++) {
-            const b = Mc[i], x = (b.minX + b.maxX) / 2 - SP.ax, z = (b.minZ + b.maxZ) / 2 - SP.az, w = b.maxX - b.minX, d = b.maxZ - b.minZ, h = b.maxY - b.minY;
-            if (h < .5 || w > 9 || d > 9 || w * d > 50 || w > d * 6 || d > w * 6) continue;
-            const y = spH(x, z); if (Math.abs(b.minY - SP.py - y) > .3 || Math.abs(spH(x + w / 2, z) - y) > .2 || Math.abs(spH(x - w / 2, z) - y) > .2) continue;
-            const grow = w * d < 2 ? 2.1 : 1.45;
-            parts.push({ geo: quad(w * grow, d * grow), matrix: new xt().matrix.clone().setPosition(x, y + .035, z) });
-          }
-          if (parts.length) { const m = new dt(ufoMerge(parts), mat); m.renderOrder = 1; O.add(m); }
           // residents and critters
           for (const [g, r, dy] of [[pumpBotG, 1.3, 0], ...hopHopCritters.map(h => [h.group, .75, 0])]) {
             const m = new dt(quad(r, r), mat); m.renderOrder = 1; O.add(m);
