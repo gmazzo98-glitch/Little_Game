@@ -15543,12 +15543,13 @@ void main() {
         const rx = (Math.random() - 0.5) * 36;
         const ry = Math.random() * 18;
         const rz = (Math.random() - 0.5) * 36;
-        const len = 0.45 + Math.random() * 0.35;
+        const len = 0.9 + Math.random() * 0.7;
         rainPos[i * 6] = rx; rainPos[i * 6 + 1] = ry; rainPos[i * 6 + 2] = rz;
         rainPos[i * 6 + 3] = rx - 0.08; rainPos[i * 6 + 4] = ry - len; rainPos[i * 6 + 5] = rz - 0.05;
       }
       rainGeo.setAttribute('position', new Et(rainPos, 3));
-      const rainMat = new wi({ color: 0xa8c2c8, transparent: true, opacity: 0, depthWrite: false });
+      const rainMat = new wi();
+      rainMat.color.setHex(0xa8c2c8); rainMat.transparent = true; rainMat.opacity = 0; rainMat.depthWrite = false;
       // The bundle has Object3D (xt) and the renderer's line path, but no LineSegments
       // constructor. Submit endpoint pairs as lines, never as triangles spanning drops.
       const rainMesh = new xt();
@@ -24719,7 +24720,7 @@ void main() {
 
         if (rainFactor > 0.01) {
           rainMesh.visible = true;
-          rainMat.opacity = 0.42 * rainFactor;
+          rainMat.opacity = 0.17 * rainFactor;
           rainMesh.position.set(Nn.position.x, Nn.position.y, Nn.position.z);
           const rAttr = rainGeo.attributes.position;
           const rArray = rAttr.array;
@@ -24728,7 +24729,7 @@ void main() {
             rArray[ri * 6 + 4] -= 28.0 * i;
             if (rArray[ri * 6 + 1] < -2.0) {
               const resetY = 16.0 + Math.random() * 4.0;
-              const len = 0.45 + Math.random() * 0.35;
+              const len = 0.9 + Math.random() * 0.7;
               rArray[ri * 6 + 1] = resetY;
               rArray[ri * 6 + 4] = resetY - len;
             }
