@@ -20356,8 +20356,10 @@ void main() {
     c = mix(c, vec3(.42,.29,.22), smoothstep(.62,.80,n3(p*.045+vec3(0.,p.y*.03,0.)+19.))*.6);
     c *= .74 + .5*n3(p*.21) ;
     c *= mix(1., .82 + .36*n3(p*1.3+n3(p*.4)*2.), gNear);
-    float crack = smoothstep(.0,.09,abs(n3(p*vec3(.5,.14,.5)+n3(p*.9)*.8)-.5));
-    c *= mix(.9, .60 + .40*crack, .25+.75*gNear);
+    vec3 qq = p*vec3(.42,.75,.42) + (vec3(n3(p*.5), n3(p*.5+4.), n3(p*.5+8.))-.5)*1.3;
+    vec3 fc = fract(qq), ec = min(fc, 1.-fc);
+    float joint = smoothstep(.0, .07, min(ec.y, min(ec.x, ec.z)));
+    c *= mix(1., (.80 + .42*h31(floor(qq))) * (.66 + .34*joint), .3+.7*gNear);
     float up = smoothstep(.55,.95,n.y);
     c = mix(c, vec3(.30,.255,.30)*(.7+.55*n3(p*.6))*(.85+.3*n3(p*3.1)), up*.72);
     return c;
@@ -20593,6 +20595,26 @@ void main() {
       {
         float grime = spN3(vSpW*1.7)*.6 + spN3(vSpW*7.)*.4;
         float wear = .86 + .28*grime;
+        // construction: enamelled panels with seams and rivets on walls, rain-less dust streaks, a scuffed foot
+        vec3 gx = dFdx(vSpW), gy = dFdy(vSpW);
+        vec3 nW = normalize(cross(gx, gy));
+        float wall = 1. - smoothstep(.35, .7, abs(nW.y));
+        float pxm = length(fwidth(vSpW));
+        float near = 1. - smoothstep(.015, .07, pxm);
+        vec2 tg = normalize(vec2(-nW.z, nW.x) + 1e-5);
+        vec2 pv = vec2(dot(vSpW.xz, tg), vSpW.y - .12);
+        vec2 cell = pv / vec2(1.15, .92);
+        cell.x += step(1., mod(cell.y, 2.)) * .5;
+        vec2 f = (fract(cell) - .5) * vec2(1.15, .92);
+        vec2 ed = vec2(1.15, .92) * .5 - abs(f);
+        float aa = pxm * .7 + 1e-4;
+        float seam = 1. - smoothstep(.006, .006 + aa, min(ed.x, ed.y));
+        float lip = (1. - smoothstep(.008, .008 + aa, abs(ed.y - .022))) * step(0., f.y);
+        float rivet = 1. - smoothstep(.011, .011 + aa, length(ed - .055));
+        float tone = spH3(vec3(floor(cell), 3.)) - .5;
+        float streak = smoothstep(.55, .9, spN3(vec3(pv.x*7., pv.y*.7, 1.))) * spN3(vec3(pv*1.3, 5.));
+        float k = 1. + wall * near * (tone*.13 - seam*.34 + lip*.28 + rivet*.34 - streak*.28);
+        wear *= k;
         reflectedLight.indirectDiffuse *= vBake.a * wear;
         reflectedLight.directDiffuse *= mix(1., vBake.a, .6) * wear;
         totalEmissiveRadiance *= mix(1., vBake.a, .3);
@@ -21852,6 +21874,33 @@ void main() {
         ufoAdd(EH, ufoLatheGeo([[0, 0], [5.4, 0], [5.4, .6], [5.0, .6], [0, .6]], 24), sm.dark);
         ufoAdd(EH, ufoLatheGeo([[0, .6], [5.0, .6], [4.8, 2.0], [4.0, 3.5], [2.6, 4.6], [0, 5.0]], 24), sm.plum);
         ufoNeon(EH, ufoCircle(0, 2.2, 0, 4.85, 'y', 36), 0xffd24d, .09, true);
+        {
+          // brass ribs and lit portholes, so the dome reads as a riveted pressure hull
+          const prof = [[5.02, .6], [4.82, 2.0], [4.02, 3.5], [2.62, 4.6], [.3, 5.0]];
+          const ribs = ufoBatch(), rims = ufoBatch(), panes = ufoBatch();
+          for (let k = 0; k < 12; k++) {
+            const a = (k + .5) * Math.PI / 6;
+            if (Math.abs(a - Math.PI) < .6) continue;
+            const sa = Math.sin(a), ca = Math.cos(a);
+            ribs.add(ufoTubeGeo(prof.map(([r, y]) => [sa * r, y, ca * r]), .055, 5), 0, 0, 0);
+          }
+          for (let k = 0; k < 8; k++) {
+            const a = k * Math.PI / 4 + Math.PI / 8 * 0;
+            if (Math.abs(a - Math.PI) < .9) continue;
+            const g = new xi(), r = 4.93, sa = Math.sin(a), ca = Math.cos(a);
+            const rim = ufoTubeGeo(ufoCircle(0, 0, 0, .46, 'z', 20), .07, 5, true);
+            const pane = new ba(.78, .78);
+            rims.add(rim, sa * (r + .03), 1.35, ca * (r + .03), 0, a, 0);
+            const disc = ufoLatheGeo([[.43, 0], [0, 0]], 20);
+            disc.rotateX(Math.PI / 2);
+            panes.add(disc, sa * (r - .02), 1.35, ca * (r - .02), 0, a, 0);
+          }
+          ribs.build(EH, ufoM.brass);
+          rims.build(EH, ufoM.brass);
+          panes.build(EH, new wi({ color: 0xffb86a, side: 2 }));
+          ufoAdd(EH, ufoTubeGeo([[0, 5.0, 0], [0, 6.2, 0]], .05, 4), ufoM.brass);
+          ufoBall(EH, .16, new wi({ color: 0xff7bd0 }), 0, 6.3, 0);
+        }
         ufoBox(EH, .6, 3.2, 1.3, sm.dark, -1.2, 1.8, -4.65);
         ufoBox(EH, .6, 3.2, 1.3, sm.dark, 1.2, 1.8, -4.65);
         ufoBox(EH, 3.2, .45, 1.3, sm.dark, 0, 3.2, -4.65);
@@ -21903,10 +21952,6 @@ void main() {
         const patioDarkBatch = ufoBatch();
         const patioBrassBatch = ufoBatch();
         const patioCreamBatch = ufoBatch();
-        for (let k = -3; k <= 3; k++) {
-          const pa = -Math.PI / 2 + k * .3;
-          patioDarkBatch.add(new Cn(1.2, .25, .4), Math.cos(pa) * 7.5, .12, Math.sin(pa) * 7.5, 0, -pa, 0);
-        }
         for (const [tx, tz] of [[-2.5, -6.8], [2.2, -6.6]]) {
           patioDarkBatch.add(ufoLatheGeo([[0, 0], [.35, 0], [.18, .08], [.06, .9], [0, .9]], 10), tx, 0, tz);
           patioCreamBatch.add(ufoLatheGeo([[0, .9], [.75, .9], [.75, .96], [0, .96]], 16), tx, 0, tz);
@@ -22774,7 +22819,15 @@ void main() {
           [[-4, 0, 3.0, 8], [3, -1, 3.4, 9], [0, 5.5, 2.6, 6.5]].forEach(([x, z, r, h], i) => {
             ufoAdd(tn, ufoLatheGeo([[0, 0], [r, 0], [r, h], [r * .7, h + .9], [0, h + 1.2]], 18), steel, x, 0, z);
             ufoAdd(tn, ufoTubeGeo(ufoCircle(0, h * .5, 0, r + .09, 'y', 18), .08, 4, true), sm.orange, x, 0, z);
-            ufoAdd(tn, ufoTubeGeo([[r + .1, 0, 0], [r + .1, h, 0]], .04, 4), sm.dark, x, 0, z);
+            // welded courses, caged ladder, hatch and relief stack
+            ufoAdd(tn, ufoLatheGeo([[0, 0], [r + .35, 0], [r + .3, .3], [0, .3]], 18), sm.dark, x, 0, z);
+            for (const yy of [.3, h * .27, h * .77, h]) ufoAdd(tn, ufoTubeGeo(ufoCircle(0, yy, 0, r + .04, 'y', 24), .065, 4, true), steel, x, 0, z);
+            const la = .75, lx = Math.sin(la) * (r + .2), lz = Math.cos(la) * (r + .2), tx = Math.cos(la) * .28, tz = -Math.sin(la) * .28;
+            for (const q of [-1, 1]) ufoAdd(tn, ufoTubeGeo([[lx + q * tx, .3, lz + q * tz], [lx + q * tx, h + .7, lz + q * tz]], .035, 4), ufoM.brass, x, 0, z);
+            for (let yy = .7; yy < h + .5; yy += .42) ufoAdd(tn, ufoTubeGeo([[lx - tx, yy, lz - tz], [lx + tx, yy, lz + tz]], .022, 4), ufoM.brass, x, 0, z);
+            ufoAdd(tn, ufoTubeGeo([[0, h + 1.15, 0], [0, h + 2.0, 0]], .14, 8), sm.dark, x, 0, z);
+            ufoAdd(tn, ufoTubeGeo(ufoCircle(0, h + 2.0, 0, .22, 'y', 12), .06, 4, true), sm.orange, x, 0, z);
+            ufoBall(tn, .09, new wi({ color: 0xff5a5a }), x, h + 2.25, z);
             ufoSign(tn, ['FUEL A', 'FUEL B', 'WATER'][i], 1.8, .7, ['#ffa24d', '#ffa24d', '#4df3ff'][i], x, h * .6, z + r + .1, 0, '');
             Dt(SP.ax + 100 + x - r, SP.az - 52 + z - r, SP.ax + 100 + x + r, SP.az - 52 + z + r, SP.py + py, SP.py + py + h);
           });
