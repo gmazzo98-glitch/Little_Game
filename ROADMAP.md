@@ -215,7 +215,7 @@ For each `index.html` change:
 
 ## Validation and decision record
 
-### 2026-12-28 — Harvest Moon Drive-In rebuild (session branch `claude/gifted-mendel-jn5wd1`, not yet on the playable branch)
+### 2026-12-28 — Harvest Moon Drive-In rebuild (published on `vibe/neon-gas-voxel-f660eb`)
 
 - Owner asked for the drive-in to be built and treated like the rest of the biome. Implemented; owner acceptance and GPU frame times are still open.
 - Screen tower with a painted white face, mural and neon on its road side; two-faced roadside moon sign; ticket booth, canopy and half raised barrier; fenced frontage with one way in and one way out; letter board; snack bar and projection room; rest rooms; arced earth ramps with paired speaker posts; board fence, lot lamps and playground. All textures are painted in memory; no new real lights.
