@@ -937,7 +937,7 @@
   </div>
   <div id="overlay">
     <div id="build-stamp"
-      style="position:absolute;left:12px;bottom:10px;font:11px 'Courier New',monospace;color:#8f8366;opacity:.85">BUILD 2026-12-28c · level view on touch</div>
+      style="position:absolute;left:12px;bottom:10px;font:11px 'Courier New',monospace;color:#8f8366;opacity:.85">BUILD 2026-12-28d · rebuilt Northwest forest and Great Plains</div>
     <h1>NEON GAS</h1>
     <h2>ROUTE 66 &nbsp;·&nbsp; DUSK</h2>
     <p>A lone 1960s gas station in the desert dark.</p>
@@ -5260,7 +5260,33 @@ void main() {
         }
         return h;
       }
-      var Lm = class extends Rn { constructor(e = {}) { super(), this.isMeshLambertMaterial = !0, this.type = "MeshLambertMaterial", this.color = new Me(e.color !== void 0 ? e.color : 16777215), this.emissive = new Me(e.emissive !== void 0 ? e.emissive : 0), this.emissiveIntensity = e.emissiveIntensity !== void 0 ? e.emissiveIntensity : 1, this.flatShading = !0, this.fog = !0 } }; var Mc = []; function Dt(i, e, t, n, s = 0, r = 100) { Mc.push({ minX: i, minZ: e, maxX: t, maxZ: n, minY: s, maxY: r }) } function vc(i, e, t) { for (let s of Mc) { if (s.carOnly || e + .15 < s.minY || e - 1.7 > s.maxY || i + .35 < s.minX || i - .35 > s.maxX || t + .35 < s.minZ || t - .35 > s.maxZ) continue; let r = Math.max(s.minX, Math.min(i, s.maxX)), o = Math.max(s.minZ, Math.min(t, s.maxZ)), a = i - r, l = t - o, c = a * a + l * l; if (c < .35 * .35) if (c > 1e-8) { let h = Math.sqrt(c); i = r + a / h * .35, t = o + l / h * .35 } else { let h = i - s.minX, d = s.maxX - i, f = t - s.minZ, m = s.maxZ - t, g = Math.min(h, d, f, m); g === h ? i = s.minX - .35 : g === d ? i = s.maxX + .35 : g === f ? t = s.minZ - .35 : t = s.maxZ + .35 } } return [i, t] } var mn = new Ki({ antialias: !0 }); mn.setSize(innerWidth, innerHeight); mn.setPixelRatio(Math.min(devicePixelRatio, 2)); mn.shadowMap.enabled = !0; mn.shadowMap.type = Ja; mn.toneMapping = ns; mn.toneMappingExposure = 1; document.getElementById("app").appendChild(mn.domElement); var Nt = new sr; Nt.fog = new ir(0x6f535c, 70, 1400); var Nn = new gt(65, innerWidth / innerHeight, .1, 3500); Nn.position.set(23, os(23, 1.1) + 1.7, 1.1); Nn.lookAt(0, 3.9, -5.6); /* first frame: the station, the sign and the sun going down the road */// Shared Plains noise: integer-lattice hash (mirrored by plainsHash in JS), value noise, the gust field and the wild-prairie palette.
+      var Lm = class extends Rn { constructor(e = {}) { super(), this.isMeshLambertMaterial = !0, this.type = "MeshLambertMaterial", this.color = new Me(e.color !== void 0 ? e.color : 16777215), this.emissive = new Me(e.emissive !== void 0 ? e.emissive : 0), this.emissiveIntensity = e.emissiveIntensity !== void 0 ? e.emissiveIntensity : 1, this.flatShading = !0, this.fog = !0 } }; var Mc = []; function Dt(i, e, t, n, s = 0, r = 100) { Mc.push({ minX: i, minZ: e, maxX: t, maxZ: n, minY: s, maxY: r }) } function vc(i, e, t) { for (let s of Mc) { if (s.carOnly || e + .15 < s.minY || e - 1.7 > s.maxY || i + .35 < s.minX || i - .35 > s.maxX || t + .35 < s.minZ || t - .35 > s.maxZ) continue; let r = Math.max(s.minX, Math.min(i, s.maxX)), o = Math.max(s.minZ, Math.min(t, s.maxZ)), a = i - r, l = t - o, c = a * a + l * l; if (c < .35 * .35) if (c > 1e-8) { let h = Math.sqrt(c); i = r + a / h * .35, t = o + l / h * .35 } else { let h = i - s.minX, d = s.maxX - i, f = t - s.minZ, m = s.maxZ - t, g = Math.min(h, d, f, m); g === h ? i = s.minX - .35 : g === d ? i = s.maxX + .35 : g === f ? t = s.minZ - .35 : t = s.maxZ + .35 } } return [i, t] }  ;{
+        // Shared fog chunks gain a world position, so the river valley can hold patchy low cloud between the tree ranks.
+        De.fog_pars_vertex += '\n#ifdef USE_FOG\n varying vec3 vFogWorld;\n#endif';
+        De.fog_vertex += '\n#ifdef USE_FOG\n vFogWorld = transpose(mat3(viewMatrix)) * mvPosition.xyz + cameraPosition;\n#endif';
+        De.fog_pars_fragment += `
+#ifdef USE_FOG
+  varying vec3 vFogWorld;
+  float mistHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float mistNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mistHash(i), mistHash(i + vec2(1.0, 0.0)), f.x), mix(mistHash(i + vec2(0.0, 1.0)), mistHash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  vec3 valleyMist(vec3 col, vec3 tint) {
+    float gate = 1.0 - smoothstep(-20000.0, -13500.0, vFogWorld.x);
+    if (gate <= 0.0 || vFogWorld.z > 3000.0 || cameraPosition.y > 120.0) return col;
+    float d = length(vFogWorld - cameraPosition);
+    float low = exp(-max(vFogWorld.y - cameraPosition.y - 1.0, 0.0) / 13.0);
+    float patch_ = mistNoise(vFogWorld.xz * 0.014) * 0.65 + mistNoise(vFogWorld.xz * 0.047 + vec2(3.0, vFogWorld.y * 0.09)) * 0.35;
+    float bank = smoothstep(0.40, 0.74, patch_) * low * (1.0 - exp(-max(d - 32.0, 0.0) * 0.009));
+    float air = 1.0 - exp(-max(d - 30.0, 0.0) * 0.0022);
+    float amount = clamp(bank * 0.82 + air * 0.50, 0.0, 0.93) * gate;
+    return mix(col, tint * 1.18 + vec3(0.004), amount);
+  }
+#endif`;
+        De.fog_fragment += '\n#ifdef USE_FOG\n gl_FragColor.rgb = valleyMist(gl_FragColor.rgb, fogColor);\n#endif';
+      }
+ var mn = new Ki({ antialias: !0 }); mn.setSize(innerWidth, innerHeight); mn.setPixelRatio(Math.min(devicePixelRatio, 2)); mn.shadowMap.enabled = !0; mn.shadowMap.type = Ja; mn.toneMapping = ns; mn.toneMappingExposure = 1; document.getElementById("app").appendChild(mn.domElement); var Nt = new sr; Nt.fog = new ir(0x6f535c, 70, 1400); var Nn = new gt(65, innerWidth / innerHeight, .1, 3500); Nn.position.set(23, os(23, 1.1) + 1.7, 1.1); Nn.lookAt(0, 3.9, -5.6); /* first frame: the station, the sign and the sun going down the road */// Shared Plains noise: integer-lattice hash (mirrored by plainsHash in JS), value noise, the gust field and the wild-prairie palette.
       var PLAINS_NOISE_GLSL = `
       float ihash(ivec2 c) {
         uint h = uint(c.x) * 0x27d4eb2du ^ uint(c.y) * 0x165667b1u;
@@ -5451,23 +5477,29 @@ void main() {
           cc += vec3(0.55, 0.62, 0.95) * flash * m;
           col = mix(col, cc, m * rim * 0.74);
         }
-        // C. low cumulus: puffs that shrink toward the horizon, which is what makes the sky look this big
-        {
-          vec2 uv = base * 0.62 + wv * 1.6 + vec2(9.1, 2.3);
-          float fw = fwb * 0.62;
-          vec2 warp = vec2(vn(uv * 0.9 + 5.0), vn(uv * 0.9 + 17.0)) - 0.5;
-          vec2 q = uv + warp * 0.9;
-          float n = fbmL(q, fw);
-          float n2 = fbmL(q + toSun * 0.9, fw);
-          float th = 0.70 - 0.30 * cover;
-          float m = smoothstep(th, th + 0.12, n);
-          float shade = clamp(0.50 + (n - n2) * 5.5, 0.0, 1.0) * (1.0 - 0.45 * smoothstep(th + 0.10, th + 0.35, n));
-          float edge = (1.0 - smoothstep(th + 0.02, th + 0.22, n)) * m;
+        // C. low cumulus: puffs that shrink toward the horizon, which is what makes the sky look this big.
+        // Four slices at rising height: the lowest is the flat shaded base, each higher one is smaller and brighter.
+        if (y > 0.004) {
+          float fw = fwb * 0.70;
+          float th = 0.665 - 0.26 * cover;
           float glow = 0.5 + 1.1 * pow(max(sunAz(dir), 0.0), 3.0);
-          vec3 cc = cloudCol(0.10, shade, edge * glow, tow, dir);
-          cc = mix(cc, pHaze, hz * 0.55);
-          cc += vec3(0.55, 0.62, 0.95) * flash * m * 1.4;
-          col = mix(col, cc, m * rim);
+          float sum = 0.0;
+          for (int k = 0; k < 6; k++) {
+            float fk = float(k);
+            vec2 uv = dir.xz / (y + 0.055) * (1.0 + fk * 0.048) * 0.70 + wv * 1.6 + vec2(9.1, 2.3);
+            vec2 warp = vec2(vn(uv * 0.9 + 5.0), vn(uv * 0.9 + 17.0)) - 0.5;
+            float n = fbmL(uv + warp * 0.8, fw);
+            float t = th + fk * 0.022;
+            n += (vn(uv * 9.0 + fk * 3.7) - 0.5) * 0.030; float m = smoothstep(t - 0.030, t + 0.085 + fk * 0.008, n);
+            if (m <= 0.001) continue;
+            float core = smoothstep(t + 0.02, t + 0.20, n);
+            float shade = clamp(0.20 + 0.16 * fk - 0.20 * core * (1.0 - fk / 5.0), 0.0, 1.0);
+            float edge = (1.0 - core) * m * (0.22 + 0.15 * fk);
+            vec3 cc = cloudCol(0.10, shade, edge * glow * 0.6, tow, dir);
+            cc = mix(cc, pHaze, hz * 0.62);
+            cc += vec3(0.55, 0.62, 0.95) * flash * m;
+            col = mix(col, cc, m * rim * 0.80);
+          }
         }
       }
       // Crepuscular rays fanning up from the sun while it is still just under the rim of the world.
@@ -5685,10 +5717,10 @@ void main() {
         vec3 mid = mix(vec3(.300, .120, .360), vec3(.008, .010, .030), uNight);
         vec3 horizon = mix(vec3(.980, .420, .160), vec3(.030, .025, .055), uNight);
         vec3 haze = mix(vec3(.400, .270, .290), vec3(.026, .031, .050), uNight);
-        vec3 dayZenith = mix(vec3(.135, .275, .490), vec3(.205, .245, .285), uOvercast);
-        vec3 dayMid = mix(vec3(.330, .465, .625), vec3(.285, .325, .365), uOvercast);
-        vec3 dayHorizon = mix(vec3(.720, .665, .565), vec3(.375, .405, .435), uOvercast);
-        vec3 dayHaze = mix(vec3(.585, .540, .480), vec3(.340, .370, .395), uOvercast);
+        vec3 dayZenith = mix(vec3(.135, .275, .490), vec3(.300, .360, .430), uOvercast);
+        vec3 dayMid = mix(vec3(.330, .465, .625), vec3(.430, .485, .535), uOvercast);
+        vec3 dayHorizon = mix(vec3(.720, .665, .565), vec3(.560, .605, .630), uOvercast);
+        vec3 dayHaze = mix(vec3(.585, .540, .480), vec3(.505, .550, .575), uOvercast);
         zenith = mix(zenith, dayZenith, uDay);
         mid = mix(mid, dayMid, uDay);
         horizon = mix(horizon, dayHorizon, uDay);
@@ -5730,6 +5762,15 @@ void main() {
           col = mix(col, vec3(lumC) * vec3(0.88, 0.95, 1.04) * 0.80, uRain * 0.92 * (1.0 - pl));
           haze = mix(haze, vec3(lumH) * vec3(0.88, 0.95, 1.04) * 0.80, uRain * 0.92 * (1.0 - pl));
           col *= mix(1.0, 0.70 + 0.55 * rn, uRain * smoothstep(-0.02, 0.12, direction.y));
+        }
+        if (uOvercast > 0.02) {
+          // Broken stratus: brighter thin patches between heavier grey bellies.
+          float yy = max(direction.y, 0.0);
+          vec2 cuv = direction.xz / (yy + 0.16) * vec2(1.0, 1.7) + vec2(uTime * 0.004, 0.0);
+          float cn = fbmL(cuv * 1.25, fwb * 1.9);
+          float cm = fbmL(cuv * 0.45 + 7.3, fwb * 0.7);
+          float deck = smoothstep(0.34, 0.72, cn * 0.62 + cm * 0.38);
+          col *= mix(1.0, 0.76 + 0.52 * deck, uOvercast * smoothstep(0.015, 0.16, direction.y));
         }
         float s = max(dot(direction, sunDir), 0.0);
         float sunDisc = smoothstep(.99920, .99962, s);
@@ -5789,6 +5830,28 @@ void main() {
           col = mix(col, midColor, 1.0 - smoothstep(midRidge - .0010, midRidge + .0010, direction.y));
           col = mix(col, nearColor, 1.0 - smoothstep(nearRidge - .0008, nearRidge + .0008, direction.y));
         }
+        if (uForestSkyline > 0.02 && direction.y < 0.17) {
+          // Three timbered ranges, each a saw-tooth of firs, with cloud lying in the folds between them.
+          float a = atan(direction.z, direction.x) / 6.2831853 + 0.5;
+          vec2 hd = normalize(direction.xz + 1e-5);
+          float aaw = max(fwidth(direction.y), 0.0006);
+          vec3 fir = mix(vec3(0.055, 0.075, 0.085), vec3(0.085, 0.125, 0.105), uDay);
+          fir = mix(fir, vec3(0.004, 0.007, 0.010), uNight);
+          for (int i = 0; i < 3; i++) {
+            float fi = float(i);
+            float hill = vn(hd * (2.6 + fi * 1.7) + fi * 13.1) * 0.7 + vn(hd * (7.0 + fi * 3.0) + fi * 5.0) * 0.3;
+            float N = 900.0 - fi * 250.0;
+            float c1 = a * N, c2 = a * N * 1.7 + 0.37;
+            float t1 = (0.55 + 0.9 * sh21(vec2(floor(c1), fi + 1.0))) * max(0.0, 1.0 - abs(fract(c1) - 0.5) * 2.1);
+            float t2 = (0.35 + 0.8 * sh21(vec2(floor(c2), fi + 9.0))) * max(0.0, 1.0 - abs(fract(c2) - 0.5) * 2.1);
+            float tooth = max(t1, t2) * (0.0042 + 0.0030 * fi);
+            float hL = 0.004 + (0.090 - 0.030 * fi) * hill * hill + tooth - 0.006 * fi;
+            vec3 lc = mix(fir, haze, 0.74 - 0.24 * fi);
+            lc = mix(lc, haze * 1.06, (1.0 - smoothstep(hL * 0.12, hL * 0.85, direction.y)) * (0.85 - 0.12 * fi));
+            float m = (1.0 - smoothstep(hL - aaw, hL + aaw, direction.y)) * smoothstep(-0.02, -0.004, direction.y);
+            col = mix(col, lc, m * uForestSkyline);
+          }
+        }
         // Prairie thunderstorm on the rim: a thunderhead that grows with uStormPower, a rain curtain under its base,
         // and lightning (sheet flashes inside the cloud, now and then a branched bolt to the ground).
         if (uPlains > 0.05 && direction.y > -0.01 && direction.y < 0.40) {
@@ -5801,14 +5864,19 @@ void main() {
           float vv = direction.y / sc;
           float baseH = 0.004, topH = 0.165;
           // Billow noise: soft lobes with real cauliflower breakup, not stripes.
-          float en = 0.34 * sin(a * 31.0 + vv * 37.0) + 0.20 * sin(a * 67.0 - vv * 71.0) + 0.12 * sin(a * 19.0 + vv * 113.0)
-                   + 1.05 * (vn(vec2(a * 44.0, vv * 120.0)) - 0.5) + 0.55 * (vn(vec2(a * 130.0, vv * 330.0)) - 0.5);
-          float tower = 0.078 + 0.034 * smoothstep(0.0, 0.07, vv) - 0.040 * smoothstep(0.08, 0.15, vv);
-          float anvilW = 0.19 * smoothstep(0.095, 0.135, vv) * (1.0 - smoothstep(0.128, 0.165, vv));
-          float colWidth = max(tower, anvilW) + 0.012 * en;
-          float cloudEdge = 1.0 - smoothstep(colWidth - 0.035, colWidth + 0.030, dAz);
-          float cloudTop = 1.0 - smoothstep(topH - 0.022, topH + 0.006 + 0.006 * en, vv);
-          float cloudBase = smoothstep(baseH - 0.004, baseH + 0.030, vv);
+          vec2 cp = vec2(sA * 17.0, vv * 34.0);
+          float big = fbmL(cp + vec2(uTime * 0.004, 0.0), 0.0) - 0.5;
+          float fine = fbmL(cp * 3.1 + 11.0, 0.0) - 0.5;
+          float en = clamp(big * 3.2 + fine * 1.6, -1.0, 1.0);
+          float dW = dAz + big * 0.052 + fine * 0.026;
+          float vW = vv + big * 0.026 + fine * 0.012;
+          float tower = mix(0.150, 0.098, smoothstep(0.018, 0.075, vW)) + 0.024 * sin(vW * 95.0) * smoothstep(0.02, 0.05, vW);
+          float anvilW = 0.215 * smoothstep(0.085, 0.140, vW);
+          float colWidth = max(tower, anvilW);
+          float cloudEdge = 1.0 - smoothstep(colWidth - 0.022, colWidth + 0.018, dW);
+          float cloudTop = 1.0 - smoothstep(topH - 0.020, topH + 0.004, vW);
+          float cloudBase = smoothstep(baseH + 0.010, baseH + 0.022, vv + fine * 0.010);
+          dAz = dW;
           float density = cloudEdge * cloudTop * cloudBase;
           float cloudMask = density * uPlains * (1.0 - 0.75 * uOvercast) * (0.78 + 0.16 * P);
           // Rain curtain: slanted grey streaks hanging from the cloud base to the ground, strongest under a mature storm.
@@ -5821,11 +5889,15 @@ void main() {
           float F = uBoltFlash;
           if (cloudMask > 0.003) {
             float billow = 0.5 + 0.5 * clamp(en, -1.0, 1.0);
-            vec3 stormBaseCol = mix(vec3(.12, .08, .14), vec3(.012, .014, .022), uNight) * (0.75 + 0.5 * billow) * (1.0 - 0.35 * P);
-            vec3 anvilGlow = mix(vec3(1.0, .68, .35), vec3(.75, .32, .55), clamp(uNight * 1.8, 0.0, 1.0));
+            vec3 stormBaseCol = mix(mix(vec3(.12, .08, .14), vec3(.20, .24, .33), uDay), vec3(.012, .014, .022), uNight) * (0.70 + 0.6 * billow) * (1.0 - 0.35 * P);
+            vec3 anvilGlow = mix(mix(vec3(1.0, .68, .35), vec3(.93, .93, .94), uDay), vec3(.75, .32, .55), clamp(uNight * 1.8, 0.0, 1.0));
             anvilGlow = mix(anvilGlow, vec3(.35, .20, .45), clamp((uNight - 0.5) * 2.0, 0.0, 1.0));
-            float topCatch = smoothstep(0.07, 0.15, vv + 0.012 * en) * (1.0 - smoothstep(0.7, 0.95, uNight));
+            float topCatch = smoothstep(0.055, 0.150, vv + 0.036 * en) * (1.0 - smoothstep(0.7, 0.95, uNight));
             vec3 stormCol = mix(stormBaseCol, anvilGlow * (0.8 + 0.3 * billow), topCatch * 0.85);
+            // cauliflower relief: each lobe catches light from above on the sunward side
+            vec2 lp = vec2(sA * 17.0, vv * 34.0) * 1.9;
+            float relief = fbmL(lp + vec2(0.0, 0.20), 0.0) - fbmL(lp - vec2(0.0, 0.20), 0.0);
+            stormCol *= clamp(1.0 - relief * 1.9, 0.66, 1.35);
             // lit edge on the flank that faces the setting sun, and rose mammatus under the anvil
             float flank = smoothstep(-0.02, 0.05, (colWidth - dAz) - 0.02) * (1.0 - smoothstep(0.05, 0.10, colWidth - dAz));
             stormCol += anvilGlow * flank * (0.20 + 0.50 * billow) * (1.0 - uNight) * smoothstep(0.02, 0.12, vv);
@@ -6105,6 +6177,7 @@ void main() {
       desertGeometry.setAttribute('position', new Et(desertPositions, 3));
       desertGeometry.setAttribute('normal', new Et(desertNormals, 3));
       desertGeometry.setIndex(desertIndices);
+      const forestGroundUniform = { value: null };
       var desertMaterial = new Lm({ color: 0xffffff });
       desertMaterial.flatShading = false;
       const coupeFootprint = { value: new Float32Array(4) };
@@ -6113,6 +6186,7 @@ void main() {
       const terrainTimeUniform = { value: 0 };
       desertMaterial.onBeforeCompile = shader => {
         shader.uniforms.coupeFootprint = coupeFootprint;
+        shader.uniforms.uForestGround = forestGroundUniform;
         shader.uniforms.uWetness = terrainWetnessUniform;
         shader.uniforms.uSkyTone = terrainSkyTone;
         shader.uniforms.uTime = terrainTimeUniform;
@@ -6135,6 +6209,7 @@ void main() {
       varying vec3 vDesertWorldNormal;
       float deBumpAmt, deRipAmt, dePebble;
       uniform vec4 coupeFootprint;
+      uniform sampler2D uForestGround;
       uniform float uWetness;
       uniform vec3 uSkyTone;
       uniform float uTime;
@@ -6244,12 +6319,18 @@ void main() {
         float across = (r1 < 0.5) ? p.y : p.x;
         float rowPh = across / rowSp;
         float rowVis = 1.0 - smoothstep(0.20, 0.55, fwidth(rowPh));
-        float rows = 0.5 + 0.5 * cos(6.28318 * rowPh);
-        crop *= 1.0 - cropRow * rowVis * rows;
+        float rows = 0.5 + 0.5 * cos(6.28318 * (rowPh + 0.55 * (gn(p * 0.9) - 0.5)));
+        crop *= 1.0 - cropRow * 0.62 * rowVis * rows * (0.5 + gn(p * 0.23 + 5.0));
         crop *= 0.86 + 0.28 * gn(p * 0.02 + r2 * 40.0);
         float hedge = (1.0 - smoothstep(0.0, 6.0, eD)) * field;
         crop = mix(crop, vec3(0.13, 0.16, 0.075) * (0.8 + 0.4 * hiN), hedge * 0.6);
         base = mix(base, crop, field);
+        {
+          float straw = dot(texture2D(uForestGround, p * 0.19).rgb, vec3(0.3, 0.55, 0.15));
+          float clod = dot(texture2D(uForestGround, vec2(p.y, -p.x) * 0.047 + 0.31).rgb, vec3(0.3, 0.55, 0.15));
+          base *= 1.0 - 0.34 * (1.0 - smoothstep(48.0, 90.0, abs(p.y))) * smoothstep(5.5, 10.0, abs(p.y)) * nwH(p.x, 4600.0, 30000.0) * (1.0 - 0.6 * field);
+          base *= mix(1.0, clamp(0.45 + straw * 5.0, 0.70, 1.25) * clamp(0.65 + clod * 3.5, 0.82, 1.15), 0.75);
+        }
         grass = mix(1.0, cropGrass, field);
         // two-track farm lanes and the trampled farmyards at their ends
         int lk = int(floor((p.x - ${PLAINS_LANE_X0}.0) / ${PLAINS_LANE_STEP}.0));
@@ -6412,27 +6493,30 @@ void main() {
         vec3 soil = mix(tawny, conifer, smoothstep(0.16, 0.50, moist + 0.26 * (sandNoise(p * 0.0035) - 0.5)));
         soil = mix(soil, vec3(.030,.052,.034) * (.7 + .6 * crown), smoothstep(0.55, 1.0, moist) * 0.55);
         soil = mix(soil, vec3(.060,.092,.054), smoothstep(0.64, 0.80, crown) * (1.0 - moist) * 0.55);
-        // Forest floor close to the walker: moss cushions and rust-brown needle litter break the flat green up.
-        float dFloor = length(vDesertWorld - cameraPosition);
-        if (dFloor < 60.0 && moist > 0.22) {
-          float nearK = (1.0 - smoothstep(20.0, 60.0, dFloor)) * smoothstep(0.22, 0.6, moist);
-          float f1 = sandNoise(p * 0.85 + 3.0), f2 = sandNoise(p * 3.3 + 7.0);
-          float mossAmt = smoothstep(0.48, 0.70, f1);
-          float needleAmt = smoothstep(0.52, 0.78, f2) * (1.0 - mossAmt);
-          soil = mix(soil, vec3(.080,.155,.060) * (0.75 + 0.5 * f2), mossAmt * 0.70 * nearK);
-          soil = mix(soil, vec3(.120,.075,.042) * (0.70 + 0.6 * f1), needleAmt * 0.60 * nearK);
-        }
         vec3 slopeGround = mix(soil, rock, rockMask);
         vec3 roadside = mix(vec3(.25,.215,.145), vec3(.085,.125,.062), smoothstep(0.10, 0.52, moist)) * (0.88 + 0.24 * n);
         float hillStart = nwH(bioS, 5200.0, 8200.0);
         natGround = mix(natGround, roadside, hillStart * (1.0 - verge) * 0.85);
         natGround = mix(natGround, slopeGround, hillStart * verge);
+        {
+          // Painted litter and moss, two rotated scales so the tile never reads as a grid.
+          vec3 floorA = texture2D(uForestGround, p * 0.27).rgb;
+          vec3 floorB = texture2D(uForestGround, vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 0.093 + 0.37).rgb;
+          float blotch = sandNoise(p * 0.11 + 9.0);
+          vec3 floorCol = mix(floorA, floorB, smoothstep(0.35, 0.65, blotch));
+          floorCol *= 0.82 + 0.36 * sandNoise(p * 0.031 + 2.0);
+          float wetK = smoothstep(0.22, 0.6, moist) * hillStart * (1.0 - rockMask * 0.7);
+          natGround = mix(natGround, floorCol * 1.25, wetK * 0.92);
+          float dryK = (1.0 - wetK) * hillStart * (1.0 - rockMask);
+          float litter = dot(floorA, vec3(0.3, 0.55, 0.15));
+          natGround *= 1.0 + dryK * (clamp(litter * 9.0, 0.45, 1.7) - 1.0) * 0.8;
+        }
       }
       if (bioS > 13200.0) {
         float dRiv = abs(p.y - nwRiverZ(sVal, zr));
         float rivCobble = 1.0 - smoothstep(6.0, 13.5, dRiv);
         float rivMoss = (1.0 - smoothstep(10.0, 28.0, dRiv)) * (1.0 - rivCobble);
-        natGround = mix(natGround, vec3(.065,.072,.080) * (.85 + .3 * n), rivCobble * nwH(bioS, 13200.0, 15200.0));
+        natGround = mix(natGround, vec3(.17,.155,.130) * (.8 + .4 * sandNoise(p * 1.3)) * (.8 + .4 * n), rivCobble * nwH(bioS, 13200.0, 15200.0));
         natGround = mix(natGround, vec3(.075,.115,.072), rivMoss * 0.65 * nwH(bioS, 14000.0, 18000.0));
       }
 
@@ -6778,7 +6862,7 @@ void main() {
         vec3 grad = sign(det) * (dFdx(H) * r1 + dFdy(H) * r2);
         normal = normalize(abs(det) * normal - grad);
       }`)
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n      totalEmissiveRadiance += pGlowCol + nwSheen + playaMirage;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n      totalEmissiveRadiance += pGlowCol + nwSheen + playaMirage;\n      #ifdef USE_FOG\n      totalEmissiveRadiance += fogColor * asphaltMask * step(12000.0, abs(vDesertWorld.x)) * (0.010 + 0.19 * pow(1.0 - clamp(normalize(cameraPosition - vDesertWorld).y, 0.0, 1.0), 6.0));\n      #endif')
           .replace('#include <fog_fragment>', `
       #ifdef USE_FOG
         float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
@@ -6791,6 +6875,7 @@ void main() {
           }
           gl_FragColor.rgb = mix(gl_FragColor.rgb, hzCol, fogFactor);
         }
+        gl_FragColor.rgb = valleyMist(gl_FragColor.rgb, fogColor);
       #endif`);
       };
       var desertSurface = new dt(desertGeometry, desertMaterial);
@@ -13481,34 +13566,6 @@ void main() {
       gorgeBridgeGroup.name = 'Cedar Gorge Bridge';
       gorgeBridgeGroup.position.set(gorgeBridgeX, gorgeBridgeY, gorgeBridgeZ);
       Nt.add(gorgeBridgeGroup);
-      (function buildGorgeBridge() {
-        const parts = {}, add = (r, p) => (parts[r] = parts[r] || []).push(p);
-        // 72m span timber-and-steel deck at local y=0 (world y=9.0)
-        add('asphalt', boxPart(0, -.12, 0, 72.0, .24, 7.6));
-        add('linePaint', boxPart(0, .005, -2.85, 72.0, .01, .08));
-        add('linePaint', boxPart(0, .005, 2.85, 72.0, .01, .08));
-        for (let x = -33; x <= 33; x += 7.5) add('dinerGold', boxPart(x, .006, 0, 2.7, .01, .14));
-        // Concrete abutments & heavy steel/timber stringers
-        for (const sx of [-35.5, 35.5]) add('wornMetal', boxPart(sx, -2.2, 0, 3.2, 4.6, 9.2));
-        for (const sz of [-3.2, 0, 3.2]) add('rust', boxPart(0, -.48, sz, 72.0, .52, .34));
-        // Timber trestle bents into the gorge below
-        for (const bx of [-24, -12, 0, 12, 24]) {
-          add('darkWood', boxPart(bx, -.82, 0, .42, .36, 8.8));
-          for (const bz of [-3.6, -1.2, 1.2, 3.6]) add('darkWood', boxPart(bx, -3.9, bz, .34, 6.2, .34));
-        }
-        // Guardrails & posts along both edges (z = +-4.15)
-        for (const side of [-1, 1]) {
-          const rz = side * 4.15;
-          add('woodPole', boxPart(0, .52, rz, 72.4, .14, .12));
-          add('wornMetal', boxPart(0, .92, rz, 72.4, .11, .10));
-          for (let px = -35; px <= 35; px += 3.5) {
-            add('darkWood', boxPart(px, .48, rz, .18, 1.16, .18));
-          }
-          Dt(gorgeBridgeX - 36.2, gorgeBridgeZ + rz - .24, gorgeBridgeX + 36.2, gorgeBridgeZ + rz + .24, gorgeBridgeY - .5, gorgeBridgeY + 1.35);
-        }
-        for (const r in parts) addRoleMesh(gorgeBridgeGroup, r, parts[r]);
-      })();
-
       const fernBendZ = -6400.0, fernBendY = 7.0;
       const fernBendGroup = new xi();
       fernBendGroup.name = 'Fern Bend Drive-In';
@@ -13530,7 +13587,69 @@ void main() {
       riverGeo.setAttribute('position', new Et(riverPos, 3));
       riverGeo.setAttribute('normal', new Et(riverNor, 3));
       riverGeo.setIndex(riverIdx);
-      const riverMaterial = new ji({ color: 0x1d3d3a, roughness: 0.16, metalness: 0.12, transparent: true, opacity: 0.88, depthWrite: false });
+      const riverFlow = new Float32Array((RIVER_SEGS + 1) * 2 * 2);
+      riverGeo.setAttribute('aFlow', new Et(riverFlow, 2));
+      // Mountain water: dark in the body, bright where it mirrors the sky at a glancing angle, the far bank's trees
+      // broken up in the ripples, and white water along the margins and over the riffles.
+      const riverMaterial = new wi();
+      riverMaterial.transparent = false;
+      riverMaterial.fog = true;
+      riverMaterial.side = 2;   // the ribbon is wound face-down
+      riverMaterial.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = terrainTimeUniform;
+        shader.uniforms.uNight = Xm.material.uniforms.uNight;
+        shader.uniforms.uDay = Xm.material.uniforms.uDay;
+        shader.uniforms.uOvercast = Xm.material.uniforms.uOvercast;
+        shader.uniforms.uRain = Xm.material.uniforms.uRain;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute vec2 aFlow;\nvarying vec2 vFlow;\nvarying vec3 vWater;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = aFlow;\nvWater = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>
+          uniform float uTime, uNight, uDay, uOvercast, uRain;
+          varying vec2 vFlow;
+          varying vec3 vWater;
+          float wHash(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.5); return fract(p.x * p.y); }
+          float wNoise(vec2 p) {
+            vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y);
+          }
+          float wHeight(vec2 p) {
+            return wNoise(p * vec2(0.9, 1.0) - vec2(uTime * 1.1, 0.0)) + 0.5 * wNoise(p * vec2(2.3, 2.1) - vec2(uTime * 2.6, uTime * 0.3))
+              + 0.25 * wNoise(p * 5.3 - vec2(uTime * 4.0, -uTime * 0.6));
+          }`)
+          .replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            vec2 q = vec2(vFlow.x, vFlow.y * 9.2);
+            float e = 0.18;
+            float h0 = wHeight(q);
+            vec2 grad = vec2(wHeight(q + vec2(e, 0.0)) - h0, wHeight(q + vec2(0.0, e)) - h0) / e;
+            float dist = length(cameraPosition - vWater);
+            float calm = 1.0 / (1.0 + dist * 0.06);
+            vec3 n = normalize(vec3(-grad.x * 0.11 * (0.12 + calm), 1.0, -grad.y * 0.11 * (0.12 + calm)));
+            vec3 v = normalize(cameraPosition - vWater);
+            vec3 r = reflect(-v, n);
+            float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
+            vec3 skyDay = mix(vec3(0.22, 0.34, 0.52), vec3(0.34, 0.39, 0.42), uOvercast);
+            vec3 sky = mix(vec3(0.30, 0.19, 0.17), skyDay, uDay);
+            sky = mix(sky, vec3(0.012, 0.018, 0.035), uNight);
+            vec3 trees = mix(vec3(0.012, 0.022, 0.016), vec3(0.030, 0.052, 0.034), uDay) * (1.0 - 0.8 * uNight);
+            float treeLine = 0.20 + 0.16 * wNoise(vec2(r.x / max(abs(r.z), 0.25) * 6.0 + vWater.x * 0.11, 3.0));
+            vec3 refl = mix(trees, sky, smoothstep(treeLine - 0.03, treeLine + 0.07, r.y));
+            vec3 body = mix(vec3(0.010, 0.022, 0.016), vec3(0.050, 0.060, 0.036), smoothstep(0.35, 0.85, abs(vFlow.y)));
+            body *= 0.3 + 0.7 * uDay + 0.2 * (1.0 - uNight);
+            vec3 col = mix(body, refl, clamp(fres * 1.25, 0.0, 1.0));
+            // white water: along the margins, and in patches where the bed steps down
+            float riffle = smoothstep(0.62, 0.82, wNoise(vec2(vFlow.x * 0.045, vFlow.y * 1.6)));
+            float streak = wNoise(q * vec2(1.7, 2.4) - vec2(uTime * 3.0, 0.0)) * 0.55 + wNoise(q * vec2(5.1, 6.5) - vec2(uTime * 6.0, 0.0)) * 0.45;
+            float edge = smoothstep(0.60, 1.0, abs(vFlow.y) + 0.55 * (wNoise(q * 0.45) - 0.5));
+            float lace = wNoise(q * 2.7 - vec2(uTime * 1.3, 0.0)) * 0.6 + wNoise(q * 7.0 + vec2(0.0, uTime * 0.7)) * 0.4;
+            float foam = smoothstep(0.58, 0.82, streak) * riffle * 0.9 + smoothstep(0.60, 0.80, lace) * edge * 0.45;
+            vec3 white = mix(vec3(0.05, 0.065, 0.09), vec3(0.62, 0.66, 0.66), max(uDay, (1.0 - uNight) * 0.45));
+            col = mix(col, white, clamp(foam, 0.0, 0.85));
+            diffuseColor = vec4(col, 1.0);
+          }`);
+      };
       const riverMesh = new dt(riverGeo, riverMaterial);
       riverMesh.name = 'Cedar River ribbon surface';
       riverMesh.receiveShadow = true;
@@ -13539,10 +13658,10 @@ void main() {
       let riverStartX;
       function updateRiverSurface(camX, camZ = Nn.position.z) {
         if (camX > -12200 || isOnUs66West(camX, camZ)) {
-          riverMesh.visible = false;
+          riverMesh.visible = false; riverRockMesh.visible = false;
           return;
         }
-        riverMesh.visible = true;
+        riverMesh.visible = true; riverRockMesh.visible = true;
         const dx = 12.5;
         // Keep the same world-space samples while the streaming window is within one segment.
         const startX = Math.min(-13500, Math.round((camX + RIVER_SEGS * dx * 0.48) / dx) * dx);
@@ -13563,7 +13682,10 @@ void main() {
           riverPos[idx + 3] = rx + perpX * halfW;
           riverPos[idx + 4] = ry;
           riverPos[idx + 5] = rz + perpZ * halfW;
+          riverFlow[i * 4] = rx; riverFlow[i * 4 + 1] = -1; riverFlow[i * 4 + 2] = rx; riverFlow[i * 4 + 3] = 1;
         }
+        riverGeo.attributes.aFlow.needsUpdate = true;
+        placeRiverRocks(startX, dx, halfW);
         riverGeo.attributes.position.needsUpdate = true;
         riverGeo.computeBoundingSphere();
       }
@@ -13592,6 +13714,9 @@ void main() {
         }
         geo.setAttribute('position', new Et(pos, 3));
         geo.setAttribute('normal', new Et(nor, 3));
+        const flow = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) { flow[i * 4] = pts[i][2]; flow[i * 4 + 1] = -1; flow[i * 4 + 2] = pts[i][2]; flow[i * 4 + 3] = 1; }
+        geo.setAttribute('aFlow', new Et(flow, 2));
         geo.setIndex(idx);
         const creekMesh = new dt(geo, riverMaterial);
         creekMesh.name = 'Fern Bend side creek';
@@ -14109,106 +14234,6 @@ void main() {
       })();
 
       // --- 4. Hero Conifers, Foreground Grove & Bounded Streaming Forest Pool ---
-      function makeConiferParts(species, height, seed) {
-        const parts = [];
-        const add = (role, part) => parts.push({ role, part });
-        const rand = Vm(seed);
-        const trunkR = 0.22 + height * 0.022;
-        const crownH = height * (species === 'ponderosa' ? 0.45 : 0.72);
-        const baseH = height - crownH;
-
-        const trunkProf = [
-          [trunkR * (species === 'cedar' ? 2.4 : 1.4), 0],
-          [trunkR * 1.1, 0.4],
-          [trunkR * 0.95, baseH],
-          [trunkR * 0.6, baseH + crownH * 0.6],
-          [trunkR * 0.2, height],
-          [0, height + 0.2]
-        ];
-        const barkRole = (species === 'cedar') ? 'cedarBark' : ((species === 'alder') ? 'alderBark' : 'firBark');
-        add(barkRole, latheGeom(trunkProf, 8));
-
-        const folRole = (species === 'ponderosa') ? 'pineFoliage' : ((species === 'hemlock') ? 'hemlockFoliage' : ((species === 'cedar') ? 'cedarFoliage' : ((species === 'alder') ? 'alderFoliage' : 'firFoliage')));
-        const tiers = species === 'ponderosa' ? 5 : 8;
-        for (let t = 0; t < tiers; t++) {
-          const frac = t / (tiers - 1);
-          const ty = baseH + frac * crownH;
-          const maxR = (1 - frac * 0.75) * (height * (species === 'ponderosa' ? 0.22 : (species === 'cedar' ? 0.40 : 0.32)));
-          const tierR = Math.max(0.4, maxR * (0.8 + rand() * 0.4));
-          const tierH = crownH / tiers * 1.35;
-          const coneProf = [
-            [0.05, tierH],
-            [tierR * 0.6, tierH * 0.4],
-            [tierR, 0],
-            [tierR * 0.75, -tierH * 0.25],
-            [0.1, 0]
-          ];
-          add(folRole, { ...latheGeom(coneProf, 7), matrix: matTranslate(0, ty, 0) });
-        }
-        if (species === 'hemlock') {
-          add(folRole, { ...tubeGeom([[0, height, 0], [0.08, height + 0.35, 0.04], [0.24, height + 0.62, 0.14]], 0.045, 6), matrix: matIdentity() });
-        }
-        return parts;
-      }
-
-      // Hand-composed hero foreground grove at Fern Bend
-      (function buildForegroundGrove() {
-        const grove = [
-          ['dougFir', -28328, -6410, 18.5, 101],
-          ['dougFir', -28372, -6412, 21.0, 102],
-          ['hemlock', -28342, -6422, 16.0, 103],
-          ['redcedar', -28358, -6424, 19.0, 104],
-          ['ponderosa', -28380, -6418, 17.5, 105],
-          ['redcedar', -28308, -6380, 22.0, 106],
-          ['redcedar', -28324, -6373, 20.5, 107],
-          ['hemlock', -28306, -6374, 15.0, 108],
-          ['alder', -28323, -6369, 12.5, 109],
-          ['alder', -28300, -6370, 11.0, 110],
-          ['dougFir', -28298, -6384, 23.0, 111],
-          ['hemlock', -28282, -6388, 17.0, 112],
-          ['dougFir', -28276, -6382, 24.0, 113],
-          ['ponderosa', -28430, -6426, 16.0, 114],
-          ['dougFir', -28398, -6438, 22.5, 115],
-          ['hemlock', -28384, -6436, 18.0, 116]
-        ];
-        const parts = {};
-        for (const [sp, gx, gz, gh, seed] of grove) {
-          const gy = os(gx, gz);
-          const treeParts = makeConiferParts(sp, gh, seed);
-          for (const { role, part } of treeParts) {
-            parts[role] = parts[role] || [];
-            const m = matMul(matTranslate(gx, gy, gz), part.matrix || matIdentity());
-            parts[role].push({ ...part, matrix: m });
-          }
-          Dt(gx - 0.55, gz - 0.55, gx + 0.55, gz + 0.55, gy, gy + gh);
-        }
-        for (const [lx, lz, lyaw, llen] of [
-          [-28320, -6378, 0.42, 4.5],
-          [-28304, -6372, -0.65, 5.2],
-          [-28346, -6418, 0.15, 3.8]
-        ]) {
-          const ly = os(lx, lz);
-          parts.darkWood = parts.darkWood || [];
-          parts.mossGreen = parts.mossGreen || [];
-          parts.darkWood.push({ ...boxPart(0, 0.22, 0, llen, 0.44, 0.44), matrix: matMul(matTranslate(lx, ly, lz), matRotY(lyaw)) });
-          parts.mossGreen.push({ ...boxPart(0, 0.38, 0, llen * 0.85, 0.15, 0.48), matrix: matMul(matTranslate(lx, ly, lz), matRotY(lyaw)) });
-          parts.fernGreen = parts.fernGreen || [];
-          for (let f = -llen * 0.35; f <= llen * 0.35; f += 0.8) {
-            parts.fernGreen.push({ ...latheGeom([[0, 0], [0.35, 0.18], [0.55, 0.45], [0.25, 0.55]], 6), matrix: matMul(matTranslate(lx + f, ly + 0.32, lz), matRotY(f * 2.3)) });
-          }
-        }
-        parts.riverRock = parts.riverRock || [];
-        for (const [bx, bz, bs] of [
-          [-28314, -6374, 1.4], [-28316, -6377, 1.8], [-28311, -6370, 2.1],
-          [-28294, -6372, 1.6], [-28322, -6368, 2.4], [-28328, -6364, 1.9]
-        ]) {
-          const by = os(bx, bz);
-          parts.riverRock.push({ ...boxPart(bx, by + bs * 0.35, bz, bs, bs * 0.7, bs * 1.2), matrix: matRotY(bx * 0.17) });
-        }
-
-        for (const r in parts) addRoleMesh(Nt, r, parts[r]);
-      })();
-
       // Streaming SR 14 forest, third pass. Every road cell owns a deterministic tree list, so the same trees return from
       // either direction. Cells are built in small time slices (never in one frame), baked into per-species matrix and tint
       // arrays, and composed into the instance buffers by block copy, so crossing a cell costs a few hundred microseconds
@@ -14219,231 +14244,906 @@ void main() {
       const FOREST_NEAR_CELLS = 3;
       const FOREST_UNDER_CELLS = 2;
       const FOREST_FAR_CELLS = 17;
-      const FOREST_FAR_MAX = 6400;
+      const FOREST_FAR_MAX = 9000;
       const FOREST_UNDER_MAX = 3400;
       const FOREST_LOG_MAX = 160;
       const FOREST_CANDIDATES = 150;
-      const FOREST_UNDER_CANDIDATES = 210;
+      const FOREST_UNDER_CANDIDATES = 620;
       const FOREST_NEAR_CAPS = [380, 260, 200, 200, 150, 60];   // fir, hemlock, cedar, alder, ponderosa, snag
       const forestFoliageMats = [];
       const forestBarkMats = [];
-      // The bundled Material.clone() returns a blank material, so each forest material is built from its palette entry.
-      function forestMaterial(role, white) {
-        const m = new Lm({ color: white ? 0xffffff : PAL[role] });
-        m.flatShading = false;
-        if (/Foliage$/.test(role)) { m.emissive = new Me(PAL[role]); m.emissiveIntensity = 0; forestFoliageMats.push(m); }
-        else { m.emissive = new Me(0x4c4a40); m.emissiveIntensity = 0; forestBarkMats.push(m); }
-        return m;
-      }
-      function forestPaintedMat(role, absolute) {
-        const m = forestMaterial(role, absolute);
-        m.vertexColors = true;
-        return m;
-      }
-      function forestPartsGeometry(parts, colorFn) {
-        const merged = mergeParts(parts);
-        const geometry = new It();
-        geometry.setAttribute('position', new Et(new Float32Array(merged.pos), 3));
-        geometry.setAttribute('normal', new Et(new Float32Array(merged.nor), 3));
-        const col = new Float32Array(merged.pos.length);
-        for (let i = 0; i < merged.pos.length; i += 3) {
-          const c = colorFn(merged.pos[i], merged.pos[i + 1], merged.pos[i + 2]);
-          col[i] = c[0]; col[i + 1] = c[1]; col[i + 2] = c[2];
+      // ===== Painted flora =====
+      // Every leaf, needle and blade in the two green biomes comes from textures painted here at start-up, so the file
+      // stays self-contained. Mip levels keep their alpha coverage, otherwise distant foliage thins out and shimmers.
+      const flRand = (seed) => Vm(seed);
+      function flCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+      // Spread colour into fully transparent texels so filtering never pulls in black fringes.
+      function flBleed(img, passes) {
+        const { width: w, height: h, data: d } = img;
+        const have = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) have[i] = d[i * 4 + 3] > 8 ? 1 : 0;
+        let front = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (!have[i] && ((x > 0 && have[i - 1] === 1) || (x < w - 1 && have[i + 1] === 1) || (y > 0 && have[i - w] === 1) || (y < h - 1 && have[i + w] === 1))) front.push(i);
         }
-        geometry.setAttribute('color', new Et(col, 3));
-        geometry.setIndex(merged.idx);
-        return geometry;
+        // have: 0 empty, 1 coloured, 2 queued (so no texel enters the list twice)
+        for (const i of front) have[i] = 2;
+        for (let p = 0; p < passes && front.length; p++) {
+          for (const i of front) {
+            const x = i % w, y = (i / w) | 0;
+            let r = 0, g = 0, b = 0, n = 0;
+            const look = (j) => { if (have[j] === 1) { r += d[j * 4]; g += d[j * 4 + 1]; b += d[j * 4 + 2]; n++; } };
+            if (x > 0) look(i - 1); if (x < w - 1) look(i + 1); if (y > 0) look(i - w); if (y < h - 1) look(i + w);
+            if (n) { d[i * 4] = r / n; d[i * 4 + 1] = g / n; d[i * 4 + 2] = b / n; }
+          }
+          for (const i of front) have[i] = 1;
+          const next = [];
+          const add = (j) => { if (!have[j]) { have[j] = 2; next.push(j); } };
+          for (const i of front) {
+            const x = i % w;
+            if (x > 0) add(i - 1); if (x < w - 1) add(i + 1); if (i >= w) add(i - w); if (i < w * (h - 1)) add(i + w);
+          }
+          front = next;
+        }
+        return img;
       }
-      // Small mesh accumulator: vertices carry a painted colour; normals are area-weighted averages unless given.
-      function forestMeshBuilder() {
-        const pos = [], col = [], nor = [], idx = [];
-        let explicit = false;
+      // Build a texture with hand-made mips. With `cutout`, each level's alpha is rescaled to keep the level-0 coverage.
+      function flTexture(img, { cutout = true, repeat = false, srgb = true, cols = 1, rows = 1 } = {}) {
+        const mips = [img];
+        const coverage = (im, x0, y0, cw, ch, k) => {
+          let n = 0;
+          for (let y = y0; y < y0 + ch; y++) for (let x = x0; x < x0 + cw; x++) if (im.data[(y * im.width + x) * 4 + 3] * k >= 128) n++;
+          return n / Math.max(1, cw * ch);
+        };
+        const want = [];
+        if (cutout) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) want.push(coverage(img, c * img.width / cols, r * img.height / rows, img.width / cols, img.height / rows, 1));
+        let prev = img, prevA = null;
+        while (prev.width > 1 || prev.height > 1) {
+          const w = Math.max(1, prev.width >> 1), h = Math.max(1, prev.height >> 1);
+          const out = new ImageData(w, h), s = prev.data, o = out.data, pw = prev.width, ph = prev.height;
+          const sa = prevA || s;
+          const raw = new Uint8ClampedArray(w * h * 4);
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            let r = 0, g = 0, b = 0, a = 0, wsum = 0;
+            for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+              const p = (Math.min(ph - 1, y * 2 + j) * pw + Math.min(pw - 1, x * 2 + i)) * 4;
+              const al = sa[p + 3], wt = cutout ? al + 1 : 1;
+              r += s[p] * wt; g += s[p + 1] * wt; b += s[p + 2] * wt; a += al; wsum += wt;
+            }
+            const q = (y * w + x) * 4;
+            o[q] = r / wsum; o[q + 1] = g / wsum; o[q + 2] = b / wsum; o[q + 3] = a / 4;
+            raw[q + 3] = a / 4;
+          }
+          if (cutout && w >= cols * 4 && h >= rows * 4) {
+            for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+              const cw = w / cols, ch = h / rows, x0 = c * cw, y0 = r * ch, target = want[r * cols + c];
+              let lo = 0.5, hi = 6;
+              for (let it = 0; it < 9; it++) { const mid = (lo + hi) / 2; if (coverage(out, x0, y0, cw, ch, mid) > target) hi = mid; else lo = mid; }
+              const k = (lo + hi) / 2;
+              for (let y = y0; y < y0 + ch; y++) for (let x = x0; x < x0 + cw; x++) { const q = (y * w + x) * 4 + 3; o[q] = Math.min(255, o[q] * k); }
+            }
+          }
+          mips.push(out); prev = out; prevA = cutout ? raw : null;
+        }
+        const t = new qt(img);
+        t.mipmaps = mips;
+        t.generateMipmaps = false;
+        t.minFilter = 1008;
+        t.magFilter = 1006;
+        t.wrapS = t.wrapT = repeat ? 1000 : 1001;
+        if (srgb) t.colorSpace = 'srgb';
+        t.anisotropy = 8;
+        t.needsUpdate = true;
+        return t;
+      }
+      const flHsl = (h, s, l, a = 1) => `hsla(${h.toFixed(1)},${s.toFixed(1)}%,${l.toFixed(1)}%,${a})`;
+      function flStroke(g, x0, y0, x1, y1, w, col) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+
+      // A conifer bough seen from above: stem along +u, side twigs sweeping forward, needles along every twig.
+      function flBough(g, S, seed, kind) {
+        const rand = flRand(seed);
+        const P0 = {
+          fir: { hue: 112, sat: 30, lum: 17, tipHue: 88, needle: 17, nw: 2.6, twigs: 17, sweep: 0.95, spread: 0.43, gap: 4.2 },
+          hemlock: { hue: 118, sat: 27, lum: 19, tipHue: 95, needle: 12, nw: 2.4, twigs: 22, sweep: 0.80, spread: 0.46, gap: 3.6 },
+          cedar: { hue: 92, sat: 34, lum: 20, tipHue: 74, needle: 13, nw: 4.2, twigs: 16, sweep: 0.62, spread: 0.44, gap: 6.0 }
+        }[kind];
+        g.lineCap = 'round';
+        const cy = S / 2;
+        const twigs = [];
+        for (let i = 0; i < P0.twigs; i++) {
+          const t = 0.06 + 0.86 * (i / P0.twigs);
+          for (const side of [-1, 1]) {
+            const x = S * t + (rand() - 0.5) * S * 0.03;
+            const len = S * P0.spread * Math.sin(Math.PI * (0.16 + 0.78 * t)) * (0.7 + 0.5 * rand());
+            const ang = side * (P0.sweep + (rand() - 0.5) * 0.45);
+            twigs.push({ x, y: cy + side * 2, a: ang, len, t });
+          }
+        }
+        twigs.push({ x: S * 0.55, y: cy, a: 0, len: S * 0.43, t: 0.9 });
+        twigs.sort((a, b) => a.t - b.t);
+        for (const tw of twigs) {
+          const steps = Math.max(3, Math.floor(tw.len / P0.gap));
+          let x = tw.x, y = tw.y, a = tw.a;
+          const sx = [], sy = [];
+          for (let k = 0; k <= steps; k++) {
+            sx.push(x); sy.push(y);
+            x += Math.cos(a) * tw.len / steps; y += Math.sin(a) * tw.len / steps;
+            a *= 1 - 0.55 / steps;
+          }
+          g.strokeStyle = flHsl(28, 30, 14 + rand() * 6); g.lineWidth = 2.6; g.beginPath(); g.moveTo(sx[0], sy[0]);
+          for (let k = 1; k <= steps; k++) g.lineTo(sx[k], sy[k]);
+          g.stroke();
+          const shade = (rand() - 0.5) * 6;
+          for (let k = 0; k <= steps; k++) {
+            const f = k / steps, dir = Math.atan2(sy[Math.min(steps, k + 1)] - sy[Math.max(0, k - 1)], sx[Math.min(steps, k + 1)] - sx[Math.max(0, k - 1)]);
+            const young = Math.max(0, f - 0.62) * 2.6;
+            for (const side of [-1, 1]) {
+              const na = dir + side * (0.75 + rand() * 0.55), L = P0.needle * (0.65 + 0.55 * rand()) * (1 - 0.35 * f);
+              const hue = P0.hue + (P0.tipHue - P0.hue) * young + (rand() - 0.5) * 12;
+              const lum = P0.lum + 17 * young + shade + (rand() - 0.5) * 9 + (side < 0 ? 3 : -2);
+              flStroke(g, sx[k], sy[k], sx[k] + Math.cos(na) * L, sy[k] + Math.sin(na) * L, P0.nw, flHsl(hue, P0.sat + 8 * young, lum));
+            }
+          }
+        }
+        flStroke(g, 0, cy, S * 0.72, cy, 5, flHsl(24, 28, 13));
+      }
+      // Ponderosa: long needles in round tufts at the ends of bare twigs.
+      function flPineTuft(g, S, seed) {
+        const rand = flRand(seed);
+        g.lineCap = 'round';
+        const tufts = [];
+        for (let i = 0; i < 9; i++) tufts.push([S * (0.3 + 0.55 * rand()), S * (0.2 + 0.6 * rand())]);
+        tufts.push([S * 0.82, S * 0.5]);
+        for (const [x, y] of tufts) flStroke(g, 0, S / 2, x, y, 5, flHsl(22, 35, 17));
+        for (const [x, y] of tufts) {
+          for (let k = 0; k < 230; k++) {
+            const a = rand() * 6.2832, L = S * (0.06 + 0.11 * rand()), up = Math.cos(a);
+            flStroke(g, x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, 2.1, flHsl(80 + rand() * 18, 30 + rand() * 10, 17 + rand() * 17 + up * 4));
+          }
+        }
+      }
+      function flLeafShape(g, x, y, len, wid, ang, fill, rib) {
+        const c = Math.cos(ang), s = Math.sin(ang);
+        const p = (u, v) => [x + c * u - s * v, y + s * u + c * v];
+        g.fillStyle = fill; g.beginPath();
+        g.moveTo(...p(0, 0));
+        g.quadraticCurveTo(...p(len * 0.45, -wid), ...p(len, 0));
+        g.quadraticCurveTo(...p(len * 0.45, wid), ...p(0, 0));
+        g.fill();
+        if (rib) flStroke(g, ...p(len * 0.05, 0), ...p(len * 0.85, 0), 1.3, rib);
+      }
+      // A sprig cluster of broad leaves (alder, salal, cottonwood).
+      function flLeaves(g, S, seed, o) {
+        const rand = flRand(seed);
+        g.lineCap = 'round';
+        const leaves = [];
+        for (let b = 0; b < o.twigs; b++) {
+          const a = b / o.twigs * 6.2832 + rand(), L = S * (0.18 + 0.2 * rand());
+          const ex = S / 2 + Math.cos(a) * L, ey = S / 2 + Math.sin(a) * L;
+          flStroke(g, S / 2, S / 2, ex, ey, 3.2, flHsl(32, 24, 22));
+          for (let k = 0; k < o.per; k++) {
+            const f = 0.25 + 0.75 * (k / o.per), la = a + (rand() - 0.5) * 2.6;
+            leaves.push([S / 2 + (ex - S / 2) * f, S / 2 + (ey - S / 2) * f, la, rand()]);
+          }
+        }
+        leaves.sort((p, q) => p[3] - q[3]);
+        for (const [x, y, a, d] of leaves) {
+          const len = S * o.len * (0.7 + 0.5 * rand()), lum = o.lum + d * o.range + (rand() - 0.5) * 6;
+          flLeafShape(g, x, y, len, len * o.wide, a, flHsl(o.hue + (rand() - 0.5) * 16, o.sat, lum), flHsl(o.hue - 12, o.sat, lum + 11, 0.7));
+        }
+      }
+      // Sword fern frond, stem along +u.
+      function flFern(g, S, seed) {
+        const rand = flRand(seed);
+        g.lineCap = 'round';
+        const cy = S / 2;
+        flStroke(g, 0, cy, S * 0.97, cy, 6, flHsl(60, 35, 22));
+        for (let i = 0; i < 34; i++) {
+          const t = 0.07 + 0.91 * i / 34;
+          const len = S * 0.27 * Math.pow(Math.sin(Math.PI * Math.min(0.98, t * 0.9 + 0.07)), 0.8) * (0.85 + 0.3 * rand());
+          for (const side of [-1, 1]) {
+            const x = S * t + (side > 0 ? S * 0.012 : 0), a = side * (1.18 - 0.35 * t) + (rand() - 0.5) * 0.14;
+            const lum = 24 + 13 * t + (rand() - 0.5) * 7 + (side < 0 ? 4 : -2);
+            flLeafShape(g, x, cy, len, S * 0.019, a, flHsl(96 + (rand() - 0.5) * 10, 46, lum), flHsl(80, 40, lum + 10, 0.55));
+          }
+        }
+      }
+      // A clump of grass blades rooted at the bottom centre.
+      function flGrass(g, W, H, seed, o) {
+        const rand = flRand(seed);
+        g.lineCap = 'round';
+        for (let i = 0; i < o.blades; i++) {
+          const x0 = W * 0.5 + (rand() - 0.5) * W * o.base, h = H * (o.hMin + (o.hMax - o.hMin) * rand());
+          const lean = (rand() - 0.5) * W * o.lean + (x0 - W / 2) * 0.55;
+          const tx = x0 + lean, ty = H - h, mx = x0 + lean * 0.25, my = H - h * 0.66;
+          const hue = o.hue + (rand() - 0.5) * o.hueVar, lum = o.lum + (rand() - 0.5) * o.lumVar, w = o.w * (0.6 + 0.8 * rand());
+          const grad = g.createLinearGradient(0, H, 0, ty);
+          grad.addColorStop(0, flHsl(hue + 4, o.sat * 0.8, lum * 0.72));
+          grad.addColorStop(1, flHsl(hue - 4, o.sat, lum * 1.3));
+          g.fillStyle = grad; g.beginPath();
+          // roots end at uneven heights, so a card never draws a straight line across the ground
+          const foot = H - rand() * rand() * H * 0.16;
+          g.moveTo(x0, foot);
+          g.quadraticCurveTo(mx - w * 1.1, my, tx, ty);
+          g.quadraticCurveTo(mx + w * 1.1, my, x0 + w * 0.3, foot);
+          g.fill();
+          if (o.head && rand() < o.head) {
+            // seed head: paired kernels with fine awns
+            const dx = tx - mx, dy = ty - my, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+            const hl = H * o.headLen * (0.75 + 0.5 * rand());
+            for (let k = 0; k < 9; k++) {
+              const px = tx + ux * hl * k / 9, py = ty + uy * hl * k / 9;
+              for (const side of [-1, 1]) {
+                const a = Math.atan2(uy, ux) + side * 0.45;
+                flStroke(g, px, py, px + Math.cos(a) * w * 3.6, py + Math.sin(a) * w * 3.6, w * 1.7, flHsl(o.headHue + rand() * 6, o.headSat, o.headLum + (side < 0 ? 7 : -5) + rand() * 6));
+                flStroke(g, px, py, px + Math.cos(a - side * 0.18) * hl * 0.55, py + Math.sin(a - side * 0.18) * hl * 0.55, 0.9, flHsl(o.headHue + 4, o.headSat, o.headLum + 12, 0.85));
+              }
+            }
+          }
+        }
+      }
+
+      // Atlas: 4 x 2 cells of 512. Cells 0-3 boughs, 4 alder leaves, 5 salal, 6 fern, 7 verge grass.
+      const FL_CELL = 512;
+      const flAtlasTex = (function () {
+        const c = flCanvas(FL_CELL * 4, FL_CELL * 2), g = c.getContext('2d', { willReadFrequently: true });
+        const cell = (i, draw) => {
+          const k = flCanvas(FL_CELL, FL_CELL), kg = k.getContext('2d');
+          draw(kg);
+          g.drawImage(k, (i % 4) * FL_CELL + 3, ((i / 4) | 0) * FL_CELL + 3, FL_CELL - 6, FL_CELL - 6);
+        };
+        cell(0, (k) => flBough(k, FL_CELL, 101, 'fir'));
+        cell(1, (k) => flBough(k, FL_CELL, 211, 'hemlock'));
+        cell(2, (k) => flBough(k, FL_CELL, 307, 'cedar'));
+        cell(3, (k) => flPineTuft(k, FL_CELL, 401));
+        cell(4, (k) => flLeaves(k, FL_CELL, 503, { twigs: 9, per: 8, len: 0.115, wide: 0.42, hue: 88, sat: 38, lum: 22, range: 18 }));
+        cell(5, (k) => flLeaves(k, FL_CELL, 601, { twigs: 8, per: 6, len: 0.15, wide: 0.45, hue: 108, sat: 40, lum: 17, range: 19 }));
+        cell(6, (k) => flFern(k, FL_CELL, 701));
+        cell(7, (k) => flGrass(k, FL_CELL, FL_CELL, 809, { blades: 150, base: 0.42, hMin: 0.28, hMax: 0.95, lean: 0.55, hue: 86, hueVar: 26, sat: 40, lum: 28, lumVar: 16, w: 3.6 }));
+        const img = g.getImageData(0, 0, c.width, c.height);
+        flBleed(img, 24);
+        return flTexture(img, { cols: 4, rows: 2 });
+      })();
+      // UV rectangle of an atlas cell, with flipY (v = 1 at the top of the image).
+      const flUV = (i) => { const u0 = (i % 4) / 4, v1 = 1 - ((i / 4) | 0) / 2; return { u0, u1: u0 + 0.25, v0: v1 - 0.5, v1 }; };
+
+      // Furrowed conifer bark and pale alder bark, tiling.
+      function flBark(seed, pale) {
+        const W = 256, H = 512, c = flCanvas(W, H), g = c.getContext('2d'), rand = flRand(seed);
+        g.fillStyle = pale ? '#9b9d94' : '#5a463a'; g.fillRect(0, 0, W, H);
+        const wrapRect = (x, y, w, h, col) => { g.fillStyle = col; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) g.fillRect(x + ox, y + oy, w, h); };
+        if (pale) {
+          for (let i = 0; i < 420; i++) wrapRect(rand() * W, rand() * H, 5 + rand() * 40, 2 + rand() * 14, flHsl(60 + rand() * 40, 6 + rand() * 8, 44 + rand() * 34, 0.55));
+          for (let i = 0; i < 110; i++) wrapRect(rand() * W, rand() * H, 8 + rand() * 30, 1.5 + rand() * 2.5, 'rgba(40,36,30,0.6)');
+        } else {
+          for (let i = 0; i < 900; i++) wrapRect(rand() * W, rand() * H, 3 + rand() * 13, 14 + rand() * 62, flHsl(14 + rand() * 18, 16 + rand() * 16, 19 + rand() * 25));
+          for (let i = 0; i < 160; i++) wrapRect(rand() * W, rand() * H, 2 + rand() * 4, 40 + rand() * 120, 'rgba(14,9,7,0.75)');
+          for (let i = 0; i < 260; i++) wrapRect(rand() * W, rand() * H, 2 + rand() * 9, 1 + rand() * 3, 'rgba(12,8,6,0.55)');
+        }
+        for (let i = 0; i < 5000; i++) wrapRect(rand() * W, rand() * H, 2, 2, `rgba(${rand() < 0.5 ? '0,0,0' : '200,190,170'},0.16)`);
+        return flTexture(g.getImageData(0, 0, W, H), { cutout: false, repeat: true });
+      }
+      const flBarkTex = flBark(911, false);
+      const flBarkPaleTex = flBark(919, true);
+
+      // Mesh accumulator with uv and painted vertex colour.
+      function flBuilder() {
+        const pos = [], nor = [], uv = [], col = [], idx = [];
         return {
-          v(x, y, z, c, n) {
-            pos.push(x, y, z); col.push(c[0], c[1], c[2]);
-            if (n) { const l = Math.hypot(n[0], n[1], n[2]) || 1; nor.push(n[0] / l, n[1] / l, n[2] / l); explicit = true; } else nor.push(0, 0, 0);
+          v(x, y, z, nx, ny, nz, u, v, c) {
+            const l = Math.hypot(nx, ny, nz) || 1;
+            pos.push(x, y, z); nor.push(nx / l, ny / l, nz / l); uv.push(u, v); col.push(c[0], c[1], c[2]);
             return pos.length / 3 - 1;
           },
           tri(a, b, c) { idx.push(a, b, c); },
+          quad(a, b, c, d) { idx.push(a, b, c, a, c, d); },
+          get tris() { return idx.length / 3; },
           geometry() {
-            if (!explicit) {
-              for (let i = 0; i < idx.length; i += 3) {
-                const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
-                const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
-                const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
-                const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-                for (const o of [a, b, c]) { nor[o] += nx; nor[o + 1] += ny; nor[o + 2] += nz; }
-              }
-              for (let i = 0; i < nor.length; i += 3) {
-                const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]);
-                if (l > 1e-9) { nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; } else { nor[i] = 0; nor[i + 1] = 1; nor[i + 2] = 0; }
-              }
-            }
             const g = new It();
             g.setAttribute('position', new Et(new Float32Array(pos), 3));
             g.setAttribute('normal', new Et(new Float32Array(nor), 3));
+            g.setAttribute('uv', new Et(new Float32Array(uv), 2));
             g.setAttribute('color', new Et(new Float32Array(col), 3));
             g.setIndex(idx);
+            g.computeBoundingSphere();
             return g;
           }
         };
       }
-      // Conifer crown: stacked whorls of drooping, star-shaped boughs. Spikes alternate with notches, tips hang below the
-      // whorl, the top is lit and bright at the tips, and the underside of every whorl is dark.
-      function forestCrown(B, sp, seed) {
-        const rand = Vm(seed);
-        const crownH = sp.H * sp.crown, baseH = sp.H - crownH;
-        for (let t = 0; t < sp.tiers; t++) {
-          const f = sp.tiers > 1 ? t / (sp.tiers - 1) : 1;
-          const ty = baseH + 0.10 * crownH + f * crownH * 0.84;
-          const R = Math.max(0.5, sp.H * sp.R * (1 - sp.taper * f) * (0.86 + 0.28 * rand()));
-          const h = crownH / sp.tiers * sp.thick;
-          const droop = h * sp.droop * (1 - 0.35 * f);
-          const lum = 0.80 + 0.34 * f;
-          const top = t === sp.tiers - 1;
-          const apex = B.v(0, ty + h * 0.62 + (top ? h * 1.5 : 0), 0, [0.95 * lum, 1.04 * lum, 0.90 * lum]);
-          const bot = B.v(0, ty - h * 0.12, 0, [0.40, 0.46, 0.43]);
-          const twist = rand() * 6.2832, M = sp.N * 2, upper = [], lower = [];
-          for (let i = 0; i < M; i++) {
-            const a = twist + i / M * 6.2832, tip = (i & 1) === 0, ca = Math.cos(a), sa = Math.sin(a);
-            const rr = tip ? R * (0.78 + 0.46 * rand()) : R * (0.44 + 0.14 * rand());
-            const y = tip ? ty - droop * (0.75 + 0.5 * rand()) : ty + h * 0.12;
-            const j = 0.9 + 0.2 * rand();
-            const c = tip ? [sp.tip[0] * lum * j, sp.tip[1] * lum * j, sp.tip[2] * lum * j] : [0.80 * lum, 0.90 * lum, 0.78 * lum];
-            upper.push(B.v(ca * rr, y, sa * rr, c));
-            lower.push(B.v(ca * rr, y - 0.02, sa * rr, [c[0] * 0.40, c[1] * 0.43, c[2] * 0.42]));
+      // Tapered, slightly wandering tube for trunks, limbs and logs. Points are [x,y,z,radius].
+      function flTube(B, pts, sides, colFn, vScale = 0.45, uRep = 2) {
+        let vAcc = 0;
+        const rings = [];
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+          let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
+          const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+          const hx = Math.abs(ty) > 0.9 ? 1 : 0, hy = hx ? 0 : 1;
+          let ax = hy * tz - 0 * ty, ay = 0 * tx - hx * tz, az = hx * ty - hy * tx;
+          const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+          const bx = ty * az - tz * ay, by = tz * ax - tx * az, bz = tx * ay - ty * ax;
+          if (i) vAcc += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]);
+          const ring = [];
+          for (let s = 0; s <= sides; s++) {
+            const th = s / sides * 6.2832, c = Math.cos(th), sn = Math.sin(th);
+            const nx = ax * c + bx * sn, ny = ay * c + by * sn, nz = az * c + bz * sn;
+            const x = p[0] + nx * p[3], y = p[1] + ny * p[3], z = p[2] + nz * p[3];
+            ring.push(B.v(x, y, z, nx, ny, nz, s / sides * uRep, vAcc * vScale, colFn(x, y, z, ny)));
           }
-          for (let i = 0; i < M; i++) { const j = (i + 1) % M; B.tri(apex, upper[j], upper[i]); B.tri(bot, lower[i], lower[j]); }
+          rings.push(ring);
         }
+        for (let i = 0; i + 1 < rings.length; i++) for (let s = 0; s < sides; s++) B.quad(rings[i][s], rings[i][s + 1], rings[i + 1][s + 1], rings[i + 1][s]);
       }
-      // Broad-leaf crown (alder): overlapping rough lobes, lighter on top.
-      const FOREST_ICO_V = (function () { const t = (1 + Math.sqrt(5)) / 2; return [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]]; })();
-      const FOREST_ICO_F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-      function forestLobe(B, cx, cy, cz, rx, ry, rz, rand, base) {
-        const b0 = FOREST_ICO_V.map(v => {
-          const l = Math.hypot(v[0], v[1], v[2]), nx = v[0] / l, ny = v[1] / l, nz = v[2] / l;
-          const j = 0.82 + 0.34 * rand(), br = (0.62 + 0.55 * (ny * 0.5 + 0.5)) * (0.9 + 0.2 * rand());
-          return B.v(cx + nx * rx * j, cy + ny * ry * j, cz + nz * rz * j, [base[0] * br, base[1] * br, base[2] * br]);
-        });
-        for (const f of FOREST_ICO_F) B.tri(b0[f[0]], b0[f[1]], b0[f[2]]);
-      }
-      function forestAlderCrown() {
-        const B = forestMeshBuilder(), rand = Vm(205);
-        forestLobe(B, 0, 8.2, 0, 3.7, 3.0, 3.6, rand, [1.05, 1.12, 0.84]);
-        for (let k = 0; k < 5; k++) {
-          const a = k / 5 * 6.2832 + rand() * 0.8, off = 2.1 + 1.2 * rand();
-          forestLobe(B, Math.cos(a) * off, 6.4 + 2.6 * rand(), Math.sin(a) * off, 2.5 + 0.9 * rand(), 2.0 + 0.7 * rand(), 2.4 + 0.9 * rand(), rand, [1.02, 1.1, 0.82]);
+      // One bough card: a drooping, folded strip from the trunk outward. `dir` is the azimuth.
+      function flBoughCard(B, cell, o) {
+        const uvr = flUV(cell), { x0, y0, z0, dir, len, wid, lift, droop, roll, col, inner } = o;
+        const cd = Math.cos(dir), sd = Math.sin(dir), px = -sd, pz = cd;
+        const rows = [];
+        const ts = [0, 0.34, 0.68, 1];
+        for (const t of ts) {
+          const r = len * t, y = y0 + len * (lift * t - droop * t * t);
+          const cx = x0 + cd * r, cz = z0 + sd * r;
+          const fold = wid * 0.34 * (0.35 + t);
+          const k = inner + (1 - inner) * Math.min(1, t * 1.35);
+          const c = [col[0] * k, col[1] * k, col[2] * k];
+          const row = [];
+          for (let s = -1; s <= 1; s++) {
+            const w = s * wid * 0.5;
+            const x = cx + px * w, z = cz + pz * w, yy = y - Math.abs(s) * fold + s * wid * 0.5 * roll;
+            // puffed normal: outward from the trunk and up, so a whole tier lights like a mass, not a card
+            row.push(B.v(x, yy, z, cd * 0.55 + px * s * 0.45, 0.78 - Math.abs(s) * 0.12, sd * 0.55 + pz * s * 0.45,
+              uvr.u0 + (uvr.u1 - uvr.u0) * t, uvr.v0 + (uvr.v1 - uvr.v0) * (0.5 - s * 0.5), c));
+          }
+          rows.push(row);
         }
-        return B.geometry();
+        for (let i = 0; i + 1 < rows.length; i++) for (let s = 0; s < 2; s++) B.quad(rows[i][s], rows[i + 1][s], rows[i + 1][s + 1], rows[i][s + 1]);
       }
-      function forestAlderTrunk() {
-        return forestPartsGeometry([{ part: latheGeom([[0.42, 0], [0.30, 0.6], [0.24, 5.5], [0.17, 9.5], [0, 10.2]], 7) }], () => [0.30, 0.30, 0.27]);
+      // An upright card (tree tops, shrubs, grass): base centre, facing azimuth, lean.
+      function flUprightCard(B, cell, x, y, z, w, h, az, lean, col, nx, ny, nz, baseK = 0.6) {
+        const r = flUV(cell), c = Math.cos(az), s = Math.sin(az), lx = -s * lean, lz = c * lean;
+        const lo = [col[0] * baseK, col[1] * baseK, col[2] * baseK];
+        const a = B.v(x - c * w / 2, y, z - s * w / 2, nx, ny, nz, r.u0, r.v0, lo);
+        const b = B.v(x + c * w / 2, y, z + s * w / 2, nx, ny, nz, r.u1, r.v0, lo);
+        const d = B.v(x + c * w / 2 + lx, y + h, z + s * w / 2 + lz, nx, ny, nz, r.u1, r.v1, col);
+        const e = B.v(x - c * w / 2 + lx, y + h, z - s * w / 2 + lz, nx, ny, nz, r.u0, r.v1, col);
+        B.quad(a, b, d, e);
       }
-      function forestSnagParts() {
-        const parts = [];
-        parts.push({ role: 'alderBark', part: latheGeom([[0.5, 0], [0.34, 1.2], [0.26, 9], [0.18, 13.4], [0.05, 14.6], [0, 14.8]], 6) });
-        const limbs = [[4.6, 1.2, 0.2, 1.0], [7.4, -1.0, 1.4, 0.7], [10.2, 0.5, -1.5, 0.6], [11.8, -0.7, -0.5, 0.45]];
-        for (const [y, dx, dz, w] of limbs) {
-          parts.push({ role: 'alderBark', part: tubeGeom([[0, y, 0], [dx * 1.1, y + 0.55, dz * 1.1], [dx * 2.2, y + 0.3, dz * 2.2]], 0.07 + 0.05 * w, 5, true) });
-        }
-        return parts;
+      // A leaf card centred on a point with a random orientation; normal points away from the clump centre.
+      function flLeafCard(B, cell, x, y, z, size, rand, col, nx, ny, nz) {
+        const r = flUV(cell);
+        const a = rand() * 6.2832, tilt = (rand() - 0.5) * 1.9;
+        const ux = Math.cos(a), uz = Math.sin(a);
+        const vx = -uz * Math.sin(tilt), vy = Math.cos(tilt), vz = ux * Math.sin(tilt);
+        const h = size / 2;
+        const p = (su, sv, u, v) => B.v(x + (ux * su + vx * sv) * h, y + vy * sv * h, z + (uz * su + vz * sv) * h, nx, ny, nz, u, v, col);
+        B.quad(p(-1, -1, r.u0, r.v0), p(1, -1, r.u1, r.v0), p(1, 1, r.u1, r.v1), p(-1, 1, r.u0, r.v1));
       }
-      const FOREST_SHAPES = {
-        fir: { H: 18, crown: 0.76, tiers: 9, N: 8, R: 0.255, taper: 0.80, droop: 0.95, thick: 1.15, tip: [1.22, 1.36, 0.88] },
-        hemlock: { H: 15, crown: 0.82, tiers: 9, N: 7, R: 0.275, taper: 0.84, droop: 1.35, thick: 1.10, tip: [1.15, 1.36, 0.98] },
-        cedar: { H: 17, crown: 0.86, tiers: 8, N: 8, R: 0.330, taper: 0.88, droop: 1.25, thick: 1.20, tip: [1.10, 1.28, 0.86] },
-        ponderosa: { H: 22, crown: 0.44, tiers: 5, N: 6, R: 0.200, taper: 0.45, droop: 0.55, thick: 1.55, tip: [1.35, 1.42, 0.78] },
-        flank: { H: 19.5, crown: 0.90, tiers: 3, N: 5, R: 0.260, taper: 0.62, droop: 1.0, thick: 1.25, tip: [1.15, 1.30, 1.05] }
+
+      // Conifer species shapes. R = widest radius / height, base = bare trunk fraction.
+      const FL_CONIFERS = {
+        fir: { H: 18, cell: 0, base: 0.20, R: 0.190, taper: 0.90, whorls: 23, per: 4, lift: 0.20, droop: 0.42, wid: 0.66, trunk: 0.40, tint: [1.0, 1.02, 0.96] },
+        hemlock: { H: 15, cell: 1, base: 0.14, R: 0.200, taper: 0.90, whorls: 23, per: 4, lift: 0.10, droop: 0.52, wid: 0.68, trunk: 0.30, tint: [1.04, 1.10, 1.02] },
+        cedar: { H: 17, cell: 2, base: 0.12, R: 0.235, taper: 0.90, whorls: 20, per: 4, lift: 0.28, droop: 0.72, wid: 0.62, trunk: 0.48, tint: [1.06, 1.05, 0.86] },
+        ponderosa: { H: 22, cell: 3, base: 0.46, R: 0.170, taper: 0.62, whorls: 13, per: 4, lift: 0.34, droop: 0.30, wid: 0.92, trunk: 0.46, tint: [1.08, 1.05, 0.90] }
       };
-      const forestNear = (function initForestNear() {
-        const table = [
-          { name: 'fir', trunk: makeConiferParts('dougFir', 18.0, 77), shape: FOREST_SHAPES.fir, seed: 77, role: 'firFoliage', H: 18, bark: [0.085, 0.064, 0.048], moss: 1.0 },
-          { name: 'hemlock', trunk: makeConiferParts('hemlock', 15.0, 31), shape: FOREST_SHAPES.hemlock, seed: 31, role: 'hemlockFoliage', H: 15, bark: [0.100, 0.080, 0.060], moss: 1.0 },
-          { name: 'cedar', trunk: makeConiferParts('cedar', 17.0, 53), shape: FOREST_SHAPES.cedar, seed: 53, role: 'cedarFoliage', H: 17, bark: [0.135, 0.082, 0.056], moss: 0.8 },
-          { name: 'alder', alder: true, role: 'alderFoliage', H: 13, bark: [0.30, 0.30, 0.27], moss: 1.0 },
-          { name: 'ponderosa', trunk: makeConiferParts('ponderosa', 22.0, 19), shape: FOREST_SHAPES.ponderosa, seed: 19, role: 'pineFoliage', H: 22, bark: [0.170, 0.088, 0.052], moss: 0 },
-          { name: 'snag', snag: true, H: 15, bark: [0.28, 0.27, 0.24], moss: 0.15 }
-        ];
-        const moss = [0.040, 0.120, 0.035];
-        return table.map((sp, si) => {
-          const cap = FOREST_NEAR_CAPS[si];
-          const out = { cap, fol: null, bark: null };
-          const mk = (geometry, role, absolute, shadowReceive, what) => {
-            const mesh = new ar(geometry, forestPaintedMat(role, absolute), cap);
-            mesh.name = `Streaming forest ${sp.name} ${what}`;
-            mesh.castShadow = true;
-            mesh.receiveShadow = shadowReceive;
-            mesh.frustumCulled = false;
-            mesh.count = 0;
-            mesh.setColorAt(0, new Me(1, 1, 1));
-            Nt.add(mesh);
-            return mesh;
-          };
-          if (sp.alder) out.fol = mk(forestAlderCrown(), sp.role, false, true, 'crown');
-          else if (sp.shape) { const B = forestMeshBuilder(); forestCrown(B, sp.shape, sp.seed); out.fol = mk(B.geometry(), sp.role, false, true, 'crown'); }
-          const barkParts = sp.alder ? [{ role: 'alderBark', part: latheGeom([[0.42, 0], [0.30, 0.6], [0.24, 5.5], [0.17, 9.5], [0, 10.2]], 7) }]
-            : sp.snag ? forestSnagParts() : sp.trunk.filter(p => !/Foliage$/.test(p.role));
-          out.bark = mk(forestPartsGeometry(barkParts.map(p => p.part), (x, y, z) => {
-            const nz = Un(Math.floor(Math.atan2(z, x) * 2.6) + 11, Math.floor(y * 0.9));
-            const m = sp.moss * Math.max(0, 1 - y / (2.4 + 4.2 * nz)) * (0.55 + 0.45 * nz);
-            return [sp.bark[0] + (moss[0] - sp.bark[0]) * m, sp.bark[1] + (moss[1] - sp.bark[1]) * m, sp.bark[2] + (moss[2] - sp.bark[2]) * m];
-          }), barkParts[0].role, true, false, 'bark');
-          return out;
+      const flMossy = (base, amount, reach) => (x, y, z) => {
+        const n = Un(Math.floor(Math.atan2(z, x) * 2.2) + 31, Math.floor(y * 1.3));
+        const m = amount * Math.max(0, 1 - y / (reach * (0.5 + n))) * (0.5 + 0.5 * n);
+        const shade = 0.72 + 0.28 * Math.min(1, y / 3);
+        return [(base[0] + (0.55 - base[0]) * m) * shade, (base[1] + (0.92 - base[1]) * m) * shade, (base[2] + (0.30 - base[2]) * m) * shade];
+      };
+      // Returns { bark, crown } geometries. `lite` drops to fewer cards for distant or baked use.
+      function flConifer(name, seed, opts = {}) {
+        const sp = FL_CONIFERS[name], rand = flRand(seed);
+        const H = opts.H || sp.H, trunkR = sp.trunk * H / sp.H;
+        const bark = flBuilder(), crown = flBuilder();
+        const barkTint = name === 'ponderosa' ? [1.55, 0.98, 0.66] : name === 'cedar' ? [1.20, 0.86, 0.70] : [0.86, 0.84, 0.80];
+        const bend = (t) => [Math.sin(t * 2.1 + seed) * 0.10 * t, Math.cos(t * 1.7 + seed * 2) * 0.10 * t];
+        const pts = [];
+        for (const [f, rk] of [[0, 1.65], [0.018, 1.18], [0.07, 0.98], [0.3, 0.80], [0.6, 0.52], [0.85, 0.24], [1.0, 0.02]]) {
+          const b = bend(f);
+          pts.push([b[0], f * H - (f === 0 ? 0.35 : 0), b[1], trunkR * rk]);
+        }
+        flTube(bark, pts, 9, flMossy(barkTint, name === 'ponderosa' ? 0.15 : 0.9, H * 0.22));
+        // dead limbs under the live crown
+        for (let i = 0; i < 9; i++) {
+          const y = H * (sp.base * (0.35 + 0.75 * rand())), a = rand() * 6.2832, L = 0.5 + 1.4 * rand();
+          flTube(bark, [[0, y, 0, 0.055], [Math.cos(a) * L * 0.6, y - 0.05, Math.sin(a) * L * 0.6, 0.032], [Math.cos(a) * L, y - 0.28, Math.sin(a) * L, 0.008]], 3, () => [0.66, 0.66, 0.60], 0.45, 1);
+        }
+        const baseY = H * sp.base, crownH = H - baseY;
+        const W = sp.whorls;
+        let az = rand() * 6.2832;
+        for (let w = 0; w < W; w++) {
+          const f = (w + rand() * 0.6) / W, y = baseY + f * crownH * 0.95;
+          const bulge = name === 'ponderosa' ? 0.55 + 0.9 * Math.sin(Math.PI * Math.min(1, f * 0.85 + 0.1)) * 0.6 : 1;
+          const len = (H * sp.R * (1 - sp.taper * f) * bulge + 0.35) * (f < 0.1 ? 0.8 : 1);
+          const per = sp.per - (name === 'ponderosa' && rand() < 0.4 ? 1 : 0);
+          az += 2.39996 + rand() * 0.3;
+          for (let k = 0; k < per; k++) {
+            const a = az + k / per * 6.2832 + (rand() - 0.5) * 0.7;
+            const L = len * (0.68 + 0.55 * rand());
+            const b = bend(y / H);
+            const light = (0.74 + 0.34 * f) * (0.86 + 0.28 * rand());
+            flBoughCard(crown, sp.cell, {
+              x0: b[0], y0: y + (rand() - 0.5) * crownH / W, z0: b[1], dir: a, len: L, wid: L * sp.wid * (0.85 + 0.3 * rand()) + 0.12,
+              lift: sp.lift * (0.4 + f) + (rand() - 0.5) * 0.14, droop: sp.droop * (1.05 - 0.55 * f) * (0.75 + 0.5 * rand()),
+              roll: (rand() - 0.5) * 0.55, inner: 0.42, col: [sp.tint[0] * light, sp.tint[1] * light, sp.tint[2] * light]
+            });
+          }
+        }
+        // leader and the small top whorls, as crossed upright cards
+        const top = bend(1);
+        const tc = [sp.tint[0] * 1.05, sp.tint[1] * 1.08, sp.tint[2]];
+        for (let k = 0; k < 3; k++) {
+          const a = k * 1.047 + rand(), len = H * 0.075 + 0.3, r = flUV(sp.cell);
+          const c = Math.cos(a), s = Math.sin(a), wid = len * 0.62;
+          const y0 = H - len * 0.86;
+          const i0 = crown.v(top[0] - c * wid / 2, y0, top[1] - s * wid / 2, -c * 0.5, 0.75, -s * 0.5, r.u0, r.v1, tc);
+          const i1 = crown.v(top[0] + c * wid / 2, y0, top[1] + s * wid / 2, c * 0.5, 0.75, s * 0.5, r.u0, r.v0, tc);
+          const i2 = crown.v(top[0] + c * wid * 0.3, y0 + len * 1.12, top[1] + s * wid * 0.3, c * 0.5, 0.75, s * 0.5, r.u1, r.v0, tc);
+          const i3 = crown.v(top[0] - c * wid * 0.3, y0 + len * 1.12, top[1] - s * wid * 0.3, -c * 0.5, 0.75, -s * 0.5, r.u1, r.v1, tc);
+          crown.quad(i0, i1, i2, i3);
+        }
+        return { bark: bark.geometry(), crown: crown.geometry(), H, tris: bark.tris + crown.tris };
+      }
+      // Broadleaf tree (alder along the river, cottonwood and elm on the plains).
+      function flBroadleaf(seed, o) {
+        const rand = flRand(seed), bark = flBuilder(), crown = flBuilder();
+        const H = o.H;
+        const tint = o.barkTint;
+        const barkCol = o.moss ? flMossy(tint, o.moss, H * 0.3) : (x, y) => { const s = 0.7 + 0.3 * Math.min(1, y / 2); return [tint[0] * s, tint[1] * s, tint[2] * s]; };
+        const lean = [(rand() - 0.5) * 0.8, (rand() - 0.5) * 0.8];
+        const fork = H * o.fork;
+        flTube(bark, [[0, -0.35, 0, o.trunk * 1.5], [0, 0.35, 0, o.trunk], [lean[0] * 0.4, fork, lean[1] * 0.4, o.trunk * 0.72]], 9, barkCol);
+        const clumps = [];
+        for (let i = 0; i < o.clumps; i++) {
+          const a = i / o.clumps * 6.2832 * 2.4 + rand(), rr = Math.sqrt(rand()) * o.spread, hy = rand();
+          const y = H * (o.low + (1 - o.low) * hy) - o.clumpR * 0.5;
+          const k = 1 - Math.pow(Math.abs(hy - 0.45) * 1.5, 2) * 0.55;
+          clumps.push([Math.cos(a) * rr * k + lean[0], y, Math.sin(a) * rr * k + lean[1]]);
+        }
+        clumps.push([lean[0], H - o.clumpR * 0.7, lean[1]]);
+        for (let i = 0; i < clumps.length; i += o.limbEvery) {
+          const [cx, cy, cz] = clumps[i];
+          const y0 = fork * (0.62 + 0.38 * rand());
+          flTube(bark, [[lean[0] * 0.3, y0, lean[1] * 0.3, o.trunk * 0.42], [cx * 0.5, (y0 + cy) * 0.52, cz * 0.5, o.trunk * 0.24], [cx, cy, cz, 0.025]], 4, barkCol, 0.45, 1);
+        }
+        for (const [cx, cy, cz] of clumps) {
+          const cr = o.clumpR * (0.75 + 0.5 * rand());
+          const toneHi = 0.80 + 0.42 * (cy / H) + (rand() - 0.5) * 0.24;
+          for (let k = 0; k < o.cards; k++) {
+            const th = rand() * 6.2832, ph = Math.acos(2 * rand() - 1), r = cr * Math.pow(rand(), 0.45);
+            const dx = Math.sin(ph) * Math.cos(th), dy = Math.cos(ph), dz = Math.sin(ph) * Math.sin(th);
+            const x = cx + dx * r, y = cy + dy * r * 0.72, z = cz + dz * r;
+            const shade = toneHi * (0.62 + 0.38 * Math.min(1, Math.max(0, dy * r / cr + 0.65)));
+            const nx = dx * 0.8 + (x - lean[0]) / (o.spread + 1) * 0.5, ny = dy * 0.6 + 0.55, nz = dz * 0.8 + (z - lean[1]) / (o.spread + 1) * 0.5;
+            flLeafCard(crown, o.cell, x, y, z, o.leafSize * (0.75 + 0.5 * rand()), rand, [o.tint[0] * shade, o.tint[1] * shade, o.tint[2] * shade], nx, ny, nz);
+          }
+        }
+        return { bark: bark.geometry(), crown: crown.geometry(), H, tris: bark.tris + crown.tris };
+      }
+      function flSnag(seed) {
+        const rand = flRand(seed), bark = flBuilder(), H = 14.8;
+        const col = flMossy([1.15, 1.08, 0.95], 0.4, 3);
+        flTube(bark, [[0, -0.3, 0, 0.72], [0, 0.6, 0, 0.44], [0.12, 6, 0.05, 0.32], [0.05, 10.5, -0.1, 0.24], [0.2, 13.4, 0, 0.17], [0.24, 14.6, 0.05, 0.05]], 8, col);
+        for (const [y, a, w] of [[4.6, 0.4, 1.0], [7.4, 2.6, 0.75], [9.1, 4.4, 0.55], [10.4, 1.4, 0.6], [11.8, 3.5, 0.45], [12.6, 5.6, 0.35]]) {
+          const L = 0.9 + 1.7 * rand() * w;
+          flTube(bark, [[0, y, 0, 0.11 * w + 0.03], [Math.cos(a) * L, y + 0.35 + rand() * 0.4, Math.sin(a) * L, 0.06 * w], [Math.cos(a) * L * 1.7, y + 0.25 + rand(), Math.sin(a) * L * 1.7, 0.012]], 4, col, 0.45, 1);
+        }
+        return { bark: bark.geometry(), crown: null, H, tris: bark.tris };
+      }
+
+      // ---- materials ----
+      // Alpha is sharpened to one pixel wide and handed to multisampling, so leaf edges stay steady in motion.
+      // uFlFade = (near, far): instances dissolve in or out by screen-door pattern as they cross that distance band.
+      function flPatch(material, { fade, impostor, keepNormal = true, cutout = true } = {}) {
+        material.onBeforeCompile = (shader) => {
+          const uniforms = fade || { uFlFade: { value: { x: 1e7, y: 2e7 } } };
+          shader.uniforms.uFlFade = fade ? fade.uFlFade : uniforms.uFlFade;
+          let v = shader.vertexShader, f = shader.fragmentShader;
+          v = v.replace('#include <common>', '#include <common>\nvarying float vFlDist;' + (impostor ? '\nattribute vec2 flCell;' : ''));
+          v = v.replace('#include <project_vertex>', `#include <project_vertex>
+            #ifdef USE_INSTANCING
+              vec3 flOrigin = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+            #else
+              vec3 flOrigin = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+            #endif
+            vFlDist = distance(flOrigin.xz, cameraPosition.xz);`);
+          if (impostor) {
+            // Turn the card about its own trunk to face the camera, with a rounded normal across it.
+            v = v.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = (uv + flCell) * vec2(1.0 / 6.0, 1.0 / 2.0);\n#ifdef USE_EMISSIVEMAP\n vEmissiveMapUv = vMapUv;\n#endif\n#endif');
+            v = v.replace('#include <beginnormal_vertex>', `
+              vec3 flBase = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+              vec2 flTo = cameraPosition.xz - flBase.xz;
+              flTo /= max(length(flTo), 1e-3);
+              vec3 flRight = vec3(flTo.y, 0.0, -flTo.x);
+              vec3 objectNormal = normalize(flRight * position.x * 1.5 + vec3(flTo.x, 0.0, flTo.y) * 0.45 + vec3(0.0, 0.8, 0.0));`);
+            v = v.replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalize(mat3(viewMatrix) * objectNormal);');
+            v = v.replace('#include <begin_vertex>', 'vec3 transformed = flRight * position.x + vec3(0.0, position.y, 0.0);');
+          }
+          shader.vertexShader = v;
+          f = f.replace('#include <common>', '#include <common>\nvarying float vFlDist;\nuniform vec2 uFlFade;');
+          if (keepNormal) f = f.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\n vec3 normal = normalize(vNormal);\n vec3 nonPerturbedNormal = normal;');
+          let alpha = `#include <map_fragment>
+            float flGrain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            float flT = clamp((vFlDist - uFlFade.x) / max(uFlFade.y - uFlFade.x, 1e-3), 0.0, 1.0);
+            ${impostor ? 'if (flGrain > flT) discard;' : 'if (flGrain < flT) discard;'}`;
+          if (cutout) alpha += `
+            diffuseColor.a = clamp((diffuseColor.a - 0.5) / max(fwidth(diffuseColor.a), 1e-4) + 0.5, 0.0, 1.0);`;
+          f = f.replace('#include <map_fragment>', alpha);
+          shader.fragmentShader = f;
+        };
+        material.customProgramCacheKey = () => `flora-${!!impostor}-${keepNormal}-${cutout}`;
+        return material;
+      }
+      function flMaterial(map, { cutout = true, fade, impostor, keepNormal, glow = 0x1c2414 } = {}) {
+        const m = new Lm({ color: 0xffffff });
+        m.flatShading = false;
+        m.map = map;
+        m.vertexColors = !impostor;
+        if (cutout) { m.side = 2; m.alphaTest = 0.04; m.alphaToCoverage = true; }
+        m.emissive = new Me(glow);
+        m.emissiveMap = map;
+        m.emissiveIntensity = 0;
+        return flPatch(m, { fade, impostor, keepNormal: keepNormal === undefined ? cutout : keepNormal, cutout });
+      }
+
+      // Photograph each tree model from the side into an atlas, for the billboards that stand in beyond arm's reach.
+      function flBakeImpostors(models, cellW, cellH) {
+        const cols = 6, rows = 2, W = cols * cellW, H = rows * cellH, ss = 2;
+        const rt = new wt(W * ss, H * ss, { samples: 4 });
+        const scene = new Nt.constructor();
+        const prevTarget = mn.getRenderTarget(), prevAlpha = mn.getClearAlpha(), prevColor = new Me();
+        mn.getClearColor(prevColor);
+        const prevShadow = mn.shadowMap.autoUpdate;
+        mn.shadowMap.autoUpdate = false;
+        const bake = (map, cutout) => {
+          const m = new wi();
+          m.map = map; m.vertexColors = true; m.side = 2; m.alphaTest = cutout ? 0.5 : 0;
+          m.color.setRGB(2, 2, 2);
+          return m;
+        };
+        const mats = { crown: bake(flAtlasTex, true), bark: bake(flBarkTex, false), barkPale: bake(flBarkPaleTex, false) };
+        const frames = [];
+        mn.setRenderTarget(rt);
+        mn.setClearColor(0x000000, 0);
+        mn.clear();
+        models.forEach((m, i) => {
+          const g = new xi();
+          g.add(new dt(m.bark, m.pale ? mats.barkPale : mats.bark));
+          if (m.crown) g.add(new dt(m.crown, mats.crown));
+          scene.add(g);
+          let half = 0.5;
+          for (const geo of [m.crown, m.bark]) {
+            if (!geo) continue;
+            const a = geo.attributes.position.array;
+            for (let k = 0; k < a.length; k += 3) half = Math.max(half, Math.abs(a[k]), Math.abs(a[k + 2]));
+          }
+          const top = m.H * 1.06, bottom = -0.2;
+          const wHalf = Math.max(half * 0.94, (top - bottom) * cellW / cellH / 2);
+          const cam = new Ri(-wHalf, wHalf, top, bottom, 0.1, 200);
+          cam.position.set(0, 0, 80);
+          cam.lookAt(0, 0, 0);
+          cam.updateMatrixWorld();
+          const x = (i % cols) * cellW * ss, y = (rows - 1 - ((i / cols) | 0)) * cellH * ss;
+          rt.viewport.set(x, y, cellW * ss, cellH * ss);
+          rt.scissor.set(x, y, cellW * ss, cellH * ss);
+          rt.scissorTest = true;
+          mn.setRenderTarget(rt);
+          mn.render(scene, cam);
+          scene.remove(g);
+          frames.push({ wHalf, top, bottom });
         });
+        const buf = new Uint8Array(W * ss * H * ss * 4);
+        mn.readRenderTargetPixels(rt, 0, 0, W * ss, H * ss, buf);
+        rt.dispose();
+        mn.setRenderTarget(prevTarget);
+        mn.setClearColor(prevColor, prevAlpha);
+        mn.shadowMap.autoUpdate = prevShadow;
+        // Downsample, flip to image order and convert the linear render back to sRGB.
+        const lut = new Uint8Array(4096);
+        for (let i = 0; i < 4096; i++) { const c = i / 4095; lut[i] = Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)); }
+        const img = new ImageData(W, H), o = img.data;
+        for (let y = 0; y < H; y++) {
+          const sy = (H - 1 - y) * ss;
+          for (let x = 0; x < W; x++) {
+            let r = 0, g = 0, b = 0, a = 0;
+            for (let j = 0; j < ss; j++) for (let i = 0; i < ss; i++) {
+              const p = ((sy + j) * W * ss + x * ss + i) * 4;
+              r += buf[p]; g += buf[p + 1]; b += buf[p + 2]; a += buf[p + 3];
+            }
+            const q = (y * W + x) * 4;
+            if (a > 0) {
+              // edge texels are premultiplied by coverage; divide it out, and undo the 2x exposure used for precision
+              const k = 255 / a * 16.06 / 2;
+              o[q] = lut[Math.min(4095, r * k | 0)]; o[q + 1] = lut[Math.min(4095, g * k | 0)]; o[q + 2] = lut[Math.min(4095, b * k | 0)];
+              o[q + 3] = a / (ss * ss);
+            }
+          }
+        }
+        flBleed(img, 12);
+        return { tex: flTexture(img, { cols, rows }), frames };
+      }
+
+      // Tiling forest floor: moss cushions over soil, strewn with needles, small leaves and twigs.
+      forestGroundUniform.value = (function () {
+        const S = 1024, c = flCanvas(S, S), g = c.getContext('2d'), rand = flRand(1201);
+        g.fillStyle = '#4a4330'; g.fillRect(0, 0, S, S);
+        g.lineCap = 'round';
+        const wrap = (x, y, r, draw) => {
+          for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+            if (x + ox + r < 0 || x + ox - r > S || y + oy + r < 0 || y + oy - r > S) continue;
+            draw(x + ox, y + oy);
+          }
+        };
+        const needle = (n, hue, sat, lum, len) => {
+          for (let i = 0; i < n; i++) {
+            const x = rand() * S, y = rand() * S, a = rand() * 6.2832, L = len * (0.5 + rand()), col = flHsl(hue + rand() * 16, sat, lum + rand() * 18);
+            wrap(x, y, L, (px, py) => flStroke(g, px, py, px + Math.cos(a) * L, py + Math.sin(a) * L, 1.7, col));
+          }
+        };
+        needle(9000, 24, 36, 18, 15);
+        for (let i = 0; i < 230; i++) {
+          const x = rand() * S, y = rand() * S, r = 26 + rand() * rand() * 100, hue = 66 + rand() * 34;
+          const dots = Math.floor(r * r * 0.11);
+          for (let k = 0; k < dots; k++) {
+            const a = rand() * 6.2832, d = Math.sqrt(rand()) * r, dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+            const lum = 19 + 20 * rand() + 7 * (1 - d / r) - 6 * (dy / r);
+            wrap(x + dx, y + dy, 6, (px, py) => { g.fillStyle = flHsl(hue + rand() * 8, 46, lum); g.beginPath(); g.arc(px, py, 1.6 + rand() * 2.6, 0, 6.2832); g.fill(); });
+          }
+        }
+        needle(5200, 26, 42, 27, 13);
+        for (let i = 0; i < 520; i++) {
+          const x = rand() * S, y = rand() * S, a = rand() * 6.2832, len = 9 + rand() * 17, col = flHsl(20 + rand() * 56, 42, 24 + rand() * 20);
+          wrap(x, y, len, (px, py) => flLeafShape(g, px, py, len, len * 0.36, a, col, 'rgba(40,30,16,0.5)'));
+        }
+        for (let i = 0; i < 90; i++) {
+          let x = rand() * S, y = rand() * S, a = rand() * 6.2832;
+          const w = 2.5 + rand() * 4, col = flHsl(22, 22, 17 + rand() * 20);
+          for (let k = 0; k < 4; k++) {
+            const nx = x + Math.cos(a) * 30, ny = y + Math.sin(a) * 30, x0 = x, y0 = y;
+            wrap(x, y, 40, (px, py) => flStroke(g, px, py, px + nx - x0, py + ny - y0, w, col));
+            x = nx; y = ny; a += (rand() - 0.5) * 0.8;
+          }
+        }
+        const t = flTexture(g.getImageData(0, 0, S, S), { cutout: false, repeat: true });
+        t.anisotropy = 16;
+        return t;
       })();
-      const forestFar = (function initForestFar() {
-        const B = forestMeshBuilder();
-        forestCrown(B, FOREST_SHAPES.flank, 9);
-        // a thin dark trunk shows under the crown
-        const tc = [0.30, 0.24, 0.20], t0 = [], t1 = [];
-        for (let i = 0; i < 4; i++) { const a = i / 4 * 6.2832 + 0.4, ca = Math.cos(a), sa = Math.sin(a); t0.push(B.v(ca * 0.55, 0, sa * 0.55, tc)); t1.push(B.v(ca * 0.30, 3.0, sa * 0.30, tc)); }
-        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; B.tri(t0[i], t1[i], t0[j]); B.tri(t0[j], t1[i], t1[j]); }
-        const mesh = new ar(B.geometry(), forestPaintedMat('hemlockFoliage', false), FOREST_FAR_MAX);
-        mesh.name = 'Streaming forest flank silhouettes';
+      const FL_SPECIES = [
+        { name: 'fir', H: 18, make: (s) => flConifer('fir', s), seeds: [77, 1234] },
+        { name: 'hemlock', H: 15, make: (s) => flConifer('hemlock', s), seeds: [31, 877] },
+        { name: 'cedar', H: 17, make: (s) => flConifer('cedar', s), seeds: [53, 640] },
+        { name: 'alder', H: 13, pale: true, make: (s) => flBroadleaf(s, { H: 13, trunk: 0.26, fork: 0.44, low: 0.42, clumps: 17, spread: 3.3, clumpR: 1.35, cards: 17, cell: 4, leafSize: 1.5, limbEvery: 2, barkTint: [1.0, 1.02, 0.96], tint: [1.12, 1.22, 0.92] }), seeds: [205, 419] },
+        { name: 'ponderosa', H: 22, make: (s) => flConifer('ponderosa', s), seeds: [19, 733] },
+        { name: 'snag', H: 15, make: (s) => flSnag(s), seeds: [5, 91] }
+      ];
+      const FL_NEAR_FADE = { uFlFade: { value: { x: 56, y: 68 } } };
+      const FL_UNDER_FADE = { uFlFade: { value: { x: 52, y: 66 } } };
+      const FL_NEAR_CAP = 200, FL_FAR_CAP = 9000;
+      const flModels = [];
+      for (let si = 0; si < FL_SPECIES.length; si++) for (let v = 0; v < 2; v++) {
+        const sp = FL_SPECIES[si], m = sp.make(sp.seeds[v]);
+        m.pale = !!sp.pale; m.species = si; m.variant = v;
+        flModels.push(m);
+      }
+      // atlas order is (variant row, species column)
+      const flBakeOrder = [0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11].map((i) => flModels[i]);
+      const flImpostorAtlas = flBakeImpostors(flBakeOrder, 256, 512);
+      const forestFoliageCardMat = flMaterial(flAtlasTex, { fade: FL_NEAR_FADE, glow: 0x6b7360 });
+      const forestBarkTexMat = flMaterial(flBarkTex, { cutout: false, fade: FL_NEAR_FADE, glow: 0x8a8272 });
+      const forestPaleBarkMat = flMaterial(flBarkPaleTex, { cutout: false, fade: FL_NEAR_FADE, glow: 0x5a5a50 });
+      const forestImpostorMat = flMaterial(flImpostorAtlas.tex, { fade: FL_NEAR_FADE, impostor: true, keepNormal: true, glow: 0x6b7360 });
+      const forestUnderMat = flMaterial(flAtlasTex, { fade: FL_UNDER_FADE, glow: 0x6b7360 });
+      const forestRockMat = flMaterial(flBarkPaleTex, { cutout: false, fade: FL_UNDER_FADE, glow: 0x34362c });
+      const forestLogMat = flMaterial(flBarkTex, { cutout: false, fade: FL_UNDER_FADE, glow: 0x45423a });
+      forestFoliageMats.push(forestFoliageCardMat, forestImpostorMat, forestUnderMat);
+      forestBarkMats.push(forestBarkTexMat, forestPaleBarkMat, forestRockMat, forestLogMat);
+
+      function flInstanced(geometry, material, cap, name, shadow) {
+        const mesh = new ar(geometry, material, cap);
+        mesh.name = name;
         mesh.frustumCulled = false;
         mesh.count = 0;
+        mesh.visible = false;
+        mesh.castShadow = !!shadow;
+        mesh.receiveShadow = true;
         mesh.setColorAt(0, new Me(1, 1, 1));
         Nt.add(mesh);
         return mesh;
-      })();
-      const forestUnder = (function initForestUnder() {
-        // Understory: an arching fern. Eight fronds rise from a dark crown, bend over and brighten toward the tip.
-        const B = forestMeshBuilder(), rand = Vm(311), K = 8;
-        for (let k = 0; k < K; k++) {
-          const a = k / K * 6.2832 + rand() * 0.5, ca = Math.cos(a), sa = Math.sin(a), L = 0.78 + 0.34 * rand();
-          const px = -sa, pz = ca;
-          const sect = [[0.00, 0.05, 0.035, [0.34, 0.44, 0.30]], [0.50, 0.40, 0.16, [0.80, 0.96, 0.62]], [1.00, 0.33, 0.015, [1.12, 1.24, 0.74]]];
-          const ids = [];
-          for (const [t, y, w, c] of sect) {
-            const d = L * t, n = [ca * 0.35, 1.0, sa * 0.35];
-            ids.push([B.v(ca * d + px * w * L, y * L * 1.3, sa * d + pz * w * L, c, n), B.v(ca * d - px * w * L, y * L * 1.3, sa * d - pz * w * L, c, n)]);
-          }
-          for (let s = 0; s < 2; s++) { const [l0, r0] = ids[s], [l1, r1] = ids[s + 1]; B.tri(l0, r0, l1); B.tri(r0, r1, l1); }
-        }
-        const mat = new Lm({ color: 0xffffff });
-        mat.flatShading = false; mat.vertexColors = true; mat.side = 2;
-        mat.emissive = new Me(0x23361c); mat.emissiveIntensity = 0;
-        forestFoliageMats.push(mat);
-        const mesh = new ar(B.geometry(), mat, FOREST_UNDER_MAX);
-        mesh.name = 'Streaming understory ferns and scrub';
-        mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.count = 0;
-        mesh.setColorAt(0, new Me(1, 1, 1));
-        Nt.add(mesh);
-        const log = mergeParts([tubeGeom([[-3.4, 0, 0], [3.4, 0.12, 0.25]], 0.36, 6, true)]);
-        const lg = new It();
-        lg.setAttribute('position', new Et(new Float32Array(log.pos), 3));
-        lg.setAttribute('normal', new Et(new Float32Array(log.nor), 3));
-        lg.setIndex(log.idx);
-        const lm = new Lm({ color: 0xffffff });
-        lm.flatShading = false;
-        const logMesh = new ar(lg, lm, FOREST_LOG_MAX);
-        logMesh.name = 'Streaming nurse logs';
-        logMesh.frustumCulled = false; logMesh.castShadow = true; logMesh.count = 0;
-        logMesh.setColorAt(0, new Me(1, 1, 1));
-        Nt.add(logMesh);
-        return { shrub: mesh, log: logMesh };
+      }
+      const forestNear = flModels.map((m) => {
+        const sp = FL_SPECIES[m.species];
+        return {
+          bark: flInstanced(m.bark, m.pale || sp.name === 'snag' ? forestPaleBarkMat : forestBarkTexMat, FL_NEAR_CAP, `Forest ${sp.name} ${m.variant} trunk`, true),
+          fol: m.crown ? flInstanced(m.crown, forestFoliageCardMat, FL_NEAR_CAP, `Forest ${sp.name} ${m.variant} crown`, false) : null
+        };
+      });
+      const forestFar = (function () {
+        const g = new It();
+        g.setAttribute('position', new Et(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
+        g.setAttribute('normal', new Et(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+        g.setAttribute('uv', new Et(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+        g.setAttribute('flCell', new rr(new Float32Array(FL_FAR_CAP * 2), 2));
+        g.setIndex([0, 1, 2, 0, 2, 3]);
+        return flInstanced(g, forestImpostorMat, FL_FAR_CAP, 'Forest billboard trees', false);
       })();
 
+      // Understory: sword fern, salal, verge grass, nurse logs, mossy stones.
+      // Rounded, lumpy boulder with moss on whatever faces up. `mossFrom` is how far down the moss reaches.
+      function flRock(mossFrom, tint) {
+        const rock = flBuilder(), N = 14, M = 9, ids = [];
+        for (let j = 0; j <= M; j++) {
+          const ph = j / M * Math.PI, row = [];
+          for (let i = 0; i <= N; i++) {
+            const th = i / N * 6.2832, dx = Math.sin(ph) * Math.cos(th), dy = Math.cos(ph), dz = Math.sin(ph) * Math.sin(th);
+            const bump = 0.74 + 0.38 * ao(dx * 1.9 + 11 + dy, dz * 1.9 + 3 - dy) + 0.10 * ao(dx * 5 + 2, dz * 5 + dy * 4);
+            const m = xc(Math.min(1, Math.max(0, (dy - mossFrom) * 2.2 + (ao(dx * 3, dz * 3) - 0.5))));
+            const k = 0.55 + 0.25 * (dy + 1) / 2;
+            row.push(rock.v(dx * bump, dy * bump * 0.72, dz * bump * 1.15, dx, dy * 1.4, dz, i / N * 2, j / M * 0.8,
+              [tint[0] * k * (1 - 0.55 * m), tint[1] * k * (1 + 0.15 * m), tint[2] * k * (1 - 0.75 * m)]));
+          }
+          ids.push(row);
+        }
+        for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) rock.quad(ids[j][i], ids[j][i + 1], ids[j + 1][i + 1], ids[j + 1][i]);
+        return rock;
+      }
+      const forestUnder = (function () {
+        const rand = flRand(311);
+        const fern = flBuilder(), ferns = flUV(6);
+        for (let k = 0; k < 11; k++) {
+          const a = k / 11 * 6.2832 + rand() * 0.45, ca = Math.cos(a), sa = Math.sin(a), px = -sa, pz = ca;
+          const L = 0.85 + 0.45 * rand(), rise = 0.75 + 0.45 * rand(), shade = 0.8 + 0.35 * rand();
+          const rows = [];
+          for (const t of [0, 0.3, 0.65, 1]) {
+            const d = L * t * 0.95, y = L * (rise * t * 1.5 - (rise + 0.25) * t * t);
+            const hw = L * 0.25, k2 = 0.55 + 0.45 * Math.min(1, t * 1.6), c = [shade * k2, shade * k2 * 1.04, shade * k2 * 0.9];
+            const row = [];
+            for (const s of [-1, 0, 1]) row.push(fern.v(ca * d + px * s * hw, y - Math.abs(s) * hw * 0.22, sa * d + pz * s * hw, ca * 0.35 + px * s * 0.3, 1, sa * 0.35 + pz * s * 0.3,
+              ferns.u0 + 0.25 * t, ferns.v0 + 0.5 * (0.5 - s * 0.5), c));
+            rows.push(row);
+          }
+          for (let i = 0; i < 3; i++) for (let s = 0; s < 2; s++) fern.quad(rows[i][s], rows[i + 1][s], rows[i + 1][s + 1], rows[i][s + 1]);
+        }
+        const salal = flBuilder();
+        for (let i = 0; i < 34; i++) {
+          const a = rand() * 6.2832, r = Math.sqrt(rand()) * 0.75, y = 0.12 + rand() * 0.72 * (1 - r * 0.55);
+          const x = Math.cos(a) * r, z = Math.sin(a) * r, k = 0.55 + 0.75 * y;
+          flLeafCard(salal, 5, x, y, z, 0.62, rand, [k, k * 1.03, k * 0.94], x * 0.7, 0.8, z * 0.7);
+        }
+        const grass = flBuilder();
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * 6.2832 + rand(), r = i ? 0.28 * rand() + 0.1 : 0;
+          const k = 0.85 + 0.3 * rand(), h = 0.55 + 0.3 * rand();
+          flUprightCard(grass, 7, Math.cos(a) * r, -0.03, Math.sin(a) * r, 0.75, h, a * 2.1, (rand() - 0.5) * 0.35, [k, k, k * 0.95], Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25, 0.72);
+        }
+        const log = flBuilder();
+        flTube(log, [[-3.2, 0.02, 0, 0.30], [-1.2, 0.10, 0.08, 0.36], [1.4, 0.06, 0.14, 0.33], [3.3, 0.0, 0.3, 0.27]], 10, (x, y, z, ny) => {
+          const m = Math.max(0, ny) * (0.5 + 0.5 * Un(Math.floor(x * 2.3), 7));
+          return [0.9 - 0.4 * m, 0.85 + 0.6 * m, 0.75 - 0.45 * m];
+        }, 0.45, 3);
+        for (const [x, s] of [[-1.7, 1], [0.6, -1], [2.0, 1]]) flTube(log, [[x, 0.2, 0, 0.09], [x + 0.25 * s, 0.75, 0.2 * s, 0.05], [x + 0.5 * s, 1.05, 0.34 * s, 0.015]], 4, () => [0.8, 0.78, 0.7], 0.45, 1);
+        for (const [x, r] of [[-3.2, 0.3], [3.3, 0.27]]) {
+          const z = x > 0 ? 0.3 : 0, y = x > 0 ? 0 : 0.02, c0 = log.v(x, y, z, Math.sign(x), 0, 0, 0.5, 0.5, [1.5, 1.05, 0.7]);
+          const ring = [];
+          for (let s = 0; s <= 10; s++) { const t = s / 10 * 6.2832; ring.push(log.v(x, y + Math.cos(t) * r, z + Math.sin(t) * r, Math.sign(x), 0, 0, 0.5 + Math.cos(t) * 0.1, 0.5 + Math.sin(t) * 0.05, [0.7, 0.5, 0.34])); }
+          for (let s = 0; s < 10; s++) log.tri(c0, ring[s], ring[s + 1]);
+        }
+        const rock = flRock(0.15, [1, 1, 1]);
+        return [
+          flInstanced(fern.geometry(), forestUnderMat, 2600, 'Forest sword ferns', false),
+          flInstanced(salal.geometry(), forestUnderMat, 1500, 'Forest salal', false),
+          flInstanced(grass.geometry(), forestUnderMat, 3400, 'Forest verge grass', false),
+          flInstanced(log.geometry(), forestLogMat, 140, 'Forest nurse logs', true),
+          flInstanced(rock.geometry(), forestRockMat, 260, 'Forest mossy stones', true)
+        ];
+      })();
+
+      (function buildGorgeBridge() {
+        // A 1930s concrete deck bridge: open parapet, spandrel columns and an arch springing from the gorge walls.
+        const paint = (seed, base, draw) => {
+          const S = 512, c = flCanvas(S, S), g = c.getContext('2d'), rand = flRand(seed);
+          g.fillStyle = base; g.fillRect(0, 0, S, S);
+          draw(g, S, rand);
+          const t = flTexture(g.getImageData(0, 0, S, S), { cutout: false, repeat: true });
+          t.anisotropy = 16;
+          return t;
+        };
+        const concrete = paint(1301, '#98968a', (g, S, rand) => {
+          for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rand() < 0.5 ? '40,42,36' : '210,208,196'},${0.10 + rand() * 0.2})`; g.fillRect(rand() * S, rand() * S, 1 + rand() * 4, 1 + rand() * 4); }
+          for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(46,50,40,${0.05 + rand() * 0.14})`; g.fillRect(rand() * S, rand() * S * 0.4, 2 + rand() * 9, 60 + rand() * 260); }
+          for (let i = 0; i < 1400; i++) { g.fillStyle = flHsl(70 + rand() * 30, 42, 22 + rand() * 20, 0.5); const x = rand() * S, y = S * (0.62 + 0.38 * Math.pow(rand(), 0.5)); g.beginPath(); g.arc(x, y, 0.6 + rand() * 1.8, 0, 6.2832); g.fill(); }
+        });
+        const asphalt = paint(1303, '#55585b', (g, S, rand) => {
+          for (let i = 0; i < 16000; i++) { g.fillStyle = `rgba(${rand() < 0.55 ? '10,10,12' : '150,148,140'},${0.12 + rand() * 0.25})`; g.fillRect(rand() * S, rand() * S, 1 + rand() * 2.5, 1 + rand() * 2.5); }
+          // v runs across the deck (7.6 m), u along it
+          g.fillStyle = 'rgba(206,202,186,0.85)'; g.fillRect(0, S * 0.115, S, S * 0.014); g.fillRect(0, S * 0.871, S, S * 0.014);
+          g.fillStyle = 'rgba(184,140,62,0.95)'; g.fillRect(0, S * 0.491, S * 0.36, S * 0.018);
+          g.fillStyle = 'rgba(8,8,10,0.16)'; g.fillRect(0, S * 0.24, S, S * 0.13); g.fillRect(0, S * 0.63, S, S * 0.13);
+        });
+        const B = flBuilder(), deck = flBuilder();
+        const box = (T, x0, y0, z0, x1, y1, z1, col = [1, 1, 1], k = 0.3) => {
+          const faces = [
+            [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], 0, 1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], 0, 1],
+            [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], 2, 1], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], 2, 1],
+            [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], 0, 2], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], 0, 2]
+          ];
+          for (const [a, b, c, d, n, iu, iv] of faces) {
+            const ids = [a, b, c, d].map((p) => T.v(p[0], p[1], p[2], n[0], n[1], n[2], p[iu] * k, p[iv] * k, col));
+            T.quad(ids[0], ids[1], ids[2], ids[3]);
+          }
+        };
+        // roadway: uv = (metres along / 7.5, position across)
+        for (let x = -36; x < 36; x += 6) {
+          const v = (px, pz) => deck.v(px, 0.012, pz, 0, 1, 0, px / 7.5, (pz + 3.8) / 7.6, [1, 1, 1]);
+          deck.quad(v(x, 3.8), v(x + 6, 3.8), v(x + 6, -3.8), v(x, -3.8));
+        }
+        box(B, -36, -0.55, -4.45, 36, 0.0, 4.45, [0.9, 0.9, 0.86]);
+        for (const s of [-1, 1]) {
+          const zc = s * 4.15;
+          box(B, -36, 0.0, zc - 0.28, 36, 0.24, zc + 0.28);
+          box(B, -36, 0.86, zc - 0.17, 36, 1.05, zc + 0.17, [1.06, 1.05, 1.0]);
+          for (let x = -35.6; x <= 35.6; x += 0.62) box(B, x - 0.11, 0.24, zc - 0.09, x + 0.11, 0.86, zc + 0.09);
+          for (let x = -36; x <= 36; x += 7.2) box(B, x - 0.24, 0.0, zc - 0.25, x + 0.24, 1.2, zc + 0.25, [1.02, 1.0, 0.96]);
+          // arch rib and the spandrel columns standing on it
+          const archY = (x) => -1.3 - 5.4 * Math.pow(x / 31, 2);
+          const zr = s * 3.1;
+          for (let x = -31; x < 31; x += 3.1) {
+            const a = [x, archY(x)], b = [x + 3.1, archY(x + 3.1)];
+            const quad = (p0, p1, p2, p3, n) => { const ids = [p0, p1, p2, p3].map((p) => B.v(p[0], p[1], p[2], n[0], n[1], n[2], p[0] * 0.3, (p[1] + p[2]) * 0.3, [0.82, 0.82, 0.78])); B.quad(ids[0], ids[1], ids[2], ids[3]); };
+            quad([a[0], a[1] - 0.8, zr + 0.4], [b[0], b[1] - 0.8, zr + 0.4], [b[0], b[1], zr + 0.4], [a[0], a[1], zr + 0.4], [0, 0, 1]);
+            quad([b[0], b[1] - 0.8, zr - 0.4], [a[0], a[1] - 0.8, zr - 0.4], [a[0], a[1], zr - 0.4], [b[0], b[1], zr - 0.4], [0, 0, -1]);
+            quad([a[0], a[1], zr + 0.4], [b[0], b[1], zr + 0.4], [b[0], b[1], zr - 0.4], [a[0], a[1], zr - 0.4], [0, 1, 0]);
+            quad([a[0], a[1] - 0.8, zr - 0.4], [b[0], b[1] - 0.8, zr - 0.4], [b[0], b[1] - 0.8, zr + 0.4], [a[0], a[1] - 0.8, zr + 0.4], [0, -1, 0]);
+          }
+          for (let x = -28; x <= 28; x += 5.6) if (archY(x) < -1.6) box(B, x - 0.25, archY(x) - 0.2, zr - 0.3, x + 0.25, -0.5, zr + 0.3, [0.88, 0.88, 0.84]);
+          Dt(gorgeBridgeX - 36.2, gorgeBridgeZ + zc - .28, gorgeBridgeX + 36.2, gorgeBridgeZ + zc + .28, gorgeBridgeY - .5, gorgeBridgeY + 1.35);
+        }
+        for (const sx of [-35.5, 35.5]) box(B, sx - 1.6, -7, -4.6, sx + 1.6, -0.5, 4.6, [0.78, 0.78, 0.74]);
+        const stone = new Lm({ color: 0xffffff });
+        stone.flatShading = false; stone.map = concrete; stone.vertexColors = true; stone.side = 2;
+        const road = new Lm({ color: 0xffffff });
+        road.flatShading = false; road.map = asphalt; road.vertexColors = true;
+        for (const [geo, mat] of [[B.geometry(), stone], [deck.geometry(), road]]) {
+          const mesh = new dt(geo, mat);
+          mesh.receiveShadow = true;
+          gorgeBridgeGroup.add(mesh);
+        }
+      })();
+
+      // Boulders in the channel and along both margins, placed with the river ribbon.
+      const RIVER_ROCKS = 900;
+      const riverRockMesh = new ar(flRock(0.55, [1.02, 1.0, 0.98]).geometry(), flMaterial(flBarkPaleTex, { cutout: false, glow: 0x30322a }), RIVER_ROCKS);
+      riverRockMesh.name = 'Cedar River boulders';
+      riverRockMesh.frustumCulled = false; riverRockMesh.receiveShadow = true; riverRockMesh.count = 0;
+      riverRockMesh.setColorAt(0, new Me(1, 1, 1));
+      Nt.add(riverRockMesh);
+      function placeRiverRocks(startX, dx, halfW) {
+        const m = riverRockMesh.instanceMatrix.array, c = riverRockMesh.instanceColor.array;
+        let n = 0;
+        for (let i = 0; i < RIVER_SEGS && n < RIVER_ROCKS; i++) {
+          const sx = startX - i * dx;
+          for (let k = 0; k < 13 && n < RIVER_ROCKS; k++) {
+            const h1 = Un(sx * 0.173 + k * 3.1, 4.7), h2 = Un(sx * 0.091 + k * 5.3, 9.2), h3 = Un(sx * 0.137 + k * 7.7, 1.9);
+            const inStream = k >= 9;
+            if (inStream && h3 > 0.6) continue;
+            const x = sx - h1 * dx;
+            const side = k % 2 ? 1 : -1;
+            const off = inStream ? (h2 - 0.5) * halfW * 1.5 : side * (halfW * (0.72 + 0.46 * h2));
+            const z = nwRiverZ(x) + off;
+            if (Math.abs(z - nwRoadZ(x)) < 9.5) continue;
+            const sc = inStream ? 0.55 + 1.4 * h3 : 0.45 + 1.7 * h3 * h3;
+            const y = inStream ? nwWaterY(x) + 0.05 * sc : Math.max(os(x, z, true), nwWaterY(x) - 0.2) + 0.15 * sc;
+            forestWriteMatrix(m, n * 16, x, y, z, sc, sc * (0.75 + 0.55 * h2), h1 * 6.2832);
+            const g = 0.75 + 0.5 * h2;
+            c[n * 3] = g; c[n * 3 + 1] = g * (inStream ? 0.96 : 1); c[n * 3 + 2] = g * (inStream ? 1.02 : 0.95);
+            n++;
+          }
+        }
+        riverRockMesh.count = n;
+        riverRockMesh.instanceMatrix.needsUpdate = true; riverRockMesh.instanceColor.needsUpdate = true;
+      }
       // Moisture gradient along the route: sage and sparse ponderosa first, then Douglas fir, then the dark hemlock and cedar valley.
       function forestMoist(s) { return nwH(s, 8200, 15000); }
       function forestDensity(s) {
@@ -14486,7 +15186,7 @@ void main() {
             if (poleDistance(x, z, true) < 4.5 || wireDistance(x, z, true) < 3.6) continue;   // no crowns through the wires
             const nearWater = s > 13200 && Math.abs(z - nwRiverZ(x)) < 44;
             if (s > 13200 && Math.abs(z - nwRiverZ(x)) < 16) continue;
-            if (Math.abs(x + 22546.4) < 48 && lat < 40) continue;
+            if (Math.abs(x + 22546.4) < 44 && lat < 17) continue;
             if (Math.hypot(x - fernBendX, z - fernBendZ) < 26) continue;
             const wp = fernWalkPathInfo(x, z);
             if (wp && wp.d < 5) continue;
@@ -14509,7 +15209,7 @@ void main() {
       function forestUnderStep(job, deadline) {
         const c = job.c, x0 = c * FOREST_CELL, list = job.list;
         if (x0 > forkX - 120) { job.done = true; return; }
-        const token = () => job.k + (job.side + 1) * 1000, start = token();
+        const token = () => job.k + (job.side + 1) * 10000, start = token();
         while (job.side <= 1) {
           const side = job.side;
           for (; job.k < FOREST_UNDER_CANDIDATES; job.k++) {
@@ -14522,26 +15222,32 @@ void main() {
             const s = nwSFromX(x);
             const m = forestMoist(s);
             const dry = nwH(s, 5400, 7600) * (1 - nwH(s, 8800, 11800));
-            const dens = 0.30 * dry + 0.95 * nwH(s, 8000, 12000);
+            const dens = 0.45 * dry + 0.95 * nwH(s, 8000, 12000);
             if (dens <= 0.02) continue;
-            const lat = 6.2 + 52 * Math.pow(hl, 1.6);
+            const verge = k % 3 === 0;   // one candidate in three seeds the grassy road verge
+            const lat = verge ? 4.9 + 6.5 * hl * hl : 7.0 + 44 * Math.pow(hl, 1.5);
             const zr = nwRoadZ(x), z = zr + side * lat;
-            if (hd > dens * (0.45 + 0.55 * xc(Math.min(Math.max((Hm(x * 0.02 + 5, z * 0.02) - 0.25) / 0.3, 0), 1)))) continue;
-            if (sr14TurnoutDist(x, z, zr, 6) < 4.5) continue;
-            if (lat / Math.sqrt(1 + nwRoadSlopeZ(x) ** 2) < 7.2) continue;   // keep bushes off the asphalt and shoulder
-            if (poleDistance(x, z, true) < 2.6) continue;
-            if (s > 13200 && Math.abs(z - nwRiverZ(x)) < 11.5) continue;
-            if (Math.abs(x + 22546.4) < 40 && lat < 30) continue;
+            const patch = xc(Math.min(Math.max((Hm(x * 0.02 + 5, z * 0.02) - 0.25) / 0.3, 0), 1));
+            if (hd > dens * (verge ? 0.95 : 0.45 + 0.55 * patch)) continue;
+            if (sr14TurnoutDist(x, z, zr, 6) < 3.0) continue;
+            if (lat / Math.sqrt(1 + nwRoadSlopeZ(x) ** 2) < 4.7) continue;   // keep plants off the asphalt and gravel
+            if (poleDistance(x, z, true) < 1.2) continue;
+            if (s > 13200 && Math.abs(z - nwRiverZ(x)) < 8.2) continue;
+            if (Math.abs(x + 22546.4) < 36 && lat < 22) continue;
             if (Math.hypot(x - fernBendX, z - fernBendZ) < 22) continue;
             const wp = fernWalkPathInfo(x, z);
-            if (wp && wp.d < 3.5) continue;
+            if (wp && wp.d < 2.2) continue;
             const y = os(x, z);
             const grade = Math.hypot(os(x + 2, z) - y, os(x, z + 2) - y) / 2;
             if (grade > 1.1) continue;
-            const kindHash = Un(x * 0.71, z * 0.67);
-            const isLog = m > 0.5 && kindHash > 0.975;
-            const scale = isLog ? 0.8 + 0.7 * Un(x * 0.13, z * 0.17) : (0.42 + 0.40 * (1 - m)) + (0.50 + 0.55 * m) * Un(x * 0.31, z * 0.33);
-            list.push(x, y, z, scale, Un(x * 0.43, z * 0.47) * 6.2832, isLog ? 1 : 0, m, Un(x * 0.57, z * 0.59));
+            const h = Un(x * 0.71, z * 0.67), wet = m > 0.5;
+            let kind;
+            if (verge) kind = h < 0.80 ? 2 : (wet && h < 0.93 ? 0 : 1);
+            else if (wet) kind = h < 0.54 ? 0 : (h < 0.80 ? 1 : (h < 0.955 ? 2 : (h < 0.975 ? 3 : 4)));
+            else kind = h < 0.70 ? 2 : (h < 0.94 ? 1 : 4);
+            const r = Un(x * 0.13, z * 0.17);
+            const scale = kind === 0 ? 0.55 + 0.75 * r : kind === 1 ? 0.45 + 0.8 * r : kind === 2 ? 0.55 + 0.75 * r : kind === 3 ? 0.6 + 0.6 * r : 0.25 + 0.75 * r * r;
+            list.push(x, y, z, scale, Un(x * 0.43, z * 0.47) * 6.2832, kind, m, Un(x * 0.57, z * 0.59));
           }
           job.side = side === -1 ? 1 : 2; job.k = 0;
         }
@@ -14554,59 +15260,29 @@ void main() {
         a[o + 8] = s * sx; a[o + 9] = 0; a[o + 10] = c * sx; a[o + 11] = 0;
         a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1;
       }
-      // Bake a finished tree list into the exact arrays the instance buffers take, so composing is a block copy.
-      function forestBakeTrees(list) {
-        const counts = [0, 0, 0, 0, 0, 0];
-        let farN = 0;
-        for (let i = 0; i < list.length; i += 8) { const sp = list[i + 6]; counts[sp]++; if (sp !== 3 && sp !== 5) farN++; }
-        const rec = { baked: true, nearN: counts, nearM: [], nearF: [], nearB: [], farN, farM: new Float32Array(farN * 16), farC: new Float32Array(farN * 3) };
-        for (let sp = 0; sp < 6; sp++) { rec.nearM.push(new Float32Array(counts[sp] * 16)); rec.nearF.push(new Float32Array(counts[sp] * 3)); rec.nearB.push(new Float32Array(counts[sp] * 3)); }
-        const at = [0, 0, 0, 0, 0, 0];
-        let fi = 0;
-        for (let i = 0; i < list.length; i += 8) {
-          const sp = list[i + 6], tone = list[i + 7], n = at[sp]++;
-          forestWriteMatrix(rec.nearM[sp], n * 16, list[i], list[i + 1], list[i + 2], list[i + 3], list[i + 4], list[i + 5]);
-          const t = 0.78 + 0.40 * tone, F = rec.nearF[sp], Bk = rec.nearB[sp];
-          F[n * 3] = t; F[n * 3 + 1] = t * (0.96 + 0.1 * tone); F[n * 3 + 2] = t * (1.0 - 0.18 * tone);
-          Bk[n * 3] = t; Bk[n * 3 + 1] = t; Bk[n * 3 + 2] = t;
-          if (sp !== 3 && sp !== 5) {
-            forestWriteMatrix(rec.farM, fi * 16, list[i], list[i + 1], list[i + 2], list[i + 3] * 0.95, list[i + 4] * 0.9, list[i + 5]);
-            const pine = sp === 4, tf = 0.72 + 0.36 * tone;
-            rec.farC[fi * 3] = tf * (pine ? 0.85 : 1.15); rec.farC[fi * 3 + 1] = tf * (pine ? 0.95 : 1.25); rec.farC[fi * 3 + 2] = tf * (pine ? 0.5 : 1.3);
-            fi++;
-          }
-        }
-        return rec;
-      }
-      function forestBakeUnder(list) {
-        let shrubN = 0, logN = 0;
-        for (let i = 0; i < list.length; i += 8) { if (list[i + 5] === 1) logN++; else shrubN++; }
-        const rec = { baked: true, shrubN, logN, shrubM: new Float32Array(shrubN * 16), shrubC: new Float32Array(shrubN * 3), logM: new Float32Array(logN * 16), logC: new Float32Array(logN * 3) };
-        let si = 0, li = 0;
-        for (let i = 0; i < list.length; i += 8) {
-          const m = list[i + 6], v = list[i + 7];
-          if (list[i + 5] === 1) {
-            forestWriteMatrix(rec.logM, li * 16, list[i], list[i + 1] + 0.2, list[i + 2], list[i + 3], list[i + 3], list[i + 4]);
-            const g = 0.8 + 0.4 * v;
-            rec.logC[li * 3] = 0.043 * g; rec.logC[li * 3 + 1] = 0.044 * g; rec.logC[li * 3 + 2] = 0.026 * g;
-            li++;
-          } else {
-            const sc = list[i + 3];
-            forestWriteMatrix(rec.shrubM, si * 16, list[i], list[i + 1] - 0.05, list[i + 2], sc * (1.0 + 0.35 * m), sc * (0.9 + 0.6 * m), list[i + 4]);
-            // Dry side: pale sage and rabbitbrush. Wet side: deep sword fern and salal.
-            const dryR = 0.150, dryG = 0.130, dryB = 0.070, wetR = 0.060 + 0.040 * v, wetG = 0.200 + 0.090 * v, wetB = 0.040;
-            const w = Math.min(1, m * 1.5);
-            rec.shrubC[si * 3] = dryR + (wetR - dryR) * w; rec.shrubC[si * 3 + 1] = dryG + (wetG - dryG) * w; rec.shrubC[si * 3 + 2] = dryB + (wetB - dryB) * w;
-            si++;
-          }
-        }
-        return rec;
-      }
+      // The hand-placed stand around Fern Bend: [species, x, z, height, variant].
+      const flGrove = [
+        [0, -28328, -6410, 18.5, 0], [0, -28372, -6412, 21.0, 1], [1, -28342, -6422, 16.0, 0], [2, -28358, -6424, 19.0, 0],
+        [4, -28380, -6418, 17.5, 0], [2, -28308, -6380, 22.0, 1], [2, -28324, -6373, 20.5, 0], [1, -28306, -6374, 15.0, 1],
+        [3, -28323, -6369, 12.5, 0], [3, -28300, -6370, 11.0, 1], [0, -28298, -6384, 23.0, 0], [1, -28282, -6388, 17.0, 0],
+        [0, -28276, -6382, 24.0, 1], [4, -28430, -6426, 16.0, 1], [0, -28398, -6438, 22.5, 0], [1, -28384, -6436, 18.0, 1]
+      ];
+      const flGroveTrees = flGrove.map(([sp, x, z, h, v]) => {
+        const y = os(x, z), sc = h / FL_SPECIES[sp].H;
+        Dt(x - 0.55, z - 0.55, x + 0.55, z + 0.55, y, y + h);
+        return [x, y - 0.1, z, sc, sc, x * 1.7 % 6.2832, sp, v ? 0.75 : 0.3];
+      }).flat();
+      const flGroveUnder = [
+        [-28320, -6378, 0.75, 0.42, 3], [-28304, -6372, 0.85, -0.65, 3], [-28346, -6418, 0.62, 0.15, 3],
+        [-28314, -6374, 0.9, 1.1, 4], [-28316, -6377, 1.15, 0.2, 4], [-28311, -6370, 1.3, 2.4, 4],
+        [-28294, -6372, 1.0, 0.7, 4], [-28322, -6368, 1.5, 4.0, 4], [-28328, -6364, 1.2, 5.1, 4]
+      ].map(([x, z, sc, rot, kind]) => [x, os(x, z), z, sc, rot, kind, 1, Un(x, z)]).flat();
+
       const forestTreeCache = new Map();
       const forestUnderCache = new Map();
       let forestVersion = 0, forestFrame = 0, forestBurst = 0, forestDir = -1;
       let forestNeed = [], forestNeedCell = null;
-      const forestComposed = { cell: undefined, version: -1, frame: -9 };
+      const forestComposed = { cell: undefined, version: -1, frame: -9, x: 1e9, z: 1e9 };
       function forestBuildNeed(cur) {
         const need = [];
         for (let d = 0; d <= FOREST_FAR_CELLS; d++) {
@@ -14624,83 +15300,100 @@ void main() {
         for (const n of forestNeed) {
           const cache = n.kind ? forestUnderCache : forestTreeCache;
           let ent = cache.get(n.c);
-          if (ent && ent.baked) continue;
-          if (!ent) { ent = { job: n.kind ? forestUnderJob(n.c) : forestTreeJob(n.c) }; cache.set(n.c, ent); }
+          if (ent && ent.done) continue;
+          if (!ent) { ent = n.kind ? forestUnderJob(n.c) : forestTreeJob(n.c); cache.set(n.c, ent); }
           const urgent = Math.abs(n.c - cur) <= 1;
-          (n.kind ? forestUnderStep : forestTreeStep)(ent.job, urgent ? Infinity : deadline);
-          if (!ent.job.done) break;
-          cache.set(n.c, n.kind ? forestBakeUnder(ent.job.list) : forestBakeTrees(ent.job.list));
+          (n.kind ? forestUnderStep : forestTreeStep)(ent, urgent ? Infinity : deadline);
+          if (!ent.done) break;
           forestVersion++;
           if (performance.now() >= deadline) break;
         }
       }
-      function forestCompose(cur) {
-        const counts = [0, 0, 0, 0, 0, 0];
-        let farCount = 0, shrubCount = 0, logCount = 0;
-        const farM = forestFar.instanceMatrix.array, farC = forestFar.instanceColor.array;
-        const shM = forestUnder.shrub.instanceMatrix.array, shC = forestUnder.shrub.instanceColor.array;
-        const lgM = forestUnder.log.instanceMatrix.array, lgC = forestUnder.log.instanceColor.array;
+      const flNearCount = new Int32Array(12);
+      let flFarCount = 0;
+      const flUnderCount = new Int32Array(5);
+      function flEmitTrees(list, camX, camZ, nearOk) {
+        const cells = forestFar.geometry.attributes.flCell.array, farM = forestFar.instanceMatrix.array, farC = forestFar.instanceColor.array;
+        const near1 = FL_NEAR_FADE.uFlFade.value.y + 5, far0 = FL_NEAR_FADE.uFlFade.value.x - 5;
+        for (let i = 0; i < list.length; i += 8) {
+          const x = list[i], y = list[i + 1], z = list[i + 2], sx = list[i + 3], sy = list[i + 4], rot = list[i + 5], sp = list[i + 6], tone = list[i + 7];
+          const variant = tone > 0.5 ? 1 : 0;
+          const dist = Math.hypot(x - camX, z - camZ);
+          const t = 0.80 + 0.36 * ((tone * 7.31) % 1), w = (tone * 3.17) % 1;
+          const cr = t * (0.92 + 0.2 * w), cg = t, cb = t * (1.06 - 0.22 * w);
+          if (nearOk && dist < near1) {
+            const k = sp * 2 + variant, n = flNearCount[k];
+            if (n < FL_NEAR_CAP) {
+              const ent = forestNear[k];
+              forestWriteMatrix(ent.bark.instanceMatrix.array, n * 16, x, y, z, sx, sy, rot);
+              ent.bark.instanceColor.array.set([1, 1, 1], n * 3);
+              if (ent.fol) {
+                ent.fol.instanceMatrix.array.set(ent.bark.instanceMatrix.array.subarray(n * 16, n * 16 + 16), n * 16);
+                const a = ent.fol.instanceColor.array; a[n * 3] = cr; a[n * 3 + 1] = cg; a[n * 3 + 2] = cb;
+              }
+              flNearCount[k] = n + 1;
+            }
+          }
+          if ((!nearOk || dist > far0) && flFarCount < FL_FAR_CAP) {
+            const f = flImpostorAtlas.frames[variant * 6 + sp], n = flFarCount++;
+            forestWriteMatrix(farM, n * 16, x, y + f.bottom * sy, z, 2 * f.wHalf * sx, (f.top - f.bottom) * sy, 0);
+            farC[n * 3] = cr; farC[n * 3 + 1] = cg; farC[n * 3 + 2] = cb;
+            cells[n * 2] = sp; cells[n * 2 + 1] = variant ? 0 : 1;
+          }
+        }
+      }
+      function flEmitUnder(list, camX, camZ) {
+        const reach = FL_UNDER_FADE.uFlFade.value.y + 4;
+        for (let i = 0; i < list.length; i += 8) {
+          const x = list[i], z = list[i + 2];
+          if (Math.abs(x - camX) > reach || Math.abs(z - camZ) > reach || Math.hypot(x - camX, z - camZ) > reach) continue;
+          const sc = list[i + 3], kind = list[i + 5], m = list[i + 6], v = list[i + 7];
+          const mesh = forestUnder[kind], n = flUnderCount[kind];
+          if (n >= mesh.instanceMatrix.count) continue;
+          const stretch = kind === 0 ? 1.0 : kind === 1 ? 0.85 : 1;
+          forestWriteMatrix(mesh.instanceMatrix.array, n * 16, x, list[i + 1] + (kind === 3 ? 0.16 * sc : kind === 4 ? 0.12 * sc : -0.05), z, sc, sc * stretch, list[i + 4]);
+          const c = mesh.instanceColor.array, g = 0.78 + 0.44 * v, dry = 1 - Math.min(1, m * 1.5);
+          if (kind <= 2) {
+            // straw and sage where the rain shadow still holds, deep green further west
+            const warm = kind === 2 ? 1 : 0.5;
+            c[n * 3] = g * (1 + 1.5 * dry * warm); c[n * 3 + 1] = g * (1 + 0.45 * dry * warm); c[n * 3 + 2] = g * (0.92 - 0.25 * dry);
+          } else { c[n * 3] = g; c[n * 3 + 1] = g; c[n * 3 + 2] = g; }
+          flUnderCount[kind] = n + 1;
+        }
+      }
+      function forestCompose(cur, camX, camZ) {
+        flNearCount.fill(0); flUnderCount.fill(0); flFarCount = 0;
+        flEmitTrees(flGroveTrees, camX, camZ, Math.abs(camX + 28340) < 200);
+        flEmitUnder(flGroveUnder, camX, camZ);
         for (let d = 0; d <= FOREST_FAR_CELLS; d++) {
           for (let q = 0; q < (d ? 2 : 1); q++) {
             const c = cur + (q ? -forestDir : forestDir) * d;
             const rec = forestTreeCache.get(c);
-            if (rec && rec.baked) {
-              if (d <= FOREST_NEAR_CELLS) {
-                for (let sp = 0; sp < 6; sp++) {
-                  const ent = forestNear[sp], take = Math.min(rec.nearN[sp], ent.cap - counts[sp]);
-                  if (take <= 0) continue;
-                  const o = counts[sp];
-                  ent.bark.instanceMatrix.array.set(rec.nearM[sp].subarray(0, take * 16), o * 16);
-                  ent.bark.instanceColor.array.set(rec.nearB[sp].subarray(0, take * 3), o * 3);
-                  if (ent.fol) {
-                    ent.fol.instanceMatrix.array.set(rec.nearM[sp].subarray(0, take * 16), o * 16);
-                    ent.fol.instanceColor.array.set(rec.nearF[sp].subarray(0, take * 3), o * 3);
-                  }
-                  counts[sp] = o + take;
-                }
-              } else {
-                const take = Math.min(rec.farN, FOREST_FAR_MAX - farCount);
-                if (take > 0) {
-                  farM.set(rec.farM.subarray(0, take * 16), farCount * 16);
-                  farC.set(rec.farC.subarray(0, take * 3), farCount * 3);
-                  farCount += take;
-                }
-              }
-            }
+            if (rec && rec.done) flEmitTrees(rec.list, camX, camZ, d <= FOREST_NEAR_CELLS);
             if (d <= FOREST_UNDER_CELLS) {
               const ur = forestUnderCache.get(c);
-              if (ur && ur.baked) {
-                const ts = Math.min(ur.shrubN, FOREST_UNDER_MAX - shrubCount);
-                if (ts > 0) { shM.set(ur.shrubM.subarray(0, ts * 16), shrubCount * 16); shC.set(ur.shrubC.subarray(0, ts * 3), shrubCount * 3); shrubCount += ts; }
-                const tl = Math.min(ur.logN, FOREST_LOG_MAX - logCount);
-                if (tl > 0) { lgM.set(ur.logM.subarray(0, tl * 16), logCount * 16); lgC.set(ur.logC.subarray(0, tl * 3), logCount * 3); logCount += tl; }
-              }
+              if (ur && ur.done) flEmitUnder(ur.list, camX, camZ);
             }
           }
         }
-        for (let sp = 0; sp < 6; sp++) {
-          const ent = forestNear[sp], n = counts[sp];
-          for (const mesh of [ent.fol, ent.bark]) {
-            if (!mesh) continue;
-            mesh.count = n; mesh.visible = n > 0;
-            mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
-          }
-        }
-        forestFar.count = farCount; forestFar.visible = farCount > 0;
-        forestFar.instanceMatrix.needsUpdate = true; forestFar.instanceColor.needsUpdate = true;
-        const sm = forestUnder.shrub, lm = forestUnder.log;
-        sm.count = shrubCount; sm.visible = shrubCount > 0;
-        sm.instanceMatrix.needsUpdate = true; sm.instanceColor.needsUpdate = true;
-        lm.count = logCount; lm.visible = logCount > 0;
-        lm.instanceMatrix.needsUpdate = true; lm.instanceColor.needsUpdate = true;
+        const flush = (mesh, n) => {
+          if (!mesh) return;
+          mesh.count = n; mesh.visible = n > 0;
+          mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+        };
+        for (let k = 0; k < 12; k++) { flush(forestNear[k].fol, flNearCount[k]); flush(forestNear[k].bark, flNearCount[k]); }
+        flush(forestFar, flFarCount);
+        forestFar.geometry.attributes.flCell.needsUpdate = true;
+        for (let k = 0; k < 5; k++) flush(forestUnder[k], flUnderCount[k]);
       }
       function updateForestPool(camX, camZ = Nn.position.z) {
         forestFrame++;
         const cur = (camX > forkX + 200 || isOnUs66West(camX, camZ)) ? null : Math.floor(camX / FOREST_CELL);
         if (cur === null) {
           if (forestComposed.cell !== null) {
-            for (const sp of forestNear) { if (sp.fol) sp.fol.visible = false; if (sp.bark) sp.bark.visible = false; }
-            forestFar.visible = forestUnder.shrub.visible = forestUnder.log.visible = false;
+            for (const e of forestNear) { if (e.fol) e.fol.visible = false; e.bark.visible = false; }
+            forestFar.visible = false;
+            for (const m of forestUnder) m.visible = false;
             forestComposed.cell = null; forestNeedCell = null;
           }
           return;
@@ -14715,10 +15408,11 @@ void main() {
           forestBuildNeed(cur);
         }
         forestPump(cur);
-        const moved = cur !== forestComposed.cell;
+        const moved = cur !== forestComposed.cell || Math.hypot(camX - forestComposed.x, camZ - forestComposed.z) > 3;
         // New cells finishing in the distance are folded in at most every third frame; a move recomposes at once.
         if (moved || (forestVersion !== forestComposed.version && forestFrame - forestComposed.frame >= 3)) {
-          forestCompose(cur);
+          forestCompose(cur, camX, camZ);
+          forestComposed.x = camX; forestComposed.z = camZ;
           forestComposed.cell = cur; forestComposed.version = forestVersion; forestComposed.frame = forestFrame;
         }
       }
@@ -14872,7 +15566,7 @@ void main() {
       let lastMistBankCell = null;
       function updateMistBanks(wet, rain, tSec) {
         const camX = Nn.position.x;
-        const on = wet > 0.02 && camX < forkX + 100;
+        const on = false;   // the valley fog shader carries the mist now; flat sheets showed their edges
         mistBankGroup.visible = on;
         if (!on) { lastMistBankCell = null; return; }
         const cell = Math.floor(camX / 60);
@@ -15708,16 +16402,6 @@ void main() {
           ctx.fillStyle = 'rgba(40,36,30,0.55)'; for (let i = 0; i < 20; i++) ctx.fillRect(i * 26 + 10, 0, 6 + (i % 5) * 2, 256);
         }, matMul(matTranslate(wx, wy + 23.5, wz - 4.70), matRotY(Math.PI)), { transparent: true });
 
-        // 4. Round bales in the stubble, one stack still under a ragged tarp
-        for (const [hx, hz] of [[55200, -35], [55200, 60]]) {
-          const hy = os(hx, hz);
-          for (const [bx, by] of [[-1.9, 0.92], [0, 0.92], [1.9, 0.92], [-0.95, 2.6], [0.95, 2.6]]) {
-            add('prairieHay', { ...latheGeom([[0.0, -0.8], [0.92, -0.8], [0.92, 0.8], [0.0, 0.8]], 16), matrix: matMul(matTranslate(hx + bx, hy + by, hz), matRotX(Math.PI / 2)) });
-          }
-          add('prairieDark', slab(hx + 0.5, hy + 3.7, hz, 3.6, 0.05, 2.2, 0.16));
-          Dt(hx - 3.0, hz - 1.2, hx + 3.0, hz + 1.2, hy, hy + 4.0);
-        }
-
         // 5. Windmill & stock tank: lattice tower, platform, brake lever, galvanised tank
         const mx = 57000, mz = 95, my = os(mx, mz);
         latticeTower(add, 'prairieIron', mx, my, mz, 2.6, 0.9, 11.0, 4, 0.06);
@@ -16311,12 +16995,185 @@ void main() {
         return geo;
       }
 
+      // ---- Painted prairie plants ----
+      // Atlas cells: 0 ripe wheat, 1 bluestem, 2 green grass, 3 sunflowers, 4 cottonwood leaves, 5 elm leaves, 6 juniper, 7 weathered wood.
+      const plAtlasTex = (function () {
+        const c = flCanvas(FL_CELL * 4, FL_CELL * 2), g = c.getContext('2d', { willReadFrequently: true });
+        const cell = (i, draw) => {
+          const k = flCanvas(FL_CELL, FL_CELL), kg = k.getContext('2d');
+          draw(kg);
+          g.drawImage(k, (i % 4) * FL_CELL + 3, ((i / 4) | 0) * FL_CELL + 3, FL_CELL - 6, FL_CELL - 6);
+        };
+        const W = FL_CELL;
+        cell(0, (k) => {
+          flGrass(k, W, W, 1501, { blades: 90, base: 0.62, hMin: 0.30, hMax: 0.62, lean: 0.34, hue: 44, hueVar: 12, sat: 52, lum: 42, lumVar: 16, w: 3.0 });
+          flGrass(k, W, W, 1503, { blades: 85, base: 0.70, hMin: 0.56, hMax: 0.82, lean: 0.20, hue: 43, hueVar: 8, sat: 58, lum: 45, lumVar: 14, w: 2.2, head: 0.92, headLen: 0.15, headHue: 39, headSat: 62, headLum: 52 });
+        });
+        cell(1, (k) => flGrass(k, W, W, 1511, { blades: 170, base: 0.50, hMin: 0.30, hMax: 0.96, lean: 0.55, hue: 50, hueVar: 30, sat: 40, lum: 42, lumVar: 22, w: 3.0, head: 0.10, headLen: 0.07, headHue: 34, headSat: 40, headLum: 48 }));
+        cell(2, (k) => flGrass(k, W, W, 1521, { blades: 180, base: 0.55, hMin: 0.22, hMax: 0.84, lean: 0.58, hue: 70, hueVar: 30, sat: 38, lum: 34, lumVar: 18, w: 3.4, head: 0.05, headLen: 0.08, headHue: 48, headSat: 45, headLum: 52 }));
+        cell(3, (k) => {
+          const rand = flRand(1531);
+          flGrass(k, W, W, 1533, { blades: 60, base: 0.4, hMin: 0.2, hMax: 0.6, lean: 0.6, hue: 78, hueVar: 16, sat: 40, lum: 30, lumVar: 12, w: 3.2 });
+          for (let i = 0; i < 9; i++) {
+            const x = W * (0.2 + 0.6 * rand()), y = W * (0.12 + 0.5 * rand()), r = 16 + rand() * 14;
+            flStroke(k, W / 2 + (x - W / 2) * 0.3, W, x, y, 5, flHsl(85, 34, 26));
+            for (let l = 0; l < 4; l++) flLeafShape(k, x + (rand() - 0.5) * 24, y + (W - y) * (0.2 + 0.16 * l), 46, 16, rand() * 6.28, flHsl(88, 36, 27 + rand() * 9));
+            for (let p = 0; p < 15; p++) flLeafShape(k, x, y, r * 1.5, r * 0.34, p / 15 * 6.2832 + rand() * 0.2, flHsl(46 + rand() * 6, 88, 50 + rand() * 9));
+            k.fillStyle = flHsl(24, 55, 17); k.beginPath(); k.arc(x, y, r * 0.55, 0, 6.2832); k.fill();
+          }
+        });
+        cell(4, (k) => flLeaves(k, W, 1541, { twigs: 11, per: 10, len: 0.092, wide: 0.55, hue: 80, sat: 36, lum: 28, range: 22 }));
+        cell(5, (k) => flLeaves(k, W, 1551, { twigs: 11, per: 12, len: 0.075, wide: 0.45, hue: 98, sat: 34, lum: 22, range: 18 }));
+        cell(6, (k) => flBough(k, W, 1561, 'cedar'));
+        cell(7, (k) => {
+          const rand = flRand(1571);
+          k.fillStyle = '#948978'; k.fillRect(0, 0, W, W);
+          for (let i = 0; i < 1500; i++) flStroke(k, rand() * W, rand() * W, rand() * W * 0.02 + 0, 0, 0, 'rgba(0,0,0,0)');
+          for (let i = 0; i < 700; i++) { const x = rand() * W, y = rand() * W; flStroke(k, x, y, x + (rand() - 0.5) * 8, y + 20 + rand() * 90, 1 + rand() * 4, flHsl(28 + rand() * 14, 8 + rand() * 14, 40 + rand() * 24, 0.6)); }
+        });
+        const img = g.getImageData(0, 0, c.width, c.height);
+        flBleed(img, 24);
+        return flTexture(img, { cols: 4, rows: 2 });
+      })();
+
+      // A clump of crossed cards. uv runs 0..1 over one atlas cell; the material picks the cell per plant.
+      function plClumpGeometry(cards, w, h, seed) {
+        const B = flBuilder(), rand = flRand(seed);
+        for (let i = 0; i < cards; i++) {
+          const a = i / cards * 3.14159 + rand() * 0.5, c = Math.cos(a), s = Math.sin(a);
+          const ox = (rand() - 0.5) * w * 0.3, oz = (rand() - 0.5) * w * 0.3, lean = (rand() - 0.5) * 0.3 * h, hh = h * (0.85 + 0.3 * rand()), ww = w * (0.85 + 0.3 * rand());
+          const lo = [0.80, 0.80, 0.80], hi = [1.06, 1.06, 1.06];
+          const p0 = B.v(ox - c * ww / 2, -0.03, oz - s * ww / 2, 0, 1, 0, 0, 0, lo);
+          const p1 = B.v(ox + c * ww / 2, -0.03, oz + s * ww / 2, 0, 1, 0, 1, 0, lo);
+          const p2 = B.v(ox + c * ww / 2 - s * lean, hh, oz + s * ww / 2 + c * lean, 0, 1, 0, 1, 1, hi);
+          const p3 = B.v(ox - c * ww / 2 - s * lean, hh, oz - s * ww / 2 + c * lean, 0, 1, 0, 0, 1, hi);
+          B.quad(p0, p1, p2, p3);
+        }
+        return B.geometry();
+      }
+      // Trunk and leaves in one instanced mesh, as two material groups.
+      function plJoin(tree) {
+        const a = tree.bark, b = tree.crown, g = new It();
+        for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) {
+          const x = a.attributes[name].array, y = b.attributes[name].array, out = new Float32Array(x.length + y.length);
+          out.set(x); out.set(y, x.length);
+          g.setAttribute(name, new Et(out, size));
+        }
+        const ia = a.index.array, ib = b.index.array, base = a.attributes.position.count, idx = [];
+        for (let i = 0; i < ia.length; i++) idx.push(ia[i]);
+        for (let i = 0; i < ib.length; i++) idx.push(ib[i] + base);
+        g.setIndex(idx);
+        g.addGroup(0, ia.length, 0);
+        g.addGroup(ia.length, ib.length, 1);
+        return g;
+      }
+      // Trunks sample the weathered-wood cell, so their uvs are folded into it.
+      function plBarkIntoAtlas(geo) {
+        const uv = geo.attributes.uv.array, r = flUV(7);
+        for (let i = 0; i < uv.length; i += 2) {
+          const u = uv[i] * 0.5, v = uv[i + 1] * 0.5;
+          const fold = (t) => { const m = t % 2; return m > 1 ? 2 - m : m; };
+          uv[i] = r.u0 + 0.01 + 0.23 * fold(u); uv[i + 1] = r.v0 + 0.02 + 0.46 * fold(v);
+        }
+        return geo;
+      }
+      function plTree(seed, o) {
+        const t = flBroadleaf(seed, o);
+        plBarkIntoAtlas(t.bark);
+        return plJoin(t);
+      }
+      const PL_COTTONWOOD = { H: 15, trunk: 0.48, fork: 0.30, low: 0.36, clumps: 22, spread: 6.0, clumpR: 2.0, cards: 15, cell: 4, leafSize: 2.1, limbEvery: 2, barkTint: [0.78, 0.72, 0.62], tint: [1.10, 1.10, 0.92] };
+      const PL_CEDAR = { H: 9, trunk: 0.20, fork: 0.20, low: 0.14, clumps: 16, spread: 1.7, clumpR: 1.35, cards: 13, cell: 6, leafSize: 1.7, limbEvery: 4, barkTint: [0.55, 0.42, 0.34], tint: [0.78, 0.84, 0.70] };
+
+      // Weathered posts, and barbed wire that sags a little between them.
+      function plFencePost() {
+        const B = flBuilder();
+        flTube(B, [[0, -0.2, 0, 0.085], [0.008, 0.6, 0.004, 0.068], [-0.006, 1.34, 0, 0.062], [-0.006, 1.37, 0, 0.050], [-0.006, 1.372, 0, 0.004]], 7, (x, y) => { const k = 0.72 + 0.24 * Math.min(1, y); return [k, k * 0.95, k * 0.86]; });
+        return plBarkIntoAtlas(B.geometry());
+      }
+      function plFenceWire() {
+        const B = flBuilder();
+        for (const y of [0.42, 0.72, 0.99, 1.24]) flTube(B, [[0, y, 0.07, 0.004], [1, y - 0.028, 0.07, 0.004], [2, y - 0.038, 0.07, 0.004], [3, y - 0.028, 0.07, 0.004], [4, y, 0.07, 0.004]], 3, () => [0.50, 0.40, 0.32]);
+        return plBarkIntoAtlas(B.geometry());
+      }
+
+      // Round bales: straw wound round the barrel, a spiral on each face.
+      (function plBales() {
+        const c = flCanvas(1024, 512), g = c.getContext('2d'), rand = flRand(1601);
+        g.fillStyle = '#a8843f'; g.fillRect(0, 0, 1024, 512);
+        g.lineCap = 'round';
+        for (let i = 0; i < 5200; i++) {
+          const x = rand() * 512, y = rand() * 512, len = 10 + rand() * 34;
+          flStroke(g, x, y, Math.min(512, x + (rand() - 0.5) * 7), y + len, 1 + rand() * 2.2, flHsl(36 + rand() * 14, 44 + rand() * 22, 30 + rand() * 38));
+        }
+        for (let i = 0; i < 22; i++) flStroke(g, 0, rand() * 512, 512, rand() * 512, 0.8, 'rgba(70,52,24,0.35)');
+        for (let i = 0; i < 6500; i++) {
+          const r = Math.sqrt(rand()) * 250, a = rand() * 6.2832, da = (6 + rand() * 26) / Math.max(20, r);
+          const ring = 0.5 + 0.5 * Math.sin((r + a * 4.5) / 5.5);
+          g.strokeStyle = flHsl(36 + rand() * 12, 40 + rand() * 24, 26 + 24 * ring + rand() * 20); g.lineWidth = 1 + rand() * 2.4;
+          g.beginPath(); g.arc(768, 256, r, a, a + da); g.stroke();
+        }
+        const tex = flTexture(g.getImageData(0, 0, 1024, 512), { cutout: false });
+        const mat = new Lm({ color: 0xffffff });
+        mat.flatShading = false; mat.map = tex; mat.vertexColors = true;
+        mat.emissive = new Me(0xffffff); mat.emissiveMap = tex; mat.emissiveIntensity = 0; forestBarkMats.push(mat);
+        const B = flBuilder(), N = 28, R = 0.86, HL = 0.72;
+        const rr = (a) => R * (1 + 0.035 * Math.sin(a * 5.0) + 0.025 * Math.sin(a * 11.0 + 2.0));
+        const rows = [];
+        for (const [z, k, shrink] of [[-HL, 0.82, 0.93], [-HL * 0.8, 0.96, 1.0], [0, 1.02, 1.015], [HL * 0.8, 0.96, 1.0], [HL, 0.82, 0.93]]) {
+          const row = [];
+          for (let i = 0; i <= N; i++) {
+            const a = i / N * 6.2832, ca = Math.cos(a), sa = Math.sin(a), r = rr(a) * shrink;
+            const y = Math.max(-R * 0.86, sa * r), ao_ = k * (0.62 + 0.38 * Math.min(1, (y + R) / R));
+            row.push(B.v(ca * r, y, z, ca, sa, z * 0.15, (z / HL * 0.5 + 0.5) * 0.5, i / N * 2.6 % 1.0001, [ao_, ao_, ao_]));
+          }
+          rows.push(row);
+        }
+        for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) B.quad(rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]);
+        for (const s of [-1, 1]) {
+          const mid = B.v(0, 0, s * HL * 1.02, 0, 0, s, 0.75, 0.5, [1, 1, 1]), ring = [];
+          for (let i = 0; i <= N; i++) {
+            const a = i / N * 6.2832, ca = Math.cos(a), sa = Math.sin(a), r = rr(a) * 0.93;
+            const y = Math.max(-R * 0.86, sa * r), k = 0.70 + 0.30 * Math.min(1, (y + R) / R);
+            ring.push(B.v(ca * r, y, s * HL, ca * 0.25, sa * 0.25, s, 0.75 + ca * s * 0.245, 0.5 + sa * 0.49, [k, k, k]));
+          }
+          for (let i = 0; i < N; i++) { if (s > 0) B.tri(mid, ring[i], ring[i + 1]); else B.tri(mid, ring[i + 1], ring[i]); }
+        }
+        const spots = [];
+        for (let row = 0; row < 6; row++) for (let i = 0; i < 12; i++) {
+          const h = Un(row * 7.1 + i, 3.3), h2 = Un(i * 5.7, row * 2.9);
+          const x = 55130 + i * 26 + (h - 0.5) * 9, z = (row < 3 ? -34 - row * 30 : 40 + (row - 3) * 30) + (h2 - 0.5) * 7;
+          if (h < 0.18) continue;
+          spots.push([x, os(x, z), z, 0.5 + (h2 - 0.5) * 0.5, 1]);
+        }
+        for (const hz of [-35, 60]) {
+          const hy = os(55200, hz);
+          for (const [bx, by] of [[-1.75, 0.74], [0, 0.74], [1.75, 0.74], [-0.88, 2.12], [0.88, 2.12]]) spots.push([55200 + bx, hy + by - 0.74, hz, 0, 0.98]);
+          Dt(55200 - 2.8, hz - 0.8, 55200 + 2.8, hz + 0.8, hy, hy + 3.0);
+        }
+        const mesh = new ar(B.geometry(), mat, spots.length);
+        mesh.name = 'Plains round bales';
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        const m = new $e();
+        spots.forEach(([x, y, z, rot, sc], i) => {
+          const e = m.elements, cs = Math.cos(rot) * sc, sn = Math.sin(rot) * sc;
+          m.makeTranslation(x, y + 0.72 * sc, z);
+          e[0] = cs; e[2] = -sn; e[8] = sn; e[10] = cs; e[5] = sc;
+          mesh.setMatrixAt(i, m);
+          if (i < spots.length - 10) Dt(x - 0.8, z - 0.8, x + 0.8, z + 0.8, y, y + 1.6);
+        });
+        mesh.computeBoundingSphere();
+        plainsGroup.add(mesh);
+      })();
+
       // Lambert material, bent by the same gust field that rides across the ground shader, tinted from the ground palette.
       function makeGrassMaterial(opts) {
         const mat = new Lm({});
         mat.vertexColors = true;   // Lm ignores constructor options other than colour, so the flags are set directly
         mat.side = 2;
         mat.flatShading = false;
+        if (!opts.forb) { mat.map = plAtlasTex; mat.alphaTest = 0.04; mat.alphaToCoverage = true; }
+        mat.customProgramCacheKey = () => 'plains-grass-' + !!opts.forb;
         mat.onBeforeCompile = shader => {
           shader.uniforms.uTime = terrainTimeUniform;
           shader.uniforms.uStormWind = plainsStormWindUniform;
@@ -16347,9 +17204,20 @@ void main() {
             vec3 pc = cp < 0.34 ? vec3(0.62, 0.40, 0.74) : (cp < 0.62 ? vec3(0.96, 0.78, 0.18) : (cp < 0.82 ? vec3(0.93, 0.89, 0.78) : vec3(0.88, 0.34, 0.22)));
             vColor = mix(color.rgb * vec3(1.15, 1.25, 0.8), pc, petal);
           } else {
-            vColor = color.rgb * mix(w, w * vec3(1.20, 0.96, 0.70), rnd * 0.5) * 1.15;
+            vec3 tone = clamp(w / vec3(0.54, 0.43, 0.22), 0.5, 1.6);
+            vColor = color.rgb * mix(vec3(1.0), tone, 0.28) * (0.92 + 0.30 * rnd);
           }
-          vTip = color.g;
+          vTip = smoothstep(0.82, 1.04, color.g);
+          #ifdef USE_MAP
+            float patchN = plainsGustG(r0.xz * 3.0, 0.0, 0.0);
+            float drift = 0.5 + 0.5 * sin(r0.x * 0.045 + 2.0 * sin(r0.z * 0.031)) * cos(r0.z * 0.052 - r0.x * 0.017);
+            float plCell = qa + 0.45 * (1.0 - drift) + 0.2 * (rnd - 0.5) > 0.62 ? 2.0 : (drift + 0.5 * (rnd - 0.5) > 0.52 ? 0.0 : 1.0);
+            if (qa > 0.30 && fract(sd * 3.31) > 0.985) plCell = 3.0;
+            vMapUv = vec2((uv.x + plCell) * 0.25, uv.y * 0.5 + 0.5);
+            #ifdef USE_EMISSIVEMAP
+              vEmissiveMapUv = vMapUv;
+            #endif
+          #endif
         }`)
             .replace('#include <project_vertex>', `
         vec4 gp = vec4(transformed, 1.0);
@@ -16379,12 +17247,16 @@ void main() {
         varying vec3 vWorldP; varying float vTip;`)
             .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
         normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);`)
+            .replace('#include <map_fragment>', `#include <map_fragment>
+        #ifdef USE_MAP
+          diffuseColor.a = clamp((diffuseColor.a - 0.5) / max(fwidth(diffuseColor.a), 1e-4) + 0.5, 0.0, 1.0);
+        #endif`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
           vec3 vdG = vWorldP - cameraPosition;
           float towardG = pow(max(dot(normalize(vdG.xz + 1e-5), normalize(sunDir.xz + 1e-5)), 0.0), 2.5);
           float lowSunG = (1.0 - uNight) * (1.0 - uDay);
-          totalEmissiveRadiance += vColor * (lowSunG * towardG * 0.45 * smoothstep(0.25, 1.0, vTip) + 0.05 * (1.0 - uNight * 0.8));
+          totalEmissiveRadiance += diffuseColor.rgb * (lowSunG * towardG * 0.50 * vTip + 0.10 * (1.0 - uNight * 0.8));
         }`);
         };
         return mat;
@@ -16444,7 +17316,9 @@ void main() {
           const hs = plainsHash(ix * 61 + k, iz * 53 + 11);
           const sc = (0.75 + 0.55 * plainsHash(ix * 7 + k * 5, iz * 3 + 1)) * L.scale;
           const wp = plainsWildPack(gx, gz);
-          writeInstance(arr, o, gx, os(gx, gz), gz, hs * 6.2832, sc, sc * (0.8 + 0.6 * plainsHash(ix + k * 11, iz * 5)), hs, wp, plainsWildHi);
+          const verge = 0.45 + 0.55 * plainsSmooth(7.5, 16, az);
+          const swell = 0.62 + 0.80 * plainsSmooth(0.28, 0.72, plainsGn(gx * 0.055 + 5.0, gz * 0.055 + 8.0));
+          writeInstance(arr, o, gx, os(gx, gz), gz, hs * 6.2832, sc * (0.55 + 0.45 * verge), sc * (0.8 + 0.6 * plainsHash(ix + k * 11, iz * 5)) * verge * swell, hs, wp, plainsWildHi);
         }
       }
       function fillForbCell(L, ix, iz, slotBase) {
@@ -16522,16 +17396,17 @@ void main() {
         L.mesh.count = n;
         L.mesh.instanceMatrix.needsUpdate = true;
       }
-      const PLAINS_GRASS_NEAR = makeGrassLayer('Plains meadow (near)', makeGrassTuftGeometry(6, 0.32, 0.80, 0.024, 0.0),
-        makeGrassMaterial({ out0: 28, out1: 41, in0: -1, in1: 0 }), 6, 14, 200, 41, fillTuftCell);
+      const PLAINS_GRASS_NEAR = makeGrassLayer('Plains meadow (near)', plClumpGeometry(3, 0.95, 0.74, 41),
+        makeGrassMaterial({ out0: 30, out1: 43, in0: -1, in1: 0 }), 6, 14, 110, 43, fillTuftCell);
       PLAINS_GRASS_NEAR.scale = 1.0;
-      const PLAINS_GRASS_MID = makeGrassLayer('Plains meadow (mid)', makeGrassTuftGeometry(5, 0.50, 1.05, 0.050, 1.7),
-        makeGrassMaterial({ out0: 100, out1: 128, in0: 26, in1: 42 }), 20, 13, 220, 130, fillTuftCell);
-      PLAINS_GRASS_MID.scale = 1.35;
+      const PLAINS_GRASS_MID = makeGrassLayer('Plains meadow (mid)', plClumpGeometry(2, 1.9, 0.82, 43),
+        makeGrassMaterial({ out0: 110, out1: 140, in0: 27, in1: 43 }), 20, 15, 200, 142, fillTuftCell);
+      PLAINS_GRASS_MID.scale = 1.1;
       const PLAINS_FORBS = makeGrassLayer('Plains wildflowers', makeForbGeometry(),
         makeGrassMaterial({ out0: 52, out1: 72, in0: -1, in1: 0, forb: true }), 10, 10, 34, 50, fillForbCell);
       const grassMat = PLAINS_GRASS_NEAR.mesh.material;
-      const plainsGrassLayers = [PLAINS_GRASS_NEAR, PLAINS_GRASS_MID, PLAINS_FORBS];
+      const plainsGrassLayers = [PLAINS_GRASS_NEAR, PLAINS_GRASS_MID];
+      PLAINS_FORBS.mesh.visible = false;
 
       // ---------------------------------------------------------------------------
       // Trees: cottonwoods and cedar windbreaks, shaped (not boxes), swaying with the gust field.
@@ -16593,26 +17468,16 @@ void main() {
         };
         return B;
       }
-      function makeCottonwoodGeometry() {
-        const B = treeBuilder(), bark = [0.30, 0.22, 0.15], leaf = [0.34, 0.47, 0.17];
-        B.trunk(7.0, 0.50, 0.26, 7, bark);
-        B.limb(0, 5.0, 0, -2.6, 9.5, 0.6, 0.18, bark); B.limb(0, 5.5, 0, 2.5, 10.0, -1.0, 0.18, bark); B.limb(0, 6.0, 0, 0.4, 11.0, 2.4, 0.16, bark);
-        // a broad, rounded, slightly ragged crown built from overlapping leaf masses
-        const blobs = [[0, 12.2, 0, 4.8, 3.6], [-4.0, 10.2, 0.8, 3.6, 2.8], [4.2, 10.6, -1.0, 3.7, 2.9], [0.6, 9.6, 3.9, 3.5, 2.7], [-0.8, 10.0, -3.9, 3.5, 2.8],
-        [-2.4, 13.6, -1.4, 3.1, 2.5], [2.6, 14.0, 1.6, 3.1, 2.5], [0.4, 15.4, 0.2, 2.7, 2.1], [-5.2, 12.0, -1.6, 2.7, 2.3], [5.4, 12.4, 1.8, 2.7, 2.3], [2.0, 8.7, -2.6, 2.6, 2.0], [-3.0, 8.9, 2.4, 2.5, 2.0]];
-        blobs.forEach((b, i) => B.blob(b[0], b[1], b[2], b[3], b[4], b[3] * 0.95, leaf, i + 1, 0.30));
-        return B.geometry();
-      }
-      function makeCedarGeometry() {
-        const B = treeBuilder(), bark = [0.26, 0.18, 0.13], leaf = [0.14, 0.26, 0.15];
-        B.trunk(1.6, 0.30, 0.22, 5, bark);
-        const tiers = [[0.8, 4.4, 3.0], [3.0, 4.2, 2.5], [5.0, 4.0, 2.0], [6.9, 3.6, 1.5], [8.6, 3.2, 1.0]];
-        tiers.forEach((t, i) => B.cone(t[0], t[1], t[2], 9, leaf, 0.34, i + 7));
-        return B.geometry();
-      }
-      function makeTreeMaterial() {
+      function makeCottonwoodGeometry() { return plTree(1701, PL_COTTONWOOD); }
+      function makeCedarGeometry() { return plTree(1711, PL_CEDAR); }
+      function makeTreeMaterial() { return [makeTreePart(false), makeTreePart(true)]; }
+      function makeTreePart(leaves) {
         const mat = new Lm({});
         mat.vertexColors = true; mat.side = 2; mat.flatShading = false;
+        mat.map = plAtlasTex;
+        mat.emissive = new Me(0xffffff); mat.emissiveMap = plAtlasTex; mat.emissiveIntensity = 0;
+        if (leaves) { mat.alphaTest = 0.04; mat.alphaToCoverage = true; }
+        mat.customProgramCacheKey = () => 'plains-tree-' + leaves;
         mat.onBeforeCompile = shader => {
           shader.uniforms.uTime = terrainTimeUniform;
           shader.uniforms.uStormWind = plainsStormWindUniform;
@@ -16628,7 +17493,7 @@ void main() {
         {
           float sd = instanceMatrix[0][3];
           float rnd = fract(sd * 13.37);
-          float foliage = step(color.r * 1.05, color.g);
+          float foliage = step(color.r * 1.01, color.g);
           vec3 tint = mix(vec3(1.0), mix(vec3(1.22, 1.08, 0.70), vec3(0.88, 1.0, 0.92), fract(sd * 5.1)), rnd * foliage);
           vColor = color.rgb * tint;
           vTip = foliage;
@@ -16656,11 +17521,13 @@ void main() {
             .replace('#include <common>', `#include <common>
         uniform vec3 sunDir; uniform float uNight; uniform float uDay;
         varying vec3 vWorldP; varying float vTip;`)
+            .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\n vec3 normal = normalize(vNormal);\n vec3 nonPerturbedNormal = normal;')
+            .replace('#include <map_fragment>', leaves ? '#include <map_fragment>\n diffuseColor.a = clamp((diffuseColor.a - 0.5) / max(fwidth(diffuseColor.a), 1e-4) + 0.5, 0.0, 1.0);' : '#include <map_fragment>')
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
           vec3 vdG = vWorldP - cameraPosition;
           float towardG = pow(max(dot(normalize(vdG.xz + 1e-5), normalize(sunDir.xz + 1e-5)), 0.0), 2.0);
-          totalEmissiveRadiance += vColor * vTip * ((1.0 - uNight) * (1.0 - uDay) * towardG * 0.5 + 0.07 * (1.0 - uNight));
+          totalEmissiveRadiance += diffuseColor.rgb * vTip * ((1.0 - uNight) * (1.0 - uDay) * towardG * 0.55 + 0.16 * (1.0 - uNight));
         }`);
         };
         return mat;
@@ -16778,30 +17645,36 @@ void main() {
         for (const role in plainsFarmParts) addRoleMesh(plainsGroup, role, plainsFarmParts[role]);
       })();
 
+      {
+        const swapped = new Map();
+        plainsGroup.traverse((o) => {
+          const m = o.material;
+          if (!o.isMesh || !m || !m.isMeshLambertMaterial || m.map || Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || m.transparent) return;
+          if (m.emissive.r + m.emissive.g + m.emissive.b > 0.001) return;
+          if (!swapped.has(m)) {
+            const n = new Lm({ color: m.color, emissive: m.color });
+            n.flatShading = m.flatShading; n.side = m.side; n.vertexColors = m.vertexColors; n.emissiveIntensity = 0;
+            forestBarkMats.push(n);
+            swapped.set(m, n);
+          }
+          o.material = swapped.get(m);
+        });
+      }
+
       // Fences along US 66: posts at z=+-14.5m every 4m, 4 strands of wire
       const PLAINS_FENCE_N = 280;
-      const fencePostGeo = new It();
-      const fpData = boxPart(0, 0.65, 0, 0.12, 1.30, 0.12);
-      fencePostGeo.setAttribute('position', new Et(new Float32Array(fpData.pos), 3));
-      fencePostGeo.setAttribute('normal', new Et(new Float32Array(fpData.nor), 3));
-      fencePostGeo.setIndex(fpData.idx);
-
-      const fencePostMesh = new ar(fencePostGeo, roleMat('weatheredWood'), PLAINS_FENCE_N);
+      const fencePostGeo = plFencePost();
+      const plFenceMat = new Lm({ color: 0xffffff });
+      plFenceMat.map = plAtlasTex; plFenceMat.vertexColors = true; plFenceMat.flatShading = false;
+      plFenceMat.emissive = new Me(0xffffff); plFenceMat.emissiveMap = plAtlasTex; plFenceMat.emissiveIntensity = 0; forestBarkMats.push(plFenceMat);
+      const fencePostMesh = new ar(fencePostGeo, plFenceMat, PLAINS_FENCE_N);
       fencePostMesh.name = 'Plains roadside fence posts';
       fencePostMesh.frustumCulled = false;
       Nt.add(fencePostMesh);
 
       // Horizontal wire strands (4 continuous strands)
-      const fenceWireGeo = new It();
-      const fwParts = [];
-      for (const wy of [0.35, 0.65, 0.95, 1.25]) {
-        fwParts.push(boxPart(2.0, wy, 0, 4.0, 0.02, 0.02));
-      }
-      const fwData = mergeParts(fwParts);
-      fenceWireGeo.setAttribute('position', new Et(new Float32Array(fwData.pos), 3));
-      fenceWireGeo.setAttribute('normal', new Et(new Float32Array(fwData.nor), 3));
-      fenceWireGeo.setIndex(fwData.idx);
-      const fenceWireMesh = new ar(fenceWireGeo, roleMat('wire'), PLAINS_FENCE_N);
+      const fenceWireGeo = plFenceWire();
+      const fenceWireMesh = new ar(fenceWireGeo, plFenceMat, PLAINS_FENCE_N);
       fenceWireMesh.name = 'Plains roadside fence wire';
       fenceWireMesh.frustumCulled = false;
       Nt.add(fenceWireMesh);
@@ -16840,8 +17713,13 @@ void main() {
               if (fz < 0 && fx >= 64520 && fx <= 64680) continue;
               const fy = os(fx, fz);
               plainsGrassMat.makeTranslation(fx, fy, fz);
-              fencePostMesh.setMatrixAt(fSlot, plainsGrassMat);
               fenceWireMesh.setMatrixAt(fSlot, plainsGrassMat);
+              {
+                // no two posts stand quite alike
+                const h1 = Un(fx * 0.37, fz), h2 = Un(fz * 0.91, fx * 0.13), e = plainsGrassMat.elements;
+                e[4] = (h1 - 0.5) * 0.14; e[6] = (h2 - 0.5) * 0.10; e[5] = 0.90 + 0.18 * h2;
+              }
+              fencePostMesh.setMatrixAt(fSlot, plainsGrassMat);
               fSlot++;
               if (fSlot >= PLAINS_FENCE_N) break;
             }
@@ -22841,7 +23719,7 @@ void main() {
           this.pass(renderer, this.finalMat, this.renderToScreen ? null : writeBuffer);
         }
       }
-      var ls = new yr(mn); ls.addPass(new Mr(Nt, Nn)); const gradePass = new NeonGradePass(); ls.addPass(gradePass);
+      var ls = new yr(mn); ls.renderTarget1.samples = 4; ls.renderTarget2.samples = 4; ls.addPass(new Mr(Nt, Nn)); const gradePass = new NeonGradePass(); ls.addPass(gradePass);
       // Multisampled scene targets: without them every wire, roof edge and neon tube is a staircase.
       for (const target of [ls.renderTarget1, ls.renderTarget2]) target.samples = 4;
 
@@ -23559,6 +24437,7 @@ void main() {
           hhem.intensity = (0.45 * (1 - uNight) + 0.09 * uNight) * (1.0 + 0.95 * gloom) + 0.10 * gloom * uNight;
         }
 
+        hhem.intensity *= 1.0 + 0.85 * wetRegion * uDay + 0.25 * wetRegion * (1.0 - uDay) * (1.0 - uNight);
         // Foliage keeps a little life on its shadowed side in daylight, and none at night.
         const foliageLift = (0.30 * uDay + 0.11 * (1 - uNight) * (1 - uDay)) * (1.0 - 0.20 * gloom);
         for (const role of ['firFoliage', 'pineFoliage', 'hemlockFoliage', 'cedarFoliage', 'alderFoliage']) {
@@ -23570,9 +24449,9 @@ void main() {
         const duskFogR = .400 * (1 - uNight) + .026 * uNight;
         const duskFogG = .270 * (1 - uNight) + .031 * uNight;
         const duskFogB = .290 * (1 - uNight) + .050 * uNight;
-        const dayFogR = .585 * (1 - gloom) + .300 * gloom;
-        const dayFogG = .540 * (1 - gloom) + .352 * gloom;
-        const dayFogB = .480 * (1 - gloom) + .370 * gloom;
+        const dayFogR = .585 * (1 - gloom) + (.300 + .19 * wetRegion) * gloom;
+        const dayFogG = .540 * (1 - gloom) + (.352 + .18 * wetRegion) * gloom;
+        const dayFogB = .480 * (1 - gloom) + (.370 + .19 * wetRegion) * gloom;
         Nt.fog.color.setRGB(
           duskFogR * (1 - uDay) + dayFogR * uDay,
           duskFogG * (1 - uDay) + dayFogG * uDay,

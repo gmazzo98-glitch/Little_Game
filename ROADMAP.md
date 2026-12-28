@@ -215,6 +215,13 @@ For each `index.html` change:
 
 ## Validation and decision record
 
+### 2026-12-28 — Pacific Northwest and Great Plains rebuild (in progress, session branch `claude/gifted-mendel-jn5wd1`)
+
+- Owner asked for both biomes at professional quality. Checkpoint, not accepted.
+- Northwest: painted leaf and needle textures, rebuilt conifers and alders with distant impostors, ferns and shrubs, mossy floor, visible river with boulders, concrete bridge, valley mist, overcast sky with forested ridges.
+- Plains: textured grass clumps, cottonwoods and junipers, weathered fences with sagging wire, wound round bales, layered cumulus, rebuilt storm cloud, softer crop rows.
+- Checks so far: inline script `node --check` passes; renders in headless Chromium with SwiftShader at 960x540, pixel ratio 1, with no page errors. No GPU frame times measured. Playable branch commits through `4ad9686` are included.
+
 ### 2026-12-28 — Touch controls for tablets
 
 - Fixed: the first look drag rolled the view about 16 degrees (rotation order was relabelled, not converted). Roll now measures zero after stick and look input in emulated touch.
