@@ -223,7 +223,7 @@ For each `index.html` change:
 - Fixes to older faults found on the way: daytime sky fill was the dusk violet (shaded walls went black); rain drew as solid white segments.
 - Reviewed by a separate agent from 44 frames, followed by a second pass.
 - Checks: inline script `node --check` passes; headless Chromium with SwiftShader at 960x540 and 1600x900, pixel ratio 1, no page errors; consecutive frames differ only where wind moves near grass and water moves; keyboard walking tested in both biomes.
-- Cost, measured in SwiftShader only (not a GPU): triangle counts are at or below the previous build; frame time in dense forest is roughly 1.5 times the previous build because of leaf card overdraw. Not measured on the owner's Iris Xe.
+- Cost, measured in SwiftShader only (not a GPU): triangle counts are at or below the previous build; frame time in dense forest is roughly 2 to 2.4 times the previous build because of leaf card overdraw, and on the plains about 1.1 to 1.5 times. Not measured on the owner's Iris Xe.
 - Known weak spots: river banks meet water on a straight edge; large boulders and fallen logs still read as simple shapes; drive-in buildings and grain elevator are basic; night in the forest is very dark.
 
 ### 2026-12-28 — Touch controls for tablets
