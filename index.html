@@ -19761,12 +19761,22 @@ void main() {
       // ---- the cockpit: floor, two club seats, a wrap-round panel with real bezels, yoke and odds and ends ----
       function ufoBuildCockpit(chrome) {
         const D = UFO_DOME, FLOOR = .4, DX = -.1, DZ = .3;
-        const leather = new ji({ color: 0x6e3d26, roughness: .55, metalness: .05, emissive: 0x140904, emissiveIntensity: .8 });
+        // hide: pebbled grain, wear on the high spots, a stitched seam inset on every panel
+        const hide = ufoCanvasTex(256, 256, (c, w, h) => {
+          const hr = Vm(77);
+          c.fillStyle = '#6e3d26'; c.fillRect(0, 0, w, h);
+          for (let k = 0; k < 5200; k++) { const v = hr(); c.fillStyle = v < .5 ? 'rgba(35,15,8,.22)' : 'rgba(190,125,85,.13)'; c.beginPath(); c.arc(hr() * w, hr() * h, .6 + hr() * 1.7, 0, 7); c.fill(); }
+          const g = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * .72); g.addColorStop(0, 'rgba(205,140,95,.16)'); g.addColorStop(1, 'rgba(20,8,4,.42)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+          c.strokeStyle = 'rgba(25,10,5,.6)'; c.lineWidth = 5; c.strokeRect(17, 17, w - 34, h - 34);
+          c.strokeStyle = 'rgba(224,196,150,.8)'; c.lineWidth = 2; c.setLineDash([7, 6]); c.strokeRect(24, 24, w - 48, h - 48);
+        });
+        const leather = new ji({ map: hide, roughness: .5, metalness: .05, emissive: 0x140904, emissiveIntensity: .8 });
         const leatherDk = new ji({ color: 0x3e241a, roughness: .6, emissive: 0x0c0604, emissiveIntensity: .7 });
         const panelPaint = new ji({ color: 0x1f4a4a, roughness: .38, metalness: .35, emissive: 0x081818, emissiveIntensity: .7, side: 2 });
         const rugTex = ufoCanvasTex(256, 256, (c, w) => {
           c.fillStyle = '#2b2622'; c.fillRect(0, 0, w, w);
-          for (const [r, col, lw] of [[118, '#8a5a34', 8], [104, '#c9a870', 3], [78, '#1f4a4a', 14], [52, '#8a5a34', 5], [30, '#c9a870', 3]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); }
+          for (const [y, h, col] of [[14, 10, '#8a5a34'], [30, 3, '#c9a870'], [52, 18, '#1f4a4a'], [82, 3, '#8a5a34'], [150, 3, '#8a5a34'], [186, 18, '#1f4a4a'], [222, 3, '#c9a870'], [232, 10, '#8a5a34']]) { c.fillStyle = col; c.fillRect(0, y, w, h); }
+          c.fillStyle = '#8a5a34'; for (let x = 8; x < w; x += 32) { c.beginPath(); c.moveTo(x, 128); c.lineTo(x + 10, 116); c.lineTo(x + 20, 128); c.lineTo(x + 10, 140); c.fill(); }
           const rnd = Vm(9); for (let i = 0; i < 4200; i++) { c.fillStyle = rnd() < .5 ? 'rgba(255,240,210,.07)' : 'rgba(0,0,0,.14)'; c.fillRect(rnd() * w, rnd() * w, 1.5, 3); }
         });
         const rug = new ji({ map: rugTex, roughness: 1, emissive: 0xffffff, emissiveMap: rugTex, emissiveIntensity: .1 });
@@ -19782,14 +19792,24 @@ void main() {
           soft(.56, .13, .54, .055, leather, sx, FLOOR + .36, z);
           soft(.18, .06, .46, .028, leatherDk, sx, FLOOR + .43, z - .02);
           const back = soft(.56, .56, .13, .06, leather, sx, FLOOR + .70, z + .33); back.rotation.x = .13;
+          {
+            // cream piping round the face of the back cushion
+            const pts = [], hw = .262, hh = .262, rr = .055;
+            for (let q = 0; q < 4; q++) for (let k = 0; k <= 6; k++) {
+              const a = q * Math.PI / 2 + k / 6 * Math.PI / 2, ox = (q === 0 || q === 3) ? 1 : -1, oy = q < 2 ? 1 : -1;
+              const py = oy * (hh - rr) + Math.sin(a) * rr;
+              pts.push([sx + ox * (hw - rr) + Math.cos(a) * rr, FLOOR + .70 + py * .991, z + .33 - .066 + py * .13]);
+            }
+            ufoAdd(ufoCabin, ufoTubeGeo(pts, .006, 5, true), ufoM.cream);
+          }
           for (const dx of [-.14, 0, .14]) { const rb = soft(.11, .44, .06, .028, leather, sx + dx, FLOOR + .68, z + .265); rb.rotation.x = .13; }
           soft(.34, .17, .11, .05, leatherDk, sx, FLOOR + 1.04, z + .39);
           for (const s of [-1, 1]) { soft(.085, .07, .44, .032, leatherDk, sx + s * .31, FLOOR + .54, z + .03); ufoAdd(ufoCabin, ufoTubeGeo([[sx + s * .31, FLOOR + .36, z + .18], [sx + s * .31, FLOOR + .51, z + .18]], .016, 6), chrome); }
           ufoAdd(ufoCabin, ufoTubeGeo([[sx - .27, FLOOR + .425, z - .268], [sx + .27, FLOOR + .425, z - .268]], .007, 5), ufoM.cream);
         };
         seat(-.42, .15); seat(.42, .15);
-        const blanket = soft(.46, .06, .3, .028, ufoM.blanket, .42, FLOOR + .455, .04); blanket.rotation.y = .12;
-        for (const dz of [-.07, .06]) ufoAdd(ufoCabin, ufoRoundGeo(.465, .008, .03, .003, 2), ufoM.cream, .42, FLOOR + .487, .04 + dz).rotation.y = .12;
+        const blanket = soft(.46, .06, .3, .028, ufoM.blanket, -.42, FLOOR + .455, .04); blanket.rotation.y = .12;
+        for (const dz of [-.07, .06]) ufoAdd(ufoCabin, ufoRoundGeo(.465, .008, .03, .003, 2), ufoM.cream, -.42, FLOOR + .487, .04 + dz).rotation.y = .12;
 
         // wrap-round console: painted teal skirt, chrome lip, padded leather brow
         const arcA = Math.PI - .86, arcB = Math.PI + .86;
@@ -19891,14 +19911,14 @@ void main() {
         const LX = .1, LZ = .62;
         // a brass stalk from the rear rim carries the pendant, clear of the glass
         ufoAdd(ufoCabin, ufoTubeGeo([[LX, .45, 1.45], [LX, 1.05, 1.38], [LX, 1.43, 1.08], [LX, 1.58, .82], [LX, 1.6, LZ]], .01, 6), ufoM.brass);
-        ufoAdd(ufoCabin, ufoLatheGeo([[.025, 0], [.07, -.015], [.13, -.09], [.14, -.105]], 28), ufoM.brass, LX, 1.6, LZ);
-        ufoBall(ufoCabin, .045, ufoM.bulb, LX, 1.485, LZ, 1, 1.1, 1);
-        const ph = new wi({ color: 0xffb25a, transparent: true, opacity: .09, blending: 2, depthWrite: false });
-        ufoBall(ufoCabin, .1, ph, LX, 1.485, LZ); ufoLamp.halos.push({ m: ph, base: .09 });
+        ufoAdd(ufoCabin, ufoLatheGeo([[.025, 0], [.07, -.015], [.13, -.09], [.14, -.105]], 28), ufoM.brass, LX, 1.6, LZ).material = Object.assign(ufoM.brass.clone(), { side: 2 });
+        ufoBall(ufoCabin, .03, ufoM.bulb, LX, 1.515, LZ, 1, 1.2, 1);
+        const ph = ufoHaloMat(0xffb25a, .12).clone();
+        ufoBall(ufoCabin, .085, ph, LX, 1.5, LZ); ufoLamp.halos.push({ m: ph, base: .12 });
         const str = [];
         for (let i = 0; i <= 36; i++) {
           const a = Math.PI * (.12 + i / 36 * .76), sag = .05 * Math.abs(Math.sin(i / 36 * Math.PI * 4));
-          const q = [D.cx + Math.cos(a) * 1.08, 1.12 - sag * .6, D.cz + Math.sin(a) * 1.42];
+          const q = [D.cx + Math.cos(a) * 1.2, .545 - sag * .45, D.cz + Math.sin(a) * 1.6];
           str.push(q); if (i % 3 === 1) ufoBall(ufoCabin, .009, ufoM.bulb, q[0], q[1] - .012, q[2]);
         }
         ufoAdd(ufoCabin, ufoTubeGeo(str, .003, 4), ufoM.hullDark);
@@ -23801,7 +23821,7 @@ void main() {
         L.lamp.intensity = 2.5 * v;
         L.glow.intensity = .2 + .4 * v;
         ufoM.bulb.color.setRGB(b, .84 * b, .63 * b);
-        for (const h of L.halos) h.m.opacity = h.base * v;
+        for (const h of L.halos) { if (h.m.uniforms) h.m.uniforms.uOp.value = h.base * v * 2.2; else h.m.opacity = h.base * v; }
         for (const m of L.dashMats) { m.emissiveIntensity = .3 + .12 * v; m.color.setScalar(.55); }
         if (L.switchMesh) L.switchMesh.rotation.x = L.switchBase.x + (v - .5) * -.7;
       }
