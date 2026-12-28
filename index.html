@@ -20528,9 +20528,9 @@ void main() {
           vec3 sc2 = mix(sc, vec3(.12,.1,.16), edge*.8); em += vec3(.2,.8,.9)*smoothstep(uSw[i]*.5-.12,uSw[i]*.5-.02,abs(o))*inside*.5;
           base = mix(base, sc2, inside*.96 + (1.-inside)*.4); } }
     }
-    vec3 amb = mix(vec3(.052,.04,.09), vec3(.115,.108,.235), N.y*.5+.5);
+    vec3 amb = mix(vec3(.040,.030,.085), vec3(.080,.080,.215), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
-    float sh = spShadow(vW, Ng), oc = spOcc(vW, Ng);
+    float sh = smoothstep(.12, .88, spShadow(vW, Ng)), oc = spOcc(vW, Ng);
     vec3 col = base*(amb*(1.-.62*oc) + vec3(.84,.74,.84)*sd*sh*(Ng.y > .97 ? .42 : .52));
     if (uBody < .5) { float rim = pow(1. - clamp(dot(N, normalize(cameraPosition - vW)), 0., 1.), 3.) * (1.-smoothstep(.8,.97,Ng.y)); col += vec3(.035,.065,.19)*rim*(1.-.6*oc); }
     if (uBody < .5) {
@@ -20542,7 +20542,7 @@ void main() {
         float onFloor = smoothstep(.45, .85, Ng.y); ao *= onFloor; L *= .25 + .75*onFloor;
         col *= 1.-.55*ao;
         float lum = dot(L, vec3(.299,.587,.114));
-        col += base*L*(1.5 + 3.0*lum)*(1.-.45*oc) + L*.045;
+        col += base*L*(1.3 + 5.0*lum)*(1.-.45*oc) + L*.04;
         vec3 Vw = normalize(cameraPosition - vW);
         vec2 away = -Vw.xz / max(length(Vw.xz), 1e-3);
         vec3 G = vec3(0.);
@@ -20558,6 +20558,7 @@ void main() {
     // earthshine: the big blue planet lights everything that faces it, so the keel never goes dead black
     float es = max(dot(N, vec3(0., -.59, .81)), 0.);
     col += (base + .02) * vec3(.05, .13, .34) * es * (.25 + .5 * step(.5, uBody) + .35 * (1. - smoothstep(-60., -10., p.y)));
+    if (uBody < .5) col = spHaze(col, vW);
     gl_FragColor = vec4(pow(col, vec3(.9)), 1.);
   }`;
       function spMakeGroundMaterial(body, maps) {
@@ -20718,6 +20719,12 @@ void main() {
       const SP_SUN_GLSL = `
   uniform sampler2D uShM; uniform sampler2D uHtM; uniform vec3 uShO; uniform vec3 uShR; uniform vec3 uShU; uniform vec3 uShF; uniform vec3 uShK;
   uniform vec4 uHtK; uniform vec2 uHtY; uniform float uSunOn;
+  vec3 spHaze(vec3 col, vec3 w){
+    float d = length(w - cameraPosition);
+    float a = smoothstep(32., 190., d) * (1. - smoothstep(260., 700., d));
+    vec3 h = mix(vec3(.052,.040,.135), vec3(.125,.052,.135), smoothstep(-.3,.3, normalize(w - cameraPosition).x));
+    return mix(col, h, a * .52);
+  }
   float spUnpack(vec4 v){ return dot(v, vec4(1., 1./255., 1./65025., 1./16581375.)); }
   float spShadow(vec3 w, vec3 n){
     if (uSunOn < .5) return 1.;
@@ -20839,7 +20846,7 @@ void main() {
         float k = 1. + wall * near * (tone*.13 - seam*.34 + lip*.28 + rivet*.34 - streak*.28) + edge*.45;
         wear *= k;
         vec3 nS = normalize(inverseTransformDirection(normal, viewMatrix));
-        float sh = spShadow(vSpW, nS), oc = spOcc(vSpW, nS);
+        float sh = smoothstep(.12, .88, spShadow(vSpW, nS)), oc = spOcc(vSpW, nS);
         float ao = vBake.a * (1. - .72*oc);
         reflectedLight.indirectDiffuse *= ao * wear;
         reflectedLight.directDiffuse *= mix(.10, .78, sh) * mix(1., ao, .5) * wear * vec3(.9, .86, 1.05);
@@ -20860,7 +20867,12 @@ void main() {
           reflectedLight.indirectSpecular += env * F * gloss * gloss * 2.2 * ao;
         }
         reflectedLight.indirectSpecular += vec3(.055, .085, .24) * rim * vBake.a;
-      }`);
+        float away = smoothstep(.2, -.5, dot(nS, vec3(-.548,.598,.578)));
+        float crisp = smoothstep(.56, .74, 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.));
+        totalEmissiveRadiance += vec3(.035, .13, .30) * crisp * (.35 + .65*away) * (1. - .7*oc);
+      }`)
+          .replace('#include <opaque_fragment>', `outgoingLight = spHaze(outgoingLight, vSpW);
+      #include <opaque_fragment>`);
       }
       function spBakeLight(root, skip) {
         root.updateMatrixWorld(true);
@@ -21399,7 +21411,9 @@ void main() {
         float pulse = 0.68 + 0.32 * sin(uTime * 1.1 - vSpineU * 7.0);
         float glowSpots = spots * (0.35 + 0.65 * flankBand) * pulse;
 
-        vec3 col = baseCol + rimCol * (fres * 1.25) + mix(mintRim, peachRim, n2) * (glowSpots * 1.55);
+        float crest = pow(max(0., dot(n, normalize(vec3(-.3, .9, .2)))), 3.);
+        float grooves = smoothstep(.35, -.55, n.y) * (.5 + .5 * sin(vLocalPos.x * 7.)) * .06;
+        vec3 col = baseCol + rimCol * (fres * 1.6 + crest * .22 + grooves) + mix(mintRim, peachRim, n2) * (glowSpots * 1.9);
         float alpha = clamp(0.46 + fres * 0.52 + glowSpots * 0.32, 0.0, 0.96);
         gl_FragColor = vec4(col, alpha);
       }
@@ -22159,7 +22173,7 @@ void main() {
         for (const [tx, tz] of [[-3.5, 6.6], [3.2, 7.2]]) {
           tableDarkBatch.add(ufoLatheGeo([[0, 0], [.55, 0], [.5, .06], [.16, .14], [.09, .3], [.09, .82], [.3, .94], [0, .94]], 20), tx, 0, tz);
           tableCreamBatch.add(ufoLatheGeo([[0, -.02], [.95, -.02], [1.08, .02], [1.11, .07], [1.07, .11], [0, .12]], 32), tx, .95, tz);
-          ufoNeon(T, ufoCircle(tx, 1.08, tz, 1.1, 'y', 28), 0x58ffa6, .05, true);
+          ufoNeon(T, ufoCircle(tx, 1.02, tz, 1.11, 'y', 40), 0x1f7a58, .03, true);
           Dt(SP.ax + 23 + tx - 1.1, SP.az + 44 + tz - 1.1, SP.ax + 23 + tx + 1.1, SP.az + 44 + tz + 1.1, SP.py, SP.py + 1.2);
         }
         tableDarkBatch.build(T, sm.dark);
@@ -22474,6 +22488,8 @@ void main() {
       float a3 = uTime * 2.5 + 4.2; vec2 p3 = vec2(cos(a3) * 0.35, sin(a3) * 0.28);
       float d3 = length(uv - p3); if (d3 < 0.18) col = mix(col, vec3(1.0, 0.85, 0.2), smoothstep(0.18, 0.12, d3));
       col += vec3(0.4) * smoothstep(0.7, 0.9, uv.x + uv.y);
+      col *= mix(.28, 1.0, smoothstep(0.88, 0.45, r));
+      col += vec3(.45,.55,.65) * smoothstep(.06,.0,abs(length(uv-vec2(.12,-.1))-.68)) * smoothstep(.2,.7,-uv.x+uv.y*.6);
       col *= smoothstep(0.95, 0.85, r);
       gl_FragColor = vec4(col, 1.0);
     }`
@@ -22485,7 +22501,10 @@ void main() {
         for (let i = 0; i < 6; i++) {
           const wx = pXs[i], wy = 1.45, wz = 3.44;
           scTrimBatch.add(new Cn(1.5, 2.35, .1), wx, wy, wz);
-          scBezelBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, .58, 'z', 16), .045, 6, true), wx, wy, wz + .085);
+          scBezelBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, .58, 'z', 40), .085, 10, true), wx, wy, wz + .09);
+          scBezelBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, .50, 'z', 40), .025, 8, true), wx, wy, wz + .13);
+          scBezelBatch.add(ufoRoundGeo(.12, .34, .14, .04, 2), wx + .66, wy, wz + .1);
+          scTrimBatch.add(new Cn(1.62, .26, .34), wx, .13, wz + .06);
           scTrimBatch.add(new Cn(.35, .28, .04), wx, wy + .88, wz + .06);
           scBezelBatch.add(ufoLatheGeo([[0, 0], [.04, 0], [.04, .08], [0, .08]], 8), wx, wy + .88, wz + .08, Math.PI / 2, 0, 0);
           if (i < 5) {
@@ -22595,6 +22614,15 @@ void main() {
         const bhDisc = new dt(new ba(3.2, 3.2), blackHoleMat);
         bhDisc.position.set(0, 4.5, -5.0); bhDisc.rotation.set(-.22, Math.PI, 0); EH.add(bhDisc);
         ufoNeon(EH, ufoCircle(0, 4.5, -5.0, 1.58, 'z', 28), 0x9a5cff, .08, true);
+        {
+          const ring = new xi(); ring.position.set(0, 4.25, -5.05); ring.rotation.set(-.12, 0, .26); ring.scale.setScalar(.8); EH.add(ring);
+          const orbit = new xi(); ring.add(orbit);
+          for (const [r, c, t] of [[1.95, 0xffc47a, .035], [2.25, 0xd06bff, .022], [2.5, 0x6ffcff, .012]]) ufoAdd(ring, ufoTubeGeo(ufoCircle(0, 0, 0, r, 'y', 96), t, 6, true), new wi({ color: c }));
+          const rub = ufoBatch(), rr = Vm(4242);
+          for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2 + rr() * .06, d = 1.88 + rr() * .72; rub.add(new lr(.03 + rr() * rr() * .09, 6, 4), Math.cos(a) * d, (rr() - .5) * .08, Math.sin(a) * d); }
+          rub.build(orbit, ufoM.brass);
+          spSpin.push({ obj: orbit, axis: 'y', speed: .35, offset: 0 });
+        }
 
         const martG = new xi(); martG.position.set(-3.8, 3.8, -4.2); EH.add(martG);
         martG.rotation.y = .4;
@@ -23213,6 +23241,12 @@ void main() {
             vegStalk(O, px, y + .55, pz, .95, .3, sd, 0x23705c, 0xb6ff5a); }
           box(px, pz, .8, .8, 1.2, y);
         }
+        // stacks of crates, drums and a planter gathered at one side of a place, never in the way
+        function cluster(cx, cz, side = 1) {
+          crate(cx, cz, .4 * side, 3); crate(cx + 1.15 * side, cz + .25, -.2, 2); crate(cx + .45 * side, cz + 1.2, .9, 1);
+          barrel(cx - 1.05 * side, cz + .3, 'orange'); barrel(cx - 1.3 * side, cz - .65, 'teal'); barrel(cx - .2 * side, cz - 1.25, 'plum');
+          planter(cx + 2.35 * side, cz - .45);
+        }
         function bin(bx, bz) {
           if (!spFree(bx, bz, .5)) return;
           const y = spH(bx, bz);
@@ -23258,6 +23292,7 @@ void main() {
           stb('trim').add(ufoTubeGeo(ufoCircle(0, .5, 0, .47, 'y', 12), .02, 4, true), bx, y, bz);
           box(bx, bz, .5, .5, 1, y);
         }
+        for (const [cx, cz, sd] of [[71, -15, -1], [90, -15.5, -1], [108, -13, 1], [-13, 19, -1], [2, 19.5, 1], [90, -52, -1], [108, -48, 1], [44, 19, -1], [61, 19.5, 1], [24, -96, -1], [52, -92, 1]]) cluster(cx, cz, sd);
         // ---- stair and edge rails, generated from the platform table ----
         const railPts = (p) => {
           const loop = [];
@@ -25615,7 +25650,7 @@ void main() {
             }`, { tSrc: { value: null }, tPrev: { value: null }, texel: { value: new Te() }, uRadius: { value: 1 } });
           this.finalMat = make(`
             uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform float uBloom; uniform float uExposure;
-            uniform float uNight; uniform float uDay; uniform float uTime; uniform vec2 uRes; varying vec2 vUv;
+            uniform float uNight; uniform float uDay; uniform float uTime; uniform vec2 uRes; uniform float uSpace; varying vec2 vUv;
             vec3 rrt(vec3 v){ vec3 a=v*(v+0.0245786)-0.000090537; vec3 b=v*(0.983729*v+0.4329510)+0.238081; return a/b; }
             vec3 aces(vec3 c){
               c = mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777)*c;
@@ -25637,11 +25672,18 @@ void main() {
               col = max(mix(vec3(dot(col, vec3(0.2126,0.7152,0.0722))), col, 1.0 + 0.10*dusk), 0.0);
               vec2 d = vUv - 0.5;
               col *= 1.0 - 0.34 * smoothstep(0.18, 0.85, dot(d,d)*1.9) * (1.0 - 0.6*uDay);
+              if (uSpace > .5) {
+                float ll = dot(col, vec3(0.2126,0.7152,0.0722));
+                col *= mix(vec3(.86,.90,1.22), vec3(1.07,.99,.91), smoothstep(.02, .34, ll));
+                col += vec3(.0022,.0012,.0085) * (1. - smoothstep(0., .1, ll));
+                col = mix(col, col*col*(3.-2.*col), .28);
+                col = max(mix(vec3(dot(col, vec3(0.2126,0.7152,0.0722))), col, 1.07), 0.);
+              }
               // sRGB transfer, then dither so the long sky gradients do not band
               col = mix(col*12.92, 1.055*pow(col, vec3(1.0/2.4)) - 0.055, step(0.0031308, col));
               col += (ign(gl_FragCoord.xy) - 0.5) / 255.0 * 1.4;
               gl_FragColor = vec4(col, 1.0);
-            }`, { tDiffuse: { value: null }, tBloom: { value: null }, uBloom: { value: .09 }, uExposure: { value: 1 }, uNight: { value: 0 }, uDay: { value: 0 }, uTime: { value: 0 }, uRes: { value: new Te() } });
+            }`, { tDiffuse: { value: null }, tBloom: { value: null }, uBloom: { value: .09 }, uExposure: { value: 1 }, uNight: { value: 0 }, uDay: { value: 0 }, uTime: { value: 0 }, uRes: { value: new Te() }, uSpace: { value: 0 } });
           this.quad = new In(this.finalMat);
         }
         setSize(w, h) {
@@ -25680,6 +25722,7 @@ void main() {
           fu.tDiffuse.value = readBuffer.texture;
           fu.tBloom.value = prev.texture;
           fu.uExposure.value = renderer.toneMappingExposure;
+          fu.uSpace.value = spGroup.visible ? 1 : 0;
           this.pass(renderer, this.finalMat, this.renderToScreen ? null : writeBuffer);
         }
       }
