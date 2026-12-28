@@ -201,6 +201,10 @@ The brief asks for "good quality models". The bar for tier A:
 
 See "Authoring rules for the terrain". The old flat grey disc with hex pavers is gone. The south edge of the boardwalk drops a sheer 100 m past a lit rail; the north side climbs in tiers to the crest.
 
+### Baked light (added 2026-12-28)
+
+The outpost has one directional key from the front left. Its shadow map and a top-down height map are rendered once after the town is built (`spBakeSun`), then read by the town materials and the ground shader for shadows and occlusion. Neon and windows light the ground through the painted light map. No point lights were added. Anything that moves is left out of the bake. Budgets are exceeded (see the ROADMAP record); GPU cost is unmeasured.
+
 ## No rain, no weather
 
 There is no rain or weather in space. The owner removed rain on 2026-11-08 ("there should be no rain in space"). Do not reintroduce rain, drizzle, fog, wind, lightning or any weather. Steam from the cook and spores in the greenhouse are local effects, not weather. Wet neon on the deck stays dropped.
