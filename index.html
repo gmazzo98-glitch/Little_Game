@@ -20419,31 +20419,38 @@ void main() {
     return jh*1.5*gNear + a*a*2.2 + b*b*.6 + col*.5 + led*.45*gNear*smoothstep(.45,.7,n3(p*vec3(.11,.3,.11)+31.)) + (n3(q*1.7)*.22 + n3(q*5.)*.07)*gNear;
   }
   vec3 rockCol(vec3 p, vec3 n){
-    float warp = n3(p*.022)*30. + n3(p*.09)*6. + n3(p*.31)*1.6;
-    float s = p.y*.19 + warp*.14;
-    float band = floor(s), f = fract(s);
-    float r1 = h21(vec2(band,3.1)), r2 = h21(vec2(band+1.,3.1));
-    float layer = mix(r1, r2, smoothstep(.7,1.,f));
-    vec3 c = mix(vec3(.082,.060,.112), vec3(.235,.145,.158), smoothstep(.12,.9,layer));
-    c = mix(c, vec3(.33,.225,.215), step(.78, r1) * (1.-smoothstep(.7,1.,f)) * .65);
-    c = mix(c, vec3(.066,.050,.100), step(r1, .2) * (1.-smoothstep(.7,1.,f)) * .65);
-    float seamB = smoothstep(.0,.05,f) * (1.-smoothstep(.09,.15,f)); float pick = step(.55, h21(vec2(band,9.3)));
-    c = mix(c, vec3(.44,.30,.26), seamB*pick*.55*smoothstep(.35,.65,n3(p*vec3(.12,.05,.12)+5.)));
-    c *= 1. - .34*(1.-smoothstep(.0,.07,1.-f)) * step(.35, r2);
-    c = mix(c, vec3(.11,.135,.25), smoothstep(.45,.74,n3(p*.028+7.))*.75);
-    c = mix(c, vec3(.42,.29,.22), smoothstep(.62,.80,n3(p*.045+vec3(0.,p.y*.03,0.)+19.))*.6);
-    c *= .74 + .5*n3(p*.21) ;
-    c *= mix(1., .82 + .36*n3(p*1.3+n3(p*.4)*2.), gNear);
-    // sedimentary ledges with a shadowed underside, then a few tall fractures
-    float s2 = p.y*.42 + n3(p*.03)*2.2 + n3(p*.3)*.7 + n3(p*1.1)*.18; float fl = fract(s2); float aw = fwidth(s2) + .02;
-    float under = smoothstep(.70,.96,fl) * (1.-smoothstep(1.-aw,1.,fl));
-    float cap = smoothstep(0.,aw,fl) * (1.-smoothstep(.10,.28,fl));
-    float keep = (.06+.94*gNear) * (1.-smoothstep(.07,.2,aw)) * smoothstep(.42,.7,n3(p*vec3(.11,.3,.11)+31.));
-    c *= 1. - .40*under*keep + .16*cap*keep;
-    float cr = abs(n3(vec3(p.x*.55, p.y*.05, p.z*.55) + n3(p*.35)*.35) - .5);
-    c *= 1. - .14*(1.-smoothstep(.0,.04+fwidth(cr),cr)) * (1.-smoothstep(.03,.1,fwidth(cr))) * gNear * smoothstep(.35,.65,n3(p*.07+13.));
+    // painted stone: a few broad warped strata, each with a lit lip and a shaded underside
+    float up0 = smoothstep(.55,.95,n.y);
+    float warp = n3(p*.020)*2.4 + n3(p*.075)*.8 + n3(p*.29)*.16;
+    float s = p.y*.105 + warp;
+    float band = floor(s), f = fract(s); float w = fwidth(p.y)*.105 + .006;
+    vec3 tones[4]; tones[0]=vec3(.150,.094,.145); tones[1]=vec3(.215,.132,.160); tones[2]=vec3(.285,.180,.180); tones[3]=vec3(.122,.090,.155);
+    int k0 = int(floor(h21(vec2(band,3.1))*3.999)), k1 = int(floor(h21(vec2(band+1.,3.1))*3.999));
+    vec3 c0 = vec3(0.), c1 = vec3(0.);
+    for (int i=0;i<4;i++){ if (i==k0) c0 = tones[i]; if (i==k1) c1 = tones[i]; }
+    vec3 c = mix(c0, c1, smoothstep(1.-w*2., 1., f));
+    c *= .86 + .22*smoothstep(.0,.9,f);
+    float lip = smoothstep(.90-w, .90+w, f) * (1.-smoothstep(1.-w, 1., f));
+    float under = 1.-smoothstep(.02, .20+w, f);
+    float keep = 1.-smoothstep(.10,.30,w);
+    c += vec3(.085,.055,.050)*lip*keep*step(.3,h21(vec2(band+1.,7.7)));
+    c *= 1. - .30*under*keep;
+    float thin = fract(s*3. + n3(p*.11)*.6);
+    c *= 1. - .09*(1.-smoothstep(.05,.05+w*6.+.04,abs(thin-.5))) * keep;
+    c = mix(c, vec3(.115,.125,.245), smoothstep(.38,.80,n3(p*.017+7.))*.62);
+    c = mix(c, vec3(.34,.205,.190), smoothstep(.55,.85,n3(p*.024+19.))*.42);
+    c *= .92 + .16*n3(p*.09);
+    c *= mix(1., .95 + .10*n3(p*.8), gNear);
+    // eroded flutes: tall soft grooves, each with a lit shoulder, broken differently in every bed
+    float fx = n3(vec3(p.x*.30, band*3.7 + p.y*.02, p.z*.30) + (n3(p*.09)-.5)*1.5);
+    float fw = fwidth(fx) + .015;
+    float groove = 1.-smoothstep(.02, .10+fw, abs(fx-.5));
+    float shoulder = 1.-smoothstep(.02, .07+fw, abs(fx-.64));
+    float fk = (1.-smoothstep(.04,.12,fw)) * (1.-up0);
+    c *= 1. - .22*groove*fk;
+    c += vec3(.045,.030,.032)*shoulder*fk;
     float up = smoothstep(.55,.95,n.y);
-    c = mix(c, vec3(.30,.255,.30)*(.7+.55*n3(p*.6))*(.85+.3*n3(p*3.1)), up*.72);
+    c = mix(c, vec3(.30,.255,.30)*(.78+.40*n3(p*.35))*(.93+.14*n3(p*2.1)), up*.72);
     return c;
   }
   vec3 paving(int k, vec2 lp, vec4 a, float depth, vec2 wp, inout vec3 em){
@@ -20583,7 +20590,7 @@ void main() {
       vec3 dpx = dFdx(vL), dpy = dFdy(vL), r1 = cross(dpy, N), r2 = cross(N, dpx);
       float det = dot(dpx, r1);
       vec3 grad = sign(det) * (dFdx(hb)*r1 + dFdy(hb)*r2);
-      float flatness = uBody > .5 ? 0. : smoothstep(.93, .985, N.y);
+      float flatness = uBody > .5 ? 0. : 1.;
       vec3 gb = grad / max(abs(det), 1e-7); gb *= min(1., 1.7 / max(length(gb), 1e-4));
       N = normalize(N - gb*(1.-flatness)*(1.-.82*smoothstep(45.,240.,dist)));
       base *= mix(1., .50 + .30*hb, (1.-flatness)*.75);
@@ -20625,7 +20632,7 @@ void main() {
     // steep rock is cut into planes, so it reads as stone at any distance
     float cliff = uBody > .5 ? 1. : 1.-smoothstep(.74,.93,Ng.y);
     vec3 fN = normalize(cross(dFdx(vL), dFdy(vL))); if (dot(fN, Ng) < 0.) fN = -fN;
-    N = normalize(mix(N, normalize(fN + (N - Ng)*.6), cliff*.5));
+    N = normalize(mix(N, fN, cliff*.22));
     vec3 amb = mix(vec3(.040,.030,.085), vec3(.080,.080,.215), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
     float sh = smoothstep(.12, .88, spShadow(vW, Ng)), oc = spOcc(vW, Ng);
@@ -23463,7 +23470,7 @@ void main() {
           // runs (cyclic)
           const n = keep.length, start = keep.findIndex(k => !k);
           let cur = [];
-          const flush = () => { if (cur.length > 2) railBits.push({ pts: cur.map(([x, z]) => [x, p.y + 1.05, z]), c: p.id === 'dock' || p.id === 'pierEnd' ? 'railA' : 'railC' }); cur = []; };
+          const flush = () => { if (cur.length > 2) railBits.push({ pts: cur.map(([x, z]) => [x, p.y + (x > 9 && x < 35 && z > 9 && p.y < 1 ? .58 : 1.05), z]), c: p.id === 'dock' || p.id === 'pierEnd' ? 'railA' : 'railC' }); cur = []; };
           if (start < 0) railBits.push({ pts: keep.map(([x, z]) => [x, p.y + 1.05, z]), c: 'railC', closed: true });
           else for (let k = 1; k <= n; k++) { const q = keep[(start + k) % n]; if (q) cur.push(q); else flush(); }
           flush();
