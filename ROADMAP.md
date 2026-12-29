@@ -215,7 +215,17 @@ For each `index.html` change:
 
 ## Validation and decision record
 
-### 2026-12-28 — Space layer visual rebuild: saucer, cabin, climb, sky, rock and outpost (session branch `claude/relaxed-archimedes-r2xrib`)
+### 2026-12-28 — Harvest Moon Drive-In rebuild (published on `vibe/neon-gas-voxel-f660eb`)
+
+- Owner asked for the drive-in to be built and treated like the rest of the biome. Implemented; owner acceptance and GPU frame times are still open.
+- Screen tower with a painted white face, mural and neon on its road side; two-faced roadside moon sign; ticket booth, canopy and half raised barrier; fenced frontage with one way in and one way out; letter board; snack bar and projection room; rest rooms; arced earth ramps with paired speaker posts; board fence, lot lamps and playground. All textures are painted in memory; no new real lights.
+- All earlier drive-in interactions are kept. Also fixed: the snack bar door lintel stopped a metre short, and the projector beam cut a hard edged wedge across the sky.
+- Reviewed by a separate agent from 26 frames, followed by a second pass.
+- Checks: inline script `node --check` passes; headless Chromium with SwiftShader at 960x540 and 1600x900, pixel ratio 1, no console errors; lamp and projector switches, door, walls, screen and fence tested by key input; consecutive frames change by under 0.02 percent.
+- Not checked: frame time on a GPU, driving the coupe through the entrance, touch controls, sound.
+- Known weak spots: the snack bar interior is still sparse; ramps are subtle from eye level; the field is dark after dusk.
+
+### 2026-12-28 — Space layer visual rebuild: saucer, cabin, climb, sky, rock and outpost (published on `vibe/neon-gas-voxel-f660eb` on 2026-12-29 at the owner's request)
 
 - Owner asked for professional quality on the space, the saucer and the alien outpost. Implemented; owner acceptance is open.
 - Sky: baked galaxy band, dust lanes and nebulae; 14,000 stars with a brightness curve; sun with coronas. Earth moved so its limb shows over the town, with continents, clouds, cloud shadows, ocean glint, city lights and an atmosphere rim. Debris are displaced rocks.
@@ -234,6 +244,7 @@ For each `index.html` change:
 - Checked after this pass: `node --check`, offline script, cabin clip test (6.8 cm minimum margin), walk test to 22 destinations, keyboard play-through of board to exit, frame pairs (differences are moving objects and thin-rail shimmer). Frame cost about 525,000 to 585,000 triangles and 190 to 450 draw calls. Not checked: GPU frame time (the build step now adds a 4096 square and a 2048x1024 render and about 24 extra texture reads per pixel), motion at real speed, sound, mouse look, long flights, touch.
 - Seventh pass (2026-12-29), same loop with a new blind reviewer each round. Changed: cliffs rebuilt as buttressed geometry (away from the cove and ramp D) with painted strata, eroded flutes and two-band light, replacing the jointed relief; a shared two-band key on town materials; floor inlays, a painted golf course, service markings; tighter light pools on a darker floor; motel window bands; varied cargo stacks; an induction coil in the power yard; a low rail at the Earth overlook. Fixed: shader derivatives were taken on world positions about 12 km from the origin, which caused speckle, blocky rock and seams; a dashed line at the horizon inside shop windows (divide by near zero); motel pod windows were buried in the hull. Overall scores in order: 6.5, 6.5, 6.4, 6.5, 6.5, 6.7, 6.5. **The target of 8 is not met and further passes of this kind were not moving it.** Recurring criticisms: cliff silhouettes and flanks, little visible light spill, bare ground in front of several destinations, weak views at the Earth overlook, power yard and greenhouse, overlapping signs.
 - Checked after the seventh pass: `node --check`, offline script, cabin clip test (6.8 cm minimum margin), walk test to 22 destinations, keyboard play-through of board, fly, land and exit, back-to-back frame pairs (differences are moving objects). One frame in three outpost views: about 568,000 to 631,000 triangles and 195 to 450 draw calls. Not checked: GPU frame time, motion at real speed, sound, mouse look, long flights, touch.
+- Publish merge (2026-12-29): merged with the Harvest Moon Drive-In rebuild already on the playable branch. Every line added or removed by either side is present in the merged `index.html`; three drive-in views render the same before and after; syntax, offline, cabin clip, walk and keyboard flight checks pass on the merged file.
 - Cost (fifth pass, corrected 2026-12-28, one frame at 1280x720): about 460,000 to 500,000 rendered triangles and 180 to 390 draw calls in three outpost views, against about 200,000 and 140 to 300 before the rebuild. The earlier 850,000 figure summed two frames. Not timed on a GPU.
 
 ### 2026-12-28 — Pacific Northwest and Great Plains rebuild (published on `vibe/neon-gas-voxel-f660eb`)
