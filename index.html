@@ -20532,8 +20532,7 @@ void main() {
     if (pond < .0) { float wv = sin(length(q-vec2(8.6,-6.4))*6. - uTime*1.6 + vn(q*2.)*3.); t = mix(vec3(.015,.09,.17), vec3(.04,.22,.34), smoothstep(-2.2,0.,pond)) + vec3(.35,.8,.9)*smoothstep(.93,1.,wv)*.35; em += vec3(.02,.09,.12); }
     t = mix(t, vec3(.66,.60,.62), lnA(pond, .16));
     float path = abs(sdCap(q, vec2(0.,8.6), vec2(9.,9.6)) - .0) - .75;
-    float st = step(.14, fract(q.x*1.15 + vn(q*.7)*.4));
-    t = mix(t, vec3(.46,.38,.40)*(.8+.3*vn(q*3.)), (1.-smoothstep(-.04,.04,path))*st);
+    t = mix(t, vec3(.25,.19,.23)*(.75+.35*vn(q*7.)+.2*vn(q*1.3)), 1.-smoothstep(-.12,.12,path));
     t = mix(t, vec3(.75,.68,.55), lnA(edge, .14));
     c = mix(t, c, smoothstep(.12,.3,edge));
   }
@@ -20654,7 +20653,7 @@ void main() {
         vec2 tuv = vec2(uv.x, clamp(uv.y, 0.004, 0.996) * 0.5 + tier * 0.5);
         vec3 L = texture2D(uLM, tuv).rgb; L = L/(1.+L*1.7); float ao = texture2D(uAO, tuv).r;
         float onFloor = smoothstep(.45, .85, Ng.y); ao *= onFloor; L *= .25 + .75*onFloor;
-        col *= 1.-.55*ao;
+        col *= 1.-.68*ao;
         float lum = dot(L, vec3(.299,.587,.114));
         col += base*L*(1.7 + 7.5*lum)*(1.-.45*oc) + L*.05;
         vec3 Vw = normalize(cameraPosition - vW);
@@ -21273,7 +21272,7 @@ void main() {
         float spec=pow(max(dot(reflect(-uSun,n),V),0.),60.);
         col+=vec3(1.,.86,.62)*spec*(1.-land)*(1.-cl)*1.1 + vec3(.05,.09,.14)*pow(max(dot(reflect(-uSun,n),V),0.),6.)*(1.-land)*(1.-cl)*day;
         vec3 dusk=mix(vec3(1.,.48,.22), vec3(1.), smoothstep(.02,.38,lit));
-        col=mix(col, mix(vec3(.34,.42,.60), vec3(.55,.57,.62), cl)*(sun*.9*relief+.012)*dusk, cl*.92);
+        col=mix(col, mix(vec3(.34,.42,.60), vec3(.55,.57,.62), cl)*(sun*.72*relief+.012)*dusk, cl*.92);
         float city=k.g*land*(1.-cl*.85)*(1.-smoothstep(-.14,.06,lit));
         col+=vec3(1.,.66,.28)*city*.9;
         // air: blue haze thickening toward the limb, a warm band at the terminator
@@ -23446,13 +23445,6 @@ void main() {
         bench(27.5, 8.3, 0); bench(16.8, 8.3, 0); lamp(31.5, 9.2); planter(13.6, 8.6); planter(30.2, 8.8);
         ufoSign(O, 'HOME', 2.4, .8, '#4df3ff', 17.6, 2.35, 9.9, Math.PI, 'SCENIC OVERLOOK');
         stb('dark').add(ufoTubeGeo([[17.6, 0, 9.95], [17.6, 2.0, 9.95]], .06, 8), 0, 0, 0);
-        for (const tx of [20.6, 26.8]) {
-          // coin telescopes on the overlook
-          stb('dark').add(ufoLatheGeo([[0, 0], [.26, 0], [.2, .08], [.07, .14], [.06, 1.12], [.1, 1.2], [0, 1.2]], 14), tx, 0, 9.75);
-          stb('red').add(ufoTubeGeo([[0, 1.36, -.34], [0, 1.30, .12], [0, 1.22, .50]], .13, 14), tx, 0, 9.75, 0, (tx - 22) * .06, 0);
-          stb('brass').add(ufoTubeGeo(ufoCircle(0, 1.215, .50, .14, 'z', 18), .025, 6, true), tx, 0, 9.75, 0, (tx - 22) * .06, 0);
-          stb('brass').add(ufoTubeGeo(ufoCircle(0, 1.362, -.34, .09, 'z', 14), .025, 6, true), tx, 0, 9.75, 0, (tx - 22) * .06, 0);
-        }
         {
           // the yard's landmark: a humming induction coil
           const cx = 91, cz = -49, cy = spH(cx, cz);
