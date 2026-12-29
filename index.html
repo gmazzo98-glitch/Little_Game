@@ -20629,7 +20629,7 @@ void main() {
     vec3 amb = mix(vec3(.040,.030,.085), vec3(.080,.080,.215), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
     float sh = smoothstep(.12, .88, spShadow(vW, Ng)), oc = spOcc(vW, Ng);
-    vec3 col = base*(amb*(1.-.62*oc) + vec3(.84,.74,.84)*sd*sh*(Ng.y > .97 ? .42 : .52));
+    vec3 col = base*(amb*(Ng.y > .97 ? .72 : 1.)*(1.-.72*oc) + vec3(.90,.74,.78)*sd*sh*(Ng.y > .97 ? .30 : .52));
     if (uBody < .5) { float rim = pow(1. - clamp(dot(Ng, normalize(cameraPosition - vW)), 0., 1.), 3.) * (1.-smoothstep(.8,.97,Ng.y)); col += vec3(.035,.065,.19)*rim*(1.-.6*oc); }
     {
       sh = mix(sh, 1., cliff*.85); oc *= 1. - cliff;
@@ -20649,7 +20649,7 @@ void main() {
         float onFloor = smoothstep(.45, .85, Ng.y); ao *= onFloor; L *= .25 + .75*onFloor;
         col *= 1.-.55*ao;
         float lum = dot(L, vec3(.299,.587,.114));
-        col += base*L*(1.3 + 5.0*lum)*(1.-.45*oc) + L*.04;
+        col += base*L*(1.7 + 7.5*lum)*(1.-.45*oc) + L*.05;
         vec3 Vw = normalize(cameraPosition - vW);
         vec2 away = -Vw.xz / max(length(Vw.xz), 1e-3);
         vec3 G = vec3(0.);
@@ -20693,7 +20693,7 @@ void main() {
           const tier = (g.y !== undefined && g.y >= 4.5) ? 1 : 0, oy = tier * H;
           const cx = X(g.x), cy = Z(g.z) + oy, rad = g.r * S, r = (g.c >> 16 & 255), gg = (g.c >> 8 & 255), b = (g.c & 255);
           lx.save(); lx.beginPath(); lx.rect(0, oy, W, H); lx.clip();
-          const gr = lx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+          const gr = lx.createRadialGradient(cx, cy, 0, cx, cy, rad * .82);
           gr.addColorStop(0, `rgba(${r},${gg},${b},${g.a})`); gr.addColorStop(.35, `rgba(${r},${gg},${b},${g.a * .38})`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`);
           lx.fillStyle = gr; lx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
           lx.restore();
@@ -22365,9 +22365,9 @@ void main() {
           {
             // a wraparound window band, so every pod reads as a lit room from any side
             const th = Math.PI / 2 - a;
-            portholeLightBatch.add(ufoLatheGeo([[1.72, -.04], [1.695, .14], [1.625, .34]], 36), px, y, pz, 0, th, 0, 1.3, .85, 1.1);
-            for (const [rr, yy] of [[1.74, -.05], [1.645, .35]]) trussDarkBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, rr, 'y', 36), .05, 6, true), px, y + yy * .85, pz, 0, th, 0, 1.3, 1, 1.1);
-            for (let k = 0; k < 12; k++) { const m = k / 12 * Math.PI * 2 + .26, c = Math.cos(m), q = Math.sin(m); trussDarkBatch.add(ufoTubeGeo([[c * 1.73, -.05, q * 1.73], [c * 1.705, .14, q * 1.705], [c * 1.64, .35, q * 1.64]], .035, 5), px, y, pz, 0, th, 0, 1.3, .85, 1.1); }
+            portholeLightBatch.add(ufoLatheGeo([[1.62, -.36], [1.705, -.2], [1.725, -.03]], 36), px, y, pz, 0, th, 0, 1.3, .85, 1.1);
+            for (const [rr, yy] of [[1.645, -.37], [1.745, -.02]]) trussDarkBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, rr, 'y', 36), .05, 6, true), px, y + yy * .85, pz, 0, th, 0, 1.3, 1, 1.1);
+            for (let k = 0; k < 12; k++) { const m = k / 12 * Math.PI * 2 + .26, c = Math.cos(m), q = Math.sin(m); trussDarkBatch.add(ufoTubeGeo([[c * 1.63, -.36, q * 1.63], [c * 1.718, -.2, q * 1.718], [c * 1.74, -.03, q * 1.74]], .035, 5), px, y, pz, 0, th, 0, 1.3, .85, 1.1); }
           }
           trussDarkBatch.add(ufoTubeGeo([[px * .32, y - .25, pz * .32], [px * .78, y - .1, pz * .78]], .24, 6));
           trussMintBatch.add(ufoTubeGeo([[px * .28, y + .3, pz * .28], [px * .72, y + .2, pz * .72]], .14, 5));
@@ -25458,10 +25458,10 @@ void main() {
           spFollow.position.copy(Nn.position);
           Nt.userData.stars.visible = true; Nt.userData.stars.material.opacity = 1;
           // Deep-space lighting: one hard white sun and a faint cool fill.
-          Qt.color.setRGB(1, .96, .9); Qt.intensity = 2.5;
+          Qt.color.setRGB(1, .93, .84); Qt.intensity = 2.8;
           Qt.target.position.set(Nn.position.x, Nn.position.y, Nn.position.z);
           Qt.position.copy(Qt.target.position).addScaledVector(spKey, 60);
-          hhem.color.setRGB(.36, .31, .56); hhem.groundColor.setRGB(.16, .11, .26); hhem.intensity = .72;
+          hhem.color.setRGB(.36, .31, .56); hhem.groundColor.setRGB(.16, .11, .26); hhem.intensity = .56;
           const fadeIn = ufoSmooth(3450, 4250, camY);
           spGroup.userData.earthMat.uniforms.uA.value = fadeIn; spGroup.userData.earthMat.transparent = fadeIn < .99; spGroup.userData.atmoMat.uniforms.uA.value = fadeIn;
           spGroup.userData.earthMat.visible = fadeIn > .01;
