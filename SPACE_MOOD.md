@@ -203,7 +203,7 @@ See "Authoring rules for the terrain". The old flat grey disc with hex pavers is
 
 ### Baked light (added 2026-12-28)
 
-The outpost has one directional key from the front left. Its shadow map and a top-down height map are rendered once after the town is built (`spBakeSun`), then read by the town materials and the ground shader for shadows and occlusion. Neon and windows light the ground through the painted light map. No point lights were added. Anything that moves is left out of the bake. Budgets are exceeded (see the ROADMAP record); GPU cost is unmeasured.
+The outpost has one directional key from the front left. Its shadow map and a top-down height map are rendered once after the town is built (`spBakeSun`), then read by the town materials and the ground shader for shadows and occlusion. Neon and windows light the ground through the painted light map. No point lights were added. Anything that moves is left out of the bake. Lit surfaces use two flat bands (warm key, indigo shade) instead of a smooth falloff. Cliffs are painted stone: broad warped strata with a lit lip and shaded underside, soft vertical flutes, no fine speckle or cracked relief. Keep floor light pools tight, so dark ground remains between them. Budgets are exceeded (see the ROADMAP record); GPU cost is unmeasured.
 
 ## No rain, no weather
 
