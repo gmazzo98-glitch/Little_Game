@@ -20625,7 +20625,7 @@ void main() {
     // steep rock is cut into planes, so it reads as stone at any distance
     float cliff = uBody > .5 ? 1. : 1.-smoothstep(.74,.93,Ng.y);
     vec3 fN = normalize(cross(dFdx(vL), dFdy(vL))); if (dot(fN, Ng) < 0.) fN = -fN;
-    N = normalize(mix(N, normalize(fN + (N - Ng)*.6), cliff*.88));
+    N = normalize(mix(N, normalize(fN + (N - Ng)*.6), cliff*.5));
     vec3 amb = mix(vec3(.040,.030,.085), vec3(.080,.080,.215), N.y*.5+.5);
     float sd = max(dot(N,uSun),0.);
     float sh = smoothstep(.12, .88, spShadow(vW, Ng)), oc = spOcc(vW, Ng);
@@ -21768,7 +21768,8 @@ void main() {
                 vec2 sz = vInfo.xy; float style = floor(vInfo.z+.5), seed = floor(vInfo.w*64.+.5)/64.;
                 vec3 ro = vec3((vUv-.5)*sz, 0.), rd = normalize(vRay); rd.z = max(rd.z, .06);
                 float D = 2.6, hw = sz.x*.5+.35, fl = -sz.y*.5-.75, ce = sz.y*.5+.45;
-                float tb = D/rd.z, tx = (sign(rd.x)*hw - ro.x)/(abs(rd.x) < 1e-4 ? 1e-4 : rd.x), ty = ((rd.y>0.?ce:fl) - ro.y)/(abs(rd.y) < 1e-4 ? 1e-4 : rd.y);
+                if (abs(rd.x) < 1e-4) rd.x = 1e-4; if (abs(rd.y) < 1e-4) rd.y = 1e-4;
+                float tb = D/rd.z, tx = ((rd.x>0.?hw:-hw) - ro.x)/rd.x, ty = ((rd.y>0.?ce:fl) - ro.y)/rd.y;
                 float t = min(tb, min(tx, ty)); vec3 p = ro + rd*t;
                 vec3 wall = style < .5 ? vec3(.78,.46,.30) : style < 1.5 ? vec3(.36,.40,.44) : style < 2.5 ? vec3(.62,.30,.44) : vec3(.25,.52,.52);
                 wall = mix(wall, wall.gbr, step(.72, h1(seed+3.))*.35);
@@ -22356,20 +22357,18 @@ void main() {
           const podG = new xi(); podG.position.set(px, y, pz); podG.rotation.y = Math.PI / 2 - a; M.add(podG);
           ufoAdd(podG, ufoLatheGeo([[0, -.9], [.9, -.85], [1.5, -.5], [1.7, 0], [1.5, .5], [.9, .85], [0, .9]], 20), podPastels[i]).scale.set(1.3, .85, 1.1);
 
-          podDarkBatch.add(ufoLatheGeo([[0, -.92], [.7, -.88], [.72, -.8], [0, -.8]], 16), px, y, pz, 0, Math.PI / 2 - a, 0, 1.3, .85, 1.1);
+          portholeLightBatch.add(ufoLatheGeo([[0, -.95], [.42, -.92], [.5, -.86]], 16), px, y, pz, 0, Math.PI / 2 - a, 0, 1.3, .85, 1.1);
+          podDarkBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, .56, 'y', 24), .07, 6, true), px, y - .73, pz, 0, Math.PI / 2 - a, 0, 1.3, 1, 1.1);
           podDarkBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, 1.88, 'y', 28), .028, 6, true), px, y, pz);
           trussDarkBatch.add(new Cn(.035, .7, .035), px, y + .9, pz);
 
-          for (const sx of [-.55, .55]) {
-            const cy = Math.cos(Math.PI / 2 - a), sy = Math.sin(Math.PI / 2 - a);
-            const wlx = px + sx * cy - 1.55 * sy, wlz = pz + sx * sy + 1.55 * cy;
-            portholeLightBatch.add(new ba(.7, .55), wlx, y + .05, wlz, 0, Math.PI / 2 - a, 0);
-            { const fx = wlx + sy * .02, fz = wlz + cy * .02, f = (u, v) => [fx + u * cy, y + .05 + v, fz - u * sy];
-              trussDarkBatch.add(ufoTubeGeo([f(-.38, -.3), f(.38, -.3), f(.38, .3), f(-.38, .3)], .06, 6, true));
-              trussDarkBatch.add(ufoTubeGeo([f(0, -.3), f(0, .3)], .03, 6)); }
-            podDarkBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, .34, 'z', 16), .022, 6, true), wlx, y + .05, wlz, 0, Math.PI / 2 - a, 0);
+          {
+            // a wraparound window band, so every pod reads as a lit room from any side
+            const th = Math.PI / 2 - a;
+            portholeLightBatch.add(ufoLatheGeo([[1.72, -.04], [1.695, .14], [1.625, .34]], 36), px, y, pz, 0, th, 0, 1.3, .85, 1.1);
+            for (const [rr, yy] of [[1.74, -.05], [1.645, .35]]) trussDarkBatch.add(ufoTubeGeo(ufoCircle(0, 0, 0, rr, 'y', 36), .05, 6, true), px, y + yy * .85, pz, 0, th, 0, 1.3, 1, 1.1);
+            for (let k = 0; k < 12; k++) { const m = k / 12 * Math.PI * 2 + .26, c = Math.cos(m), q = Math.sin(m); trussDarkBatch.add(ufoTubeGeo([[c * 1.73, -.05, q * 1.73], [c * 1.705, .14, q * 1.705], [c * 1.64, .35, q * 1.64]], .035, 5), px, y, pz, 0, th, 0, 1.3, .85, 1.1); }
           }
-
           trussDarkBatch.add(ufoTubeGeo([[px * .32, y - .25, pz * .32], [px * .78, y - .1, pz * .78]], .24, 6));
           trussMintBatch.add(ufoTubeGeo([[px * .28, y + .3, pz * .28], [px * .72, y + .2, pz * .72]], .14, 5));
 
@@ -23238,8 +23237,8 @@ void main() {
         }
         ufoBox(MG, .02, .88, .02, ufoM.brass, .8, .52, 6.2).rotation.z = -.18;
         ufoBox(MG, .14, .04, .04, ufoM.trim, .72, .12, 6.2);
-        ufoSign(MG, 'PAR SEC', 4.4, 1.6, '#ff4fa3', -5.6, 3.5, 5.2, .35, 'MINI GOLF · 18 HOLES IN 3');
-        for (const sx of [-1.7, 1.7]) kit(kitM.dark, MG, ufoTubeGeo([[0, 0, 0], [0, 2.75, 0]], .08, 8), -5.6 + sx * .94, 0, 5.12 - sx * .34);
+        ufoSign(MG, 'PAR SEC', 3.6, 1.3, '#ff4fa3', -5.6, 2.35, 5.2, .35, 'MINI GOLF · 18 HOLES IN 3');
+        for (const sx of [-1.7, 1.7]) kit(kitM.dark, MG, ufoTubeGeo([[0, 0, 0], [0, 1.75, 0]], .08, 8), -5.6 + sx * .8, 0, 5.12 - sx * .34);
         {
           // hole two: a ringed planet to putt through, on a felt island
           const felt = new ji({ color: 0x3aa86a, roughness: .9, emissive: 0x0c3a22, emissiveIntensity: .6 });
